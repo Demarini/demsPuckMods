@@ -60,6 +60,18 @@ namespace PuckAIPractice.Chaser
                 position.transform.rotation,
                 PlayerRole.Attacker);
 
+            // Clean rigidbody state — Server_SpawnCharacter doesn't zero
+            // velocity, and inherited motion launches the body on spawn-frame
+            // collider overlap. Server_Teleport is the game's clean-placement
+            // path.
+            if (player.PlayerBody != null)
+            {
+                player.PlayerBody.Server_Teleport(
+                    position.transform.position,
+                    position.transform.rotation);
+                player.PlayerBody.OnStandUp();
+            }
+
             if (ConfigData.Instance.RandomizeBotAppearance)
             {
                 player.CustomizationState.Value = BotCustomization.BuildRandom(player);
@@ -68,6 +80,11 @@ namespace PuckAIPractice.Chaser
             var ai = player.gameObject.AddComponent<ChaserAI>();
             ai.ControlledPlayer = player;
             ai.TargetClientId = targetClientId;
+
+            // Brief kinematic + AI-pause window so PhysX can't launch the
+            // body on spawn-frame collider overlap. See BotSpawnSettler.
+            var settler = player.gameObject.AddComponent<BotSpawnSettler>();
+            settler.Begin(player.PlayerBody?.Rigidbody, ai, 0.2f);
 
             ChaserRegistry.Register(new ChaserRegistry.Entry
             {
@@ -117,9 +134,12 @@ namespace PuckAIPractice.Chaser
 
             player.Server_SpawnCharacter(worldPos, rotation, PlayerRole.Attacker);
 
-            // Ensure the body isn't carrying a stale HasFallen state — fresh
-            // spawns should always be upright.
-            if (player.PlayerBody != null) player.PlayerBody.OnStandUp();
+            // Clean rigidbody state + clear any stale HasFallen.
+            if (player.PlayerBody != null)
+            {
+                player.PlayerBody.Server_Teleport(worldPos, rotation);
+                player.PlayerBody.OnStandUp();
+            }
 
             if (ConfigData.Instance.RandomizeBotAppearance)
             {
@@ -134,6 +154,13 @@ namespace PuckAIPractice.Chaser
             // contact-induced ragdoll-style flops aren't wanted.
             var topple = player.gameObject.AddComponent<BotTopplePreventer>();
             topple.Bind(player.PlayerBody);
+
+            // Brief kinematic + AI-pause window so PhysX can't launch the
+            // body on spawn-frame collider overlap. See BotSpawnSettler.
+            // Gauntlet recycling uses Server_Teleport directly without going
+            // through SpawnAtWorld so recycled bots aren't affected.
+            var settler = player.gameObject.AddComponent<BotSpawnSettler>();
+            settler.Begin(player.PlayerBody?.Rigidbody, ai, 0.2f);
 
             ChaserRegistry.Register(new ChaserRegistry.Entry
             {

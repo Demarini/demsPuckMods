@@ -61,6 +61,12 @@
     <Compile Include="Defender\DefenderSpawner.cs" />
     <Compile Include="GameModes\GoalieRunner.cs" />
     <Compile Include="GameModes\Goalies.cs" />
+    <Compile Include="GoalieNew\GoalieAINew.cs" />
+    <Compile Include="GoalieNew\GoalieCommandPatchNew.cs" />
+    <Compile Include="GoalieNew\GoalieMeasure.cs" />
+    <Compile Include="GoalieNew\GoalieRegistryNew.cs" />
+    <Compile Include="GoalieNew\GoalieSpawnerNew.cs" />
+    <Compile Include="GoalieNew\PuckTeleportCommandPatch.cs" />
     <Compile Include="Patches\BotInputPatch.cs" />
     <Compile Include="Patches\PlayerPatch.cs" />
     <Compile Include="Patches\PlayerSearch.cs" />
@@ -82,6 +88,7 @@
     <Compile Include="Scenarios\ScenarioInputListener.cs" />
     <Compile Include="Singletons\ConfigData.cs" />
     <Compile Include="Utilities\BotCustomization.cs" />
+    <Compile Include="Utilities\BotSpawnSettler.cs" />
     <Compile Include="Utilities\BotTopplePreventer.cs" />
     <Compile Include="Utilities\BotSpawning.cs" />
     <Compile Include="Utilities\DetectPositions.cs" />

@@ -60,6 +60,16 @@ namespace PuckAIPractice.Defender
                 position.transform.rotation,
                 PlayerRole.Attacker);
 
+            // Clean rigidbody state — Server_SpawnCharacter doesn't zero
+            // velocity. Server_Teleport handles that and re-syncs the stick.
+            if (player.PlayerBody != null)
+            {
+                player.PlayerBody.Server_Teleport(
+                    position.transform.position,
+                    position.transform.rotation);
+                player.PlayerBody.OnStandUp();
+            }
+
             if (ConfigData.Instance.RandomizeBotAppearance)
             {
                 player.CustomizationState.Value = BotCustomization.BuildRandom(player);
@@ -68,6 +78,11 @@ namespace PuckAIPractice.Defender
             var ai = player.gameObject.AddComponent<DefenderAI>();
             ai.ControlledPlayer = player;
             ai.TargetClientId = targetClientId;
+
+            // Brief kinematic + AI-pause window so PhysX can't launch the
+            // body on spawn-frame collider overlap. See BotSpawnSettler.
+            var settler = player.gameObject.AddComponent<BotSpawnSettler>();
+            settler.Begin(player.PlayerBody?.Rigidbody, ai, 0.2f);
 
             // Per-position defaults for home offset and zone radius. Defensemen sit
             // deeper (closer to own net, near the slot); forwards sit at the blue line;

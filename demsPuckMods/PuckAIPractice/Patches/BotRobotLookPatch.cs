@@ -11,13 +11,13 @@ namespace PuckAIPractice.Patches
     // client-side only — there's no NetworkVariable for skin/eye color, so
     // we don't try to sync. Mod-installed users see robot bots; vanilla
     // clients see the bots' inherited jersey/skin as normal players. Real
-    // Steam clientIds are 64-bit and start around 7.6e16, so the < 10M ceiling
+    // Steam clientIds are 64-bit and start around 7.6e16, so the < 11M ceiling
     // is well clear of any real player.
     [HarmonyPatch(typeof(PlayerBody), "ApplyCustomizations")]
     public static class BotRobotLookPatch
     {
         private const ulong BotClientIdMin = 7_000_000UL;
-        private const ulong BotClientIdMax = 10_000_000UL;
+        private const ulong BotClientIdMax = 11_000_000UL;
 
         private static readonly Color RobotSkinColor = new Color(0.62f, 0.64f, 0.68f);
         private static readonly Color RobotEyeColor = new Color(0.95f, 0.08f, 0.08f);
