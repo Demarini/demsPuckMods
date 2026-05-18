@@ -52,5 +52,10 @@ namespace SceneryChanger.Model
         public float ambientAudioVolume = 0.3f;
 
         public float goalCrowdNoiseVolume = 0.37f;
+
+        // Material name inside this bundle to apply as the skybox. Bundle-author choice;
+        // wins over any caller-supplied skyboxName from SceneInformation. Empty = no opinion
+        // (legacy behavior — caller's skyboxName, if any, is used instead).
+        public string skyboxName = "";
     }
 }

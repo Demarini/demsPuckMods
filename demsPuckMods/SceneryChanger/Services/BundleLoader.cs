@@ -239,6 +239,9 @@ namespace SceneryLoader.Services
             Debug.Log($"[BundleLoader] Instantiating prefab '{prefabName}' from bundle '{bundleName}'");
             onReady?.Invoke(UnityEngine.Object.Instantiate(prefab));
         }
+        public static IEnumerator ForceUnloadBundlePublic(string bundleNameLower, string bundlesFolder = null)
+            => ForceUnloadUnityBundle(bundleNameLower, bundlesFolder);
+
         static IEnumerator ForceUnloadUnityBundle(string bundleNameLower, string bundlesFolder = null)
         {
             // 0) If we know deps via manifest, compute the closure to unload

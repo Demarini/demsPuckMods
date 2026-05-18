@@ -145,6 +145,7 @@ namespace SceneryChanger.Services
                 var root = tr.root;
                 if (root && root.gameObject.activeSelf)
                 {
+                    VanillaSceneSnapshot.TrackDeactivation(root.gameObject);
                     root.gameObject.SetActive(false);
                     affected++;
                     // optional: log a little, not too spammy
@@ -180,6 +181,7 @@ namespace SceneryChanger.Services
 
                 bool explicitNuke = NukePatterns.Any(rx => rx.IsMatch(name));
                 Debug.Log($"[RinkOnlyPruner] NUKE ROOT: {name}");
+                VanillaSceneSnapshot.TrackDeactivation(go);
                 go.SetActive(false);
             }
         }
@@ -243,9 +245,21 @@ namespace SceneryChanger.Services
             ShowArenaObjects(glassObjects);
             ShowMeshRenderers(glassObjects);
         }
-        private static void HideArenaObjects(List<GameObject> objectToHide) => objectToHide.ForEach(go => go.SetActive(false));
+        private static void HideArenaObjects(List<GameObject> objectToHide) => objectToHide.ForEach(go =>
+        {
+            VanillaSceneSnapshot.TrackDeactivation(go);
+            go.SetActive(false);
+        });
         private static void HideMeshRenderers(List<GameObject> objectToHide) =>
-    objectToHide.ForEach(go => { var mr = go.GetComponent<MeshRenderer>(); if (mr != null) mr.enabled = false; });
+    objectToHide.ForEach(go =>
+    {
+        var mr = go.GetComponent<MeshRenderer>();
+        if (mr != null)
+        {
+            VanillaSceneSnapshot.TrackRendererModification(mr);
+            mr.enabled = false;
+        }
+    });
         private static void ShowArenaObjects(List<GameObject> objectToHide) => objectToHide.ForEach(go => go.SetActive(true));
         private static void ShowMeshRenderers(List<GameObject> objectToHide) =>
     objectToHide.ForEach(go => { var mr = go.GetComponent<MeshRenderer>(); if (mr != null) mr.enabled = true; });

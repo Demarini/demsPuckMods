@@ -1,6 +1,7 @@
 ﻿using HarmonyLib;
 using SceneryChanger.Behaviors;
 using SceneryChanger.Model;
+using SceneryChanger.PublicAPI;
 using SceneryLoader.Behaviors;
 using SceneryLoader.Services;
 using System;
@@ -18,11 +19,23 @@ namespace SceneryChanger.Services
 {
     public sealed class SceneContentRoot : MonoBehaviour { } // tiny marker
 
+    public enum LoadSource
+    {
+        None,         // vanilla rink (nothing scenery-loaded)
+        Server,       // loaded from a server !LoadMap directive — client mods can't override
+        LocalConfig,  // loaded from SceneryLoaderConfig.local.json fallback
+        ClientApi,    // loaded by an external mod via SceneryLoaderAPI.LoadScene
+    }
+
     public static class RinkSceneState
     {
         public static GameObject Container;     // parent for all mod content
         public static GameObject ActiveRoot;    // currently shown root
         public static int CurrentLoadToken;     // monotonically increasing version
+        public static string LastBundleName;    // tracked for Unload to know which bundle to release
+        public static string LastBundleFolder;  // folder containing the loaded bundle (for manifest deps)
+        public static LoadSource CurrentSource = LoadSource.None;
+        public static SceneInfo CurrentScene;   // set by every load path (coordinator + API), cleared on unload
     }
     public static class RinkSceneLoader
     {
@@ -33,27 +46,54 @@ namespace SceneryChanger.Services
             return RinkSceneState.Container = go;
         }
         // Call this from anywhere. It does everything async.
-        public static void LoadSceneAsync(Scene scene, SceneInformation si)
+        public static void LoadSceneAsync(Scene scene, SceneInformation si, LoadSource source = LoadSource.LocalConfig, Action<bool> onComplete = null)
         {
             int token = ++RinkSceneState.CurrentLoadToken;
-            Debug.Log($"[SceneLoader] LoadSceneAsync token={token} bundle='{si?.bundleName}' prefab='{si?.prefabName}' skybox='{si?.skyboxName}' enc={!string.IsNullOrWhiteSpace(si?.contentKey64)}");
-            CoroutineRunner.Instance.StartCoroutine(LoadSceneFlow(si, token));
+            Debug.Log($"[SceneLoader] LoadSceneAsync token={token} source={source} bundle='{si?.bundleName}' prefab='{si?.prefabName}' skybox='{si?.skyboxName}' enc={!string.IsNullOrWhiteSpace(si?.contentKey64)}");
+            CoroutineRunner.Instance.StartCoroutine(LoadSceneFlow(si, token, source, onComplete));
         }
-        static IEnumerator LoadSceneFlow(SceneInformation si, int token)
+        static IEnumerator LoadSceneFlow(SceneInformation si, int token, LoadSource source, Action<bool> onComplete)
         {
-            // --- Stage the new content (do NOT clear old yet) ---
+            Debug.Log($"[SceneLoader] LoadSceneFlow ENTER token={token}");
+
             GameObject stagedRoot = null;
             bool got = false;
-            RinkOnlyPruner.RemoveHangar();
-            string dllDir = Path.GetDirectoryName(typeof(BundleLoader).Assembly.Location);
-            bool enc = !string.IsNullOrWhiteSpace(si.contentKey64);
-            var resolved = BundleResolver.Resolve(si.bundleName, dllDir, preferEncrypted: enc);
+            string dllDir = null;
+            bool enc = false;
+            BundleResolveResult resolved = null;
+
+            // Wrap the synchronous prologue so silent exceptions can't kill the coroutine without trace.
+            bool prologueOk = false;
+            try
+            {
+                VanillaSceneSnapshot.Capture();
+                RinkOnlyPruner.RemoveHangar();
+                dllDir = Path.GetDirectoryName(typeof(BundleLoader).Assembly.Location);
+                enc = !string.IsNullOrWhiteSpace(si.contentKey64);
+                resolved = BundleResolver.Resolve(si.bundleName, dllDir, preferEncrypted: enc);
+                prologueOk = true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[SceneLoader] LoadSceneFlow prologue threw: {ex}");
+            }
+
+            if (!prologueOk)
+            {
+                try { VanillaSceneSnapshot.Restore(); } catch (Exception ex) { Debug.LogWarning($"[SceneLoader] Restore after prologue failure warning: {ex.Message}"); }
+                onComplete?.Invoke(false);
+                yield break;
+            }
             Debug.Log($"[SceneLoader] BundleResolver: dllDir='{dllDir}' bundle='{si.bundleName}' enc={enc} -> Exists={resolved?.Exists} Path='{resolved?.BundlePath}'");
             if (resolved == null || !resolved.Exists)
             {
-                Debug.LogError($"[SceneLoader] Bundle '{si.bundleName}' not found under '{dllDir}\\AssetBundles' (or sibling mod folders). Aborting load.");
+                Debug.LogError($"[SceneLoader] Bundle '{si.bundleName}' not found under '{dllDir}\\AssetBundles' (or sibling mod folders). Aborting load and restoring vanilla.");
+                try { VanillaSceneSnapshot.Restore(); } catch (Exception ex) { Debug.LogWarning($"[SceneLoader] Restore on failure warning: {ex.Message}"); }
+                onComplete?.Invoke(false);
                 yield break;
             }
+            RinkSceneState.LastBundleName = si.bundleName;
+            RinkSceneState.LastBundleFolder = Path.GetDirectoryName(resolved.BundlePath);
             var info = resolved != null ? resolved.Info : null;
             if (info != null)
             {
@@ -80,14 +120,20 @@ namespace SceneryChanger.Services
             if (!got || !stagedRoot)
             {
                 if (token == RinkSceneState.CurrentLoadToken)
-                    Debug.LogError($"[SceneLoader] Instantiate failed for '{si.prefabName}' from '{si.bundleName}'.");
+                {
+                    Debug.LogError($"[SceneLoader] Instantiate failed for '{si.prefabName}' from '{si.bundleName}'. Restoring vanilla.");
+                    try { VanillaSceneSnapshot.Restore(); } catch (Exception ex) { Debug.LogWarning($"[SceneLoader] Restore on failure warning: {ex.Message}"); }
+                }
+                onComplete?.Invoke(false);
                 yield break;
             }
 
-            // If this load was superseded while we were loading, just discard it
+            // If this load was superseded while we were loading, just discard it.
+            // A newer load is in flight; it'll own the snapshot lifecycle — don't restore here.
             if (token != RinkSceneState.CurrentLoadToken)
             {
                 UnityEngine.Object.Destroy(stagedRoot);
+                onComplete?.Invoke(false);
                 yield break;
             }
 
@@ -107,12 +153,13 @@ namespace SceneryChanger.Services
             DumpStagedRoot(stagedRoot);
 
             // --- Apply skybox for *this token* only ---
-            if (!string.IsNullOrEmpty(si.skyboxName))
+            // Priority: AssetInformation.skyboxName (bundle-author choice) wins, then fall back
+            // to SceneInformation.skyboxName (legacy config / API caller arg) for older bundles
+            // that don't bake one in.
+            string effectiveSkybox = !string.IsNullOrEmpty(info?.skyboxName) ? info.skyboxName : si.skyboxName;
+            if (!string.IsNullOrEmpty(effectiveSkybox))
             {
-                // You can just yield this; it's quick
-                bool skyDone = false;
-                CoroutineRunner.Instance.StartCoroutine(SkyboxLoader.ApplySkyboxFromBundleAsync(si.bundleName, si.skyboxName, si.contentKey64));
-                // If you want to hard-block until applied, convert to a yield pattern instead.
+                CoroutineRunner.Instance.StartCoroutine(SkyboxLoader.ApplySkyboxFromBundleAsync(si.bundleName, effectiveSkybox, si.contentKey64));
             }
             foreach (var cam in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
                 cam.clearFlags = CameraClearFlags.Skybox;
@@ -122,6 +169,7 @@ namespace SceneryChanger.Services
             if (token != RinkSceneState.CurrentLoadToken)
             {
                 UnityEngine.Object.Destroy(stagedRoot);
+                onComplete?.Invoke(false);
                 yield break;
             }
 
@@ -140,6 +188,84 @@ namespace SceneryChanger.Services
 
             // Optional cleanup of stray legacy objects AFTER swap
             //ClearLegacyOutsideContainer(); // see helper below (non-blocking)
+
+            RinkSceneState.CurrentSource = source;
+            RinkSceneState.CurrentScene = BuildSceneInfo(resolved);
+            try { SceneryLoaderAPI.NotifyLoaded(RinkSceneState.CurrentScene); }
+            catch (Exception ex) { Debug.LogError($"[SceneLoader] NotifyLoaded subscriber threw: {ex}"); }
+            onComplete?.Invoke(true);
+        }
+
+        static SceneInfo BuildSceneInfo(BundleResolveResult resolved)
+        {
+            if (resolved == null) return null;
+            string folder = resolved.FolderPath ?? Path.GetDirectoryName(resolved.BundlePath);
+            string displayName = folder != null ? Path.GetFileName(Path.GetDirectoryName(folder)) : null;
+            return new SceneInfo
+            {
+                FolderPath = folder,
+                BundleName = resolved.BundleFileName,
+                DisplayName = displayName,
+                IsEncrypted = !string.IsNullOrEmpty(resolved.BundleFileName)
+                    && resolved.BundleFileName.EndsWith(".abx", StringComparison.OrdinalIgnoreCase),
+            };
+        }
+
+        /// <summary>
+        /// Unload the active scenery: destroy staged content, release the bundle, and restore the
+        /// vanilla rink via <see cref="VanillaSceneSnapshot"/>. Safe to call when nothing is loaded.
+        /// </summary>
+        public static void UnloadSceneAsync(Action<bool> onComplete = null)
+        {
+            int token = ++RinkSceneState.CurrentLoadToken;
+            Debug.Log($"[SceneLoader] UnloadSceneAsync token={token} activeRoot='{(RinkSceneState.ActiveRoot != null ? RinkSceneState.ActiveRoot.name : "<null>")}' bundle='{RinkSceneState.LastBundleName}'");
+            CoroutineRunner.Instance.StartCoroutine(UnloadSceneFlow(onComplete));
+        }
+
+        static IEnumerator UnloadSceneFlow(Action<bool> onComplete)
+        {
+            try
+            {
+                // Stop any audio playing through our tracked sources before we tear them down.
+                if (SceneryAudioState.MusicSource != null)
+                {
+                    try { SceneryAudioState.MusicSource.Stop(); } catch { }
+                    SceneryAudioState.MusicSource = null;
+                }
+                if (SceneryAudioState.AmbientAudioSource != null)
+                {
+                    try { SceneryAudioState.AmbientAudioSource.Stop(); } catch { }
+                    SceneryAudioState.AmbientAudioSource = null;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Unload: audio cleanup warning: {e.Message}"); }
+
+            // Destroy the active staged root (the visible bundle instance).
+            var active = RinkSceneState.ActiveRoot;
+            RinkSceneState.ActiveRoot = null;
+            if (active) UnityEngine.Object.Destroy(active);
+            yield return null; // let Destroy settle
+
+            // Release the AssetBundle from Unity's cache so a future load can re-instantiate cleanly.
+            if (!string.IsNullOrEmpty(RinkSceneState.LastBundleName))
+            {
+                yield return BundleLoader.ForceUnloadBundlePublic(
+                    RinkSceneState.LastBundleName.ToLowerInvariant(),
+                    RinkSceneState.LastBundleFolder);
+                RinkSceneState.LastBundleName = null;
+                RinkSceneState.LastBundleFolder = null;
+            }
+
+            // Re-activate everything we hid; restore RenderSettings/lights/probes to vanilla.
+            try { VanillaSceneSnapshot.Restore(); }
+            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Unload: snapshot restore warning: {e.Message}"); }
+
+            RinkSceneState.CurrentSource = LoadSource.None;
+            RinkSceneState.CurrentScene = null;
+            try { SceneryLoaderAPI.NotifyUnloaded(); }
+            catch (Exception ex) { Debug.LogError($"[SceneLoader] NotifyUnloaded subscriber threw: {ex}"); }
+            Debug.Log("[SceneLoader] UnloadSceneFlow complete.");
+            onComplete?.Invoke(true);
         }
 
         // Selects the URP main directional light that will produce the scene's shadow pass.
@@ -158,6 +284,7 @@ namespace SceneryChanger.Services
 
                 if (useGameDir && gameDirectional != null)
                 {
+                    VanillaSceneSnapshot.TrackLightModification(gameDirectional);
                     gameDirectional.enabled = true;
                     if (gameDirectional.shadows == LightShadows.None) gameDirectional.shadows = LightShadows.Soft;
 
@@ -180,6 +307,7 @@ namespace SceneryChanger.Services
                 // Asked not to use the game directional — disable it so URP can't auto-pick it as main.
                 if (!useGameDir && gameDirectional != null)
                 {
+                    VanillaSceneSnapshot.TrackLightModification(gameDirectional);
                     gameDirectional.enabled = false;
                     Debug.Log($"[SceneLoader] MainSun: useGameDirectional=false, disabled game directional '{gameDirectional.name}'");
                 }
@@ -247,12 +375,18 @@ namespace SceneryChanger.Services
                     if (stagedRoot != null && l.transform.IsChildOf(stagedRoot.transform)) continue;
                     if (keep)
                     {
+                        VanillaSceneSnapshot.TrackLightModification(l);
                         l.enabled = true;
                         kept++;
                     }
                     else
                     {
-                        if (l.enabled) { l.enabled = false; disabled++; }
+                        if (l.enabled)
+                        {
+                            VanillaSceneSnapshot.TrackLightModification(l);
+                            l.enabled = false;
+                            disabled++;
+                        }
                     }
                 }
                 Debug.Log($"[GameLightPolicy] keepGameLights={keep} kept={kept} disabled={disabled} (game point/spot lights outside staged root)");

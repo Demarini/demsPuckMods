@@ -1,4 +1,5 @@
-﻿using System;
+﻿using SceneryChanger.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -84,6 +85,7 @@ namespace SceneryLoader.Services
                 {
                     if (rp == null) continue;
                     bool inStaged = stagedRoot != null && rp.transform.IsChildOf(stagedRoot.transform);
+                    if (!inStaged) VanillaSceneSnapshot.TrackProbeModification(rp);
                     if (keepAllReflections || inStaged)
                     {
                         rp.enabled = true;
