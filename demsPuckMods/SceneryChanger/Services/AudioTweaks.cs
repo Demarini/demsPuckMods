@@ -34,6 +34,7 @@ namespace SceneryChanger.Services
             var t = level.transform.Find("Sounds/Ambient Crowd");
             if (t != null)
             {
+                VanillaSceneSnapshot.TrackDeactivation(t.gameObject);
                 t.gameObject.SetActive(false);
                 return;
             }
@@ -41,7 +42,10 @@ namespace SceneryChanger.Services
             // Fallback: name lookup inside Level (in case the hierarchy shifts slightly)
             var maybe = GameObject.Find("Ambient Crowd");
             if (maybe != null && maybe.transform.IsChildOf(level.transform))
+            {
+                VanillaSceneSnapshot.TrackDeactivation(maybe);
                 maybe.SetActive(false);
+            }
         }
     }
 }

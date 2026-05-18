@@ -14,6 +14,7 @@ using static UnityEngine.EventSystems.EventTrigger;
 using PuckAIPractice.Config;
 using PuckAIPractice.Singletons;
 using PuckAIPractice.AI;
+using PuckAIPractice.Scenarios;
 namespace PuckAIPractice
 {
     public class InitializePuckAI : IPuckPlugin
@@ -28,10 +29,16 @@ namespace PuckAIPractice
                 GoalieRunner.Initialize();
                 PuckAIPractice.Config.ModConfig.Initialize();
                 DetectPositions.Create();
+                ScenarioInputListener.Create();
+                GauntletHud.Create();
                 ConfigData.Load();
                 Goalies.GoaliesAreRunning = true;
                 GoalieSettings.InstanceBlue.ApplyDifficulty(ConfigData.Instance.BlueGoalieDefaultDifficulty);
                 GoalieSettings.InstanceRed.ApplyDifficulty(ConfigData.Instance.RedGoalieDefaultDifficulty);
+                // While the new goalie path is being built, suppress the
+                // legacy DetectOpenGoalAndSpawnBot loop so it can't refill
+                // goalie slots and fight the new spawner.
+                BotSpawning.SuppressAutoGoalieSpawn = true;
                 harmony.PatchAll();
                 //HarmonyLogger.PatchSpecificMethods(harmony, typeof(Player), new List<string>() { "OnNetworkSpawn", "OnNetworkPostSpawn", "Client_SetPlayerStateRpc", "Server_RespawnCharacter", "Server_DespawnCharacter" });
                 //HarmonyLogger.PatchAllMethods(harmony, typeof(UIManager));

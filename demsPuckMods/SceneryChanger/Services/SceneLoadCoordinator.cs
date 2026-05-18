@@ -36,7 +36,7 @@ namespace SceneryChanger.Services
             if (_practice)
             {
                 if (localSI != null && localSI.useSceneLocally)
-                    RequestLoad(scene, localSI, "LOCAL (practice)");
+                    RequestLoad(scene, localSI, "LOCAL (practice)", LoadSource.LocalConfig);
                 return;
             }
 
@@ -68,7 +68,7 @@ namespace SceneryChanger.Services
                 if (_waitCo != null) { CoroutineRunner.Instance.StopCoroutine(_waitCo); _waitCo = null; }
 
                 // pick server instantly
-                RequestLoad(RinkOnlyPruner.scene, siFromServer, "SERVER (preempt)");
+                RequestLoad(RinkOnlyPruner.scene, siFromServer, "SERVER (preempt)", LoadSource.Server);
             }
             else
             {
@@ -106,10 +106,11 @@ namespace SceneryChanger.Services
             var sig = new SceneSignature(chosen);
             if (_pendingSig != null && sig.Equals(_pendingSig)) { Debug.Log("[Coordinator] Duplicate request; skip."); yield break; }
 
-            RequestLoad(scene, chosen, _serverSI != null ? "SERVER" : "LOCAL (timeout)");
+            var source = _serverSI != null ? LoadSource.Server : LoadSource.LocalConfig;
+            RequestLoad(scene, chosen, _serverSI != null ? "SERVER" : "LOCAL (timeout)", source);
         }
 
-        static void RequestLoad(Scene scene, SceneInformation si, string sourceTag)
+        static void RequestLoad(Scene scene, SceneInformation si, string sourceTag, LoadSource source)
         {
             if (NetworkManager.Singleton.IsServer && !NetworkManager.Singleton.IsClient)
             {
@@ -125,7 +126,7 @@ namespace SceneryChanger.Services
             var sig = new SceneSignature(si);
             _pendingSig = sig;
             Debug.Log($"[Coordinator] Requesting load: {sourceTag} -> {sig}");
-            RinkSceneLoader.LoadSceneAsync(scene, si);
+            RinkSceneLoader.LoadSceneAsync(scene, si, source);
         }
     }
 }
