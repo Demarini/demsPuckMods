@@ -2,62 +2,87 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Token: 0x020000BA RID: 186
+// Token: 0x0200014C RID: 332
 public class SynchronizedObjectManagerController : MonoBehaviour
 {
-	// Token: 0x0600058D RID: 1421 RVA: 0x0000A767 File Offset: 0x00008967
+	// Token: 0x060009FE RID: 2558 RVA: 0x0002FC0C File Offset: 0x0002DE0C
 	private void Awake()
 	{
 		this.synchronizedObjectManager = base.GetComponent<SynchronizedObjectManager>();
+		EventManager.AddEventListener("Event_OnUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(this.Event_OnUseNetworkSmoothingChanged));
+		EventManager.AddEventListener("Event_OnNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(this.Event_OnNetworkSmoothingStrengthChanged));
+		EventManager.AddEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_OnClientStopped));
+		EventManager.AddEventListener("Event_Everyone_OnSynchronizedObjectSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnSynchronizedObjectSpawned));
+		EventManager.AddEventListener("Event_Everyone_OnSynchronizedObjectDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnSynchronizedObjectDespawned));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerSpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerDespawned));
+		EventManager.AddEventListener("Event_Server_OnServerStarted", new Action<Dictionary<string, object>>(this.Event_Server_OnServerStarted));
+		EventManager.AddEventListener("Event_Server_OnClientSceneSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnClientSceneSynchronizeComplete));
 	}
 
-	// Token: 0x0600058E RID: 1422 RVA: 0x00022EBC File Offset: 0x000210BC
+	// Token: 0x060009FF RID: 2559 RVA: 0x0002FCEB File Offset: 0x0002DEEB
 	private void Start()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnSynchronizedObjectSpawned", new Action<Dictionary<string, object>>(this.Event_OnSynchronizedObjectSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnSynchronizedObjectDespawned", new Action<Dictionary<string, object>>(this.Event_OnSynchronizedObjectDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Server_OnSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnSynchronizeComplete));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnUseNetworkSmoothingChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnNetworkSmoothingStrengthChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
-		this.synchronizedObjectManager.UseNetworkSmoothing = (MonoBehaviourSingleton<SettingsManager>.Instance.UseNetworkSmoothing > 0);
-		this.synchronizedObjectManager.NetworkSmoothingStrength = MonoBehaviourSingleton<SettingsManager>.Instance.NetworkSmoothingStrength;
+		this.synchronizedObjectManager.UseNetworkSmoothing = SettingsManager.UseNetworkSmoothing;
+		this.synchronizedObjectManager.NetworkSmoothingStrength = SettingsManager.NetworkSmoothingStrength;
 	}
 
-	// Token: 0x0600058F RID: 1423 RVA: 0x00022FD0 File Offset: 0x000211D0
+	// Token: 0x06000A00 RID: 2560 RVA: 0x0002FD10 File Offset: 0x0002DF10
 	private void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnSynchronizedObjectSpawned", new Action<Dictionary<string, object>>(this.Event_OnSynchronizedObjectSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnSynchronizedObjectDespawned", new Action<Dictionary<string, object>>(this.Event_OnSynchronizedObjectDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Server_OnSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnSynchronizeComplete));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnUseNetworkSmoothingChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnNetworkSmoothingStrengthChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
+		EventManager.RemoveEventListener("Event_OnUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(this.Event_OnUseNetworkSmoothingChanged));
+		EventManager.RemoveEventListener("Event_OnNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(this.Event_OnNetworkSmoothingStrengthChanged));
+		EventManager.RemoveEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_OnClientStopped));
+		EventManager.RemoveEventListener("Event_Everyone_OnSynchronizedObjectSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnSynchronizedObjectSpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnSynchronizedObjectDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnSynchronizedObjectDespawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerSpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerDespawned));
+		EventManager.RemoveEventListener("Event_Server_OnServerStarted", new Action<Dictionary<string, object>>(this.Event_Server_OnServerStarted));
+		EventManager.RemoveEventListener("Event_Server_OnClientSceneSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnClientSceneSynchronizeComplete));
+	}
+
+	// Token: 0x06000A01 RID: 2561 RVA: 0x0002FDE4 File Offset: 0x0002DFE4
+	private void Event_OnUseNetworkSmoothingChanged(Dictionary<string, object> message)
+	{
+		bool useNetworkSmoothing = (bool)message["value"];
+		this.synchronizedObjectManager.UseNetworkSmoothing = useNetworkSmoothing;
+	}
+
+	// Token: 0x06000A02 RID: 2562 RVA: 0x0002FE10 File Offset: 0x0002E010
+	private void Event_OnNetworkSmoothingStrengthChanged(Dictionary<string, object> message)
+	{
+		int networkSmoothingStrength = (int)message["value"];
+		this.synchronizedObjectManager.NetworkSmoothingStrength = networkSmoothingStrength;
+	}
+
+	// Token: 0x06000A03 RID: 2563 RVA: 0x0002FE3A File Offset: 0x0002E03A
+	private void Event_OnClientStopped(Dictionary<string, object> message)
+	{
 		this.synchronizedObjectManager.Dispose();
 	}
 
-	// Token: 0x06000590 RID: 1424 RVA: 0x000230C0 File Offset: 0x000212C0
-	private void Event_OnSynchronizedObjectSpawned(Dictionary<string, object> message)
+	// Token: 0x06000A04 RID: 2564 RVA: 0x0002FE48 File Offset: 0x0002E048
+	private void Event_Everyone_OnSynchronizedObjectSpawned(Dictionary<string, object> message)
 	{
 		SynchronizedObject synchronizedObject = (SynchronizedObject)message["synchronizedObject"];
 		this.synchronizedObjectManager.AddSynchronizedObject(synchronizedObject);
 	}
 
-	// Token: 0x06000591 RID: 1425 RVA: 0x000230EC File Offset: 0x000212EC
-	private void Event_OnSynchronizedObjectDespawned(Dictionary<string, object> message)
+	// Token: 0x06000A05 RID: 2565 RVA: 0x0002FE74 File Offset: 0x0002E074
+	private void Event_Everyone_OnSynchronizedObjectDespawned(Dictionary<string, object> message)
 	{
 		SynchronizedObject synchronizedObject = (SynchronizedObject)message["synchronizedObject"];
 		this.synchronizedObjectManager.RemoveSynchronizedObject(synchronizedObject);
 	}
 
-	// Token: 0x06000592 RID: 1426 RVA: 0x00023118 File Offset: 0x00021318
-	private void Event_OnPlayerSpawned(Dictionary<string, object> message)
+	// Token: 0x06000A06 RID: 2566 RVA: 0x0002FEA0 File Offset: 0x0002E0A0
+	private void Event_Everyone_OnPlayerSpawned(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
+		if (player.IsReplay.Value)
+		{
+			return;
+		}
 		if (player.OwnerClientId == 0UL)
 		{
 			return;
@@ -65,40 +90,39 @@ public class SynchronizedObjectManagerController : MonoBehaviour
 		this.synchronizedObjectManager.Server_AddSynchronizedClientId(player.OwnerClientId);
 	}
 
-	// Token: 0x06000593 RID: 1427 RVA: 0x00023150 File Offset: 0x00021350
-	private void Event_OnPlayerDespawned(Dictionary<string, object> message)
+	// Token: 0x06000A07 RID: 2567 RVA: 0x0002FEE8 File Offset: 0x0002E0E8
+	private void Event_Everyone_OnPlayerDespawned(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
+		if (player.IsReplay.Value)
+		{
+			return;
+		}
+		if (player.OwnerClientId == 0UL)
+		{
+			return;
+		}
 		this.synchronizedObjectManager.Server_RemoveSynchronizedClientId(player.OwnerClientId);
 	}
 
-	// Token: 0x06000594 RID: 1428 RVA: 0x00023180 File Offset: 0x00021380
-	private void Event_Server_OnSynchronizeComplete(Dictionary<string, object> message)
+	// Token: 0x06000A08 RID: 2568 RVA: 0x0002FF30 File Offset: 0x0002E130
+	private void Event_Server_OnServerStarted(Dictionary<string, object> message)
 	{
-		ulong clientId = (ulong)message["clientId"];
-		this.synchronizedObjectManager.Server_ForceSynchronizeClientId(clientId);
+		ServerConfig serverConfig = (ServerConfig)message["serverConfig"];
+		this.synchronizedObjectManager.TickRate = serverConfig.tickRate;
 	}
 
-	// Token: 0x06000595 RID: 1429 RVA: 0x000231AC File Offset: 0x000213AC
-	private void Event_Client_OnUseNetworkSmoothingChanged(Dictionary<string, object> message)
+	// Token: 0x06000A09 RID: 2569 RVA: 0x0002FF60 File Offset: 0x0002E160
+	private void Event_Server_OnClientSceneSynchronizeComplete(Dictionary<string, object> message)
 	{
-		bool useNetworkSmoothing = (bool)message["value"];
-		this.synchronizedObjectManager.UseNetworkSmoothing = useNetworkSmoothing;
+		ulong num = (ulong)message["clientId"];
+		if (num == 0UL)
+		{
+			return;
+		}
+		this.synchronizedObjectManager.Server_ForceSynchronizeClientId(num);
 	}
 
-	// Token: 0x06000596 RID: 1430 RVA: 0x000231D8 File Offset: 0x000213D8
-	private void Event_Client_OnNetworkSmoothingStrengthChanged(Dictionary<string, object> message)
-	{
-		float networkSmoothingStrength = (float)message["value"];
-		this.synchronizedObjectManager.NetworkSmoothingStrength = networkSmoothingStrength;
-	}
-
-	// Token: 0x06000597 RID: 1431 RVA: 0x0000A775 File Offset: 0x00008975
-	private void Event_Client_OnClientStopped(Dictionary<string, object> message)
-	{
-		this.synchronizedObjectManager.Dispose();
-	}
-
-	// Token: 0x04000309 RID: 777
+	// Token: 0x040005D6 RID: 1494
 	private SynchronizedObjectManager synchronizedObjectManager;
 }

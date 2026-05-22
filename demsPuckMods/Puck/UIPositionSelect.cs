@@ -1,29 +1,44 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x02000129 RID: 297
-public class UIPositionSelect : UIComponent<UIPositionSelect>
+// Token: 0x020001BC RID: 444
+public class UIPositionSelect : UIView
 {
-	// Token: 0x06000A70 RID: 2672 RVA: 0x0000DA38 File Offset: 0x0000BC38
-	public void Start()
+	// Token: 0x1700011B RID: 283
+	// (get) Token: 0x06000D0A RID: 3338 RVA: 0x0003D5AA File Offset: 0x0003B7AA
+	// (set) Token: 0x06000D0B RID: 3339 RVA: 0x0003D5B4 File Offset: 0x0003B7B4
+	public PlayerTeam Team
 	{
-		base.VisibilityRequiresMouse = true;
+		get
+		{
+			return this.team;
+		}
+		set
+		{
+			if (this.team == value)
+			{
+				return;
+			}
+			PlayerTeam oldTeam = this.team;
+			this.team = value;
+			this.OnTeamChanged(oldTeam, this.team);
+		}
 	}
 
-	// Token: 0x06000A71 RID: 2673 RVA: 0x0000DA41 File Offset: 0x0000BC41
+	// Token: 0x06000D0C RID: 3340 RVA: 0x0003D5E6 File Offset: 0x0003B7E6
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.rootVisualElement = rootVisualElement;
-		this.container = rootVisualElement.Query("PositionSelectContainer", null);
+		this.RootVisualElement = rootVisualElement;
+		base.View = rootVisualElement.Query("PositionsView", null);
+		this.positions = base.View.Query("Positions", null);
 	}
 
-	// Token: 0x06000A72 RID: 2674 RVA: 0x0003CB3C File Offset: 0x0003AD3C
+	// Token: 0x06000D0D RID: 3341 RVA: 0x0003D624 File Offset: 0x0003B824
 	private void Update()
 	{
-		if (Application.isBatchMode)
+		if (ApplicationManager.IsDedicatedGameServer)
 		{
 			return;
 		}
@@ -44,101 +59,60 @@ public class UIPositionSelect : UIComponent<UIPositionSelect>
 		}
 	}
 
-	// Token: 0x06000A73 RID: 2675 RVA: 0x0003CBE4 File Offset: 0x0003ADE4
+	// Token: 0x06000D0E RID: 3342 RVA: 0x0003D6CC File Offset: 0x0003B8CC
 	public void AddPosition(PlayerPosition playerPosition)
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
 		if (this.playerPositionVisualElementMap.ContainsKey(playerPosition))
 		{
 			return;
 		}
-		TemplateContainer templateContainer = Utils.InstantiateVisualTreeAsset(this.claimPositionButtonAsset, Position.Absolute);
-		VisualElement visualElement = templateContainer.Query("Position", null);
-		visualElement.Query("PositionClaimButton", null).RegisterCallback<ClickEvent>(delegate(ClickEvent e)
+		VisualElement visualElement = this.positionAsset.Instantiate();
+		visualElement.Query(null, null).RegisterCallback<ClickEvent>(delegate(ClickEvent e)
 		{
 			this.OnPositionClicked(playerPosition);
 		}, TrickleDown.NoTrickleDown);
-		this.container.Add(templateContainer);
-		this.playerPositionVisualElementMap.Add(playerPosition, templateContainer);
-		this.StylePosition(visualElement, playerPosition);
+		this.positions.Add(visualElement);
+		this.playerPositionVisualElementMap.Add(playerPosition, visualElement);
+		this.StylePosition(playerPosition);
 	}
 
-	// Token: 0x06000A74 RID: 2676 RVA: 0x0000DA61 File Offset: 0x0000BC61
-	public void UpdatePosition(PlayerPosition playerPosition)
+	// Token: 0x06000D0F RID: 3343 RVA: 0x0003D758 File Offset: 0x0003B958
+	public void StylePosition(PlayerPosition playerPosition)
 	{
 		if (!this.playerPositionVisualElementMap.ContainsKey(playerPosition))
 		{
 			return;
 		}
-		this.StylePosition(this.playerPositionVisualElementMap[playerPosition], playerPosition);
-	}
-
-	// Token: 0x06000A75 RID: 2677 RVA: 0x0003CC90 File Offset: 0x0003AE90
-	private void StylePosition(VisualElement positionVisualElement, PlayerPosition playerPosition)
-	{
-		Button button = positionVisualElement.Query("PositionClaimButton", null);
-		Label label = positionVisualElement.Query("PositionUsernameLabel", null);
-		PlayerTeam team = playerPosition.Team;
-		string className;
-		if (team != PlayerTeam.Blue)
-		{
-			if (team != PlayerTeam.Red)
-			{
-				className = null;
-			}
-			else
-			{
-				className = "team-red";
-			}
-		}
-		else
-		{
-			className = "team-blue";
-		}
-		button.RemoveFromClassList("team-blue");
-		button.RemoveFromClassList("team-red");
-		button.AddToClassList(className);
+		VisualElement visualElement = this.playerPositionVisualElementMap[playerPosition];
+		VisualElement visualElement2 = visualElement.Query("Position", null);
+		Button button = visualElement.Query(null, null);
+		Label label = visualElement.Query("UsernameLabel", null);
+		UIUtils.SetTeamClass(visualElement2, playerPosition.Team);
+		visualElement2.EnableInClassList("claimed", playerPosition.IsClaimed);
 		button.text = playerPosition.Name.ToString();
-		button.enabledSelf = !playerPosition.IsClaimed;
 		if (playerPosition.IsClaimed)
 		{
-			Player playerByClientId = NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayerByClientId(playerPosition.ClaimedBy.OwnerClientId);
-			if (playerByClientId)
-			{
-				label.text = playerByClientId.Username.Value.ToString();
-				return;
-			}
+			label.text = playerPosition.ClaimedByPlayer.Username.Value.ToString();
 		}
 		else
 		{
-			label.text = " ";
+			label.text = null;
 		}
+		visualElement.style.display = ((this.Team == playerPosition.Team) ? DisplayStyle.Flex : DisplayStyle.None);
 	}
 
-	// Token: 0x06000A76 RID: 2678 RVA: 0x0000DA85 File Offset: 0x0000BC85
-	private void RemovePosition(PlayerPosition playerPosition)
+	// Token: 0x06000D10 RID: 3344 RVA: 0x0003D836 File Offset: 0x0003BA36
+	public void RemovePosition(PlayerPosition playerPosition)
 	{
 		if (!this.playerPositionVisualElementMap.ContainsKey(playerPosition))
 		{
 			return;
 		}
-		this.container.Remove(this.playerPositionVisualElementMap[playerPosition]);
+		this.positions.Remove(this.playerPositionVisualElementMap[playerPosition]);
 		this.playerPositionVisualElementMap.Remove(playerPosition);
 	}
 
-	// Token: 0x06000A77 RID: 2679 RVA: 0x0003CD78 File Offset: 0x0003AF78
-	public void ClearPositions()
-	{
-		foreach (KeyValuePair<PlayerPosition, VisualElement> keyValuePair in this.playerPositionVisualElementMap.ToList<KeyValuePair<PlayerPosition, VisualElement>>())
-		{
-			this.RemovePosition(keyValuePair.Key);
-		}
-	}
-
-	// Token: 0x06000A78 RID: 2680 RVA: 0x0003CDD8 File Offset: 0x0003AFD8
+	// Token: 0x06000D11 RID: 3345 RVA: 0x0003D86C File Offset: 0x0003BA6C
 	private void PositionWorldToScreen(VisualElement positionVisualElement, PlayerPosition playerPosition)
 	{
 		if (Camera.main == null)
@@ -147,22 +121,22 @@ public class UIPositionSelect : UIComponent<UIPositionSelect>
 		}
 		Vector3 vector = Camera.main.WorldToScreenPoint(playerPosition.transform.position);
 		vector.y = (float)Screen.height - vector.y;
-		RuntimePanelUtils.ScreenToPanel(this.rootVisualElement.panel, vector);
-		Vector2 vector2 = RuntimePanelUtils.ScreenToPanel(this.rootVisualElement.panel, vector);
+		RuntimePanelUtils.ScreenToPanel(this.RootVisualElement.panel, vector);
+		Vector2 vector2 = RuntimePanelUtils.ScreenToPanel(this.RootVisualElement.panel, vector);
 		if (vector.z < 0f)
 		{
-			positionVisualElement.style.display = DisplayStyle.None;
+			positionVisualElement.style.visibility = Visibility.Hidden;
 			return;
 		}
-		positionVisualElement.style.display = DisplayStyle.Flex;
+		positionVisualElement.style.visibility = Visibility.Visible;
 		positionVisualElement.style.left = vector2.x;
 		positionVisualElement.style.top = vector2.y;
 	}
 
-	// Token: 0x06000A79 RID: 2681 RVA: 0x0000DABA File Offset: 0x0000BCBA
+	// Token: 0x06000D12 RID: 3346 RVA: 0x0003D93D File Offset: 0x0003BB3D
 	private void OnPositionClicked(PlayerPosition playerPosition)
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPositionSelectClickPosition", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnPositionSelectClickPosition", new Dictionary<string, object>
 		{
 			{
 				"playerPosition",
@@ -171,37 +145,34 @@ public class UIPositionSelect : UIComponent<UIPositionSelect>
 		});
 	}
 
-	// Token: 0x06000A7B RID: 2683 RVA: 0x0003CEAC File Offset: 0x0003B0AC
-	protected override void __initializeVariables()
+	// Token: 0x06000D13 RID: 3347 RVA: 0x0003D95C File Offset: 0x0003BB5C
+	private void OnTeamChanged(PlayerTeam oldTeam, PlayerTeam newTeam)
 	{
-		base.__initializeVariables();
+		foreach (PlayerPosition playerPosition in this.playerPositionVisualElementMap.Keys)
+		{
+			this.StylePosition(playerPosition);
+		}
 	}
 
-	// Token: 0x06000A7C RID: 2684 RVA: 0x0000DAF7 File Offset: 0x0000BCF7
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000A7D RID: 2685 RVA: 0x0000DB01 File Offset: 0x0000BD01
-	protected internal override string __getTypeName()
-	{
-		return "UIPositionSelect";
-	}
-
-	// Token: 0x04000621 RID: 1569
-	[Header("Components")]
-	[SerializeField]
-	private VisualTreeAsset claimPositionButtonAsset;
-
-	// Token: 0x04000622 RID: 1570
+	// Token: 0x040007D1 RID: 2001
 	[Header("Settings")]
 	[SerializeField]
 	private int updateRate = 30;
 
-	// Token: 0x04000623 RID: 1571
+	// Token: 0x040007D2 RID: 2002
+	[Header("References")]
+	[SerializeField]
+	private VisualTreeAsset positionAsset;
+
+	// Token: 0x040007D3 RID: 2003
+	private PlayerTeam team;
+
+	// Token: 0x040007D4 RID: 2004
 	private Dictionary<PlayerPosition, VisualElement> playerPositionVisualElementMap = new Dictionary<PlayerPosition, VisualElement>();
 
-	// Token: 0x04000624 RID: 1572
+	// Token: 0x040007D5 RID: 2005
 	private float updateAccumulator;
+
+	// Token: 0x040007D6 RID: 2006
+	private VisualElement positions;
 }

@@ -1,15 +1,20 @@
 ﻿using System;
 
-// Token: 0x0200005C RID: 92
+// Token: 0x020000D9 RID: 217
 public class ConnectionRejection
 {
-	// Token: 0x17000045 RID: 69
-	// (get) Token: 0x06000292 RID: 658 RVA: 0x00008911 File Offset: 0x00006B11
-	// (set) Token: 0x06000293 RID: 659 RVA: 0x00008919 File Offset: 0x00006B19
+	// Token: 0x170000CB RID: 203
+	// (get) Token: 0x060006BC RID: 1724 RVA: 0x00022021 File Offset: 0x00020221
+	// (set) Token: 0x060006BD RID: 1725 RVA: 0x00022029 File Offset: 0x00020229
 	public ConnectionRejectionCode code { get; set; }
 
-	// Token: 0x17000046 RID: 70
-	// (get) Token: 0x06000294 RID: 660 RVA: 0x00008922 File Offset: 0x00006B22
-	// (set) Token: 0x06000295 RID: 661 RVA: 0x0000892A File Offset: 0x00006B2A
-	public ulong[] clientRequiredModIds { get; set; }
+	// Token: 0x170000CC RID: 204
+	// (get) Token: 0x060006BE RID: 1726 RVA: 0x00022032 File Offset: 0x00020232
+	// (set) Token: 0x060006BF RID: 1727 RVA: 0x0002203A File Offset: 0x0002023A
+	public string message { get; set; }
+
+	// Token: 0x170000CD RID: 205
+	// (get) Token: 0x060006C0 RID: 1728 RVA: 0x00022043 File Offset: 0x00020243
+	// (set) Token: 0x060006C1 RID: 1729 RVA: 0x0002204B File Offset: 0x0002024B
+	public ConnectionRejectionData data { get; set; }
 }

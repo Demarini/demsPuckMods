@@ -1,140 +1,128 @@
 ﻿using System;
 using System.Collections.Generic;
-using SocketIOClient;
 using Unity.Netcode;
-using UnityEngine;
 
-// Token: 0x0200011E RID: 286
-internal class UIOverlayManagerController : MonoBehaviour
+// Token: 0x020001A8 RID: 424
+internal class UIOverlayManagerController : UIViewController<UIOverlayManager>
 {
-	// Token: 0x06000A12 RID: 2578 RVA: 0x0000D67E File Offset: 0x0000B87E
-	private void Awake()
+	// Token: 0x06000C81 RID: 3201 RVA: 0x0003B5F8 File Offset: 0x000397F8
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiOverlay = base.GetComponent<UIOverlayManager>();
+		EventManager.AddEventListener("Event_Everyone_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_Everyone_OnClientConnected));
+		EventManager.AddEventListener("Event_OnBaseCameraEnabled", new Action<Dictionary<string, object>>(this.Event_OnBaseCameraEnabled));
+		EventManager.AddEventListener("Event_OnBaseCameraDisabled", new Action<Dictionary<string, object>>(this.Event_OnBaseCameraDisabled));
+		EventManager.AddEventListener("Event_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_OnClientStarted));
+		EventManager.AddEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_OnClientStopped));
+		EventManager.AddEventListener("Event_OnPopupShow", new Action<Dictionary<string, object>>(this.Event_OnPopupShow));
+		EventManager.AddEventListener("Event_OnPopupHide", new Action<Dictionary<string, object>>(this.Event_OnPopupHide));
+		WebSocketManager.AddMessageListener("playerData", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerData));
 	}
 
-	// Token: 0x06000A13 RID: 2579 RVA: 0x0003B698 File Offset: 0x00039898
+	// Token: 0x06000C82 RID: 3202 RVA: 0x0003B6C7 File Offset: 0x000398C7
 	private void Start()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_OnClientConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnBaseCameraDisabled", new Action<Dictionary<string, object>>(this.Event_Client_OnBaseCameraDisabled));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPopupShow", new Action<Dictionary<string, object>>(this.Event_Client_OnPopupShow));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPopupHide", new Action<Dictionary<string, object>>(this.Event_Client_OnPopupHide));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("player", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayer));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerStartPurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartPurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerCompletePurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerCompletePurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("emit", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnEmit));
-		this.uiOverlay.ShowOverlay("loading", true, false, false, false);
+		this.uiOverlay.ShowOverlay("loading", true, false, true, 0.25f, false, 0.25f);
 	}
 
-	// Token: 0x06000A14 RID: 2580 RVA: 0x0003B7C8 File Offset: 0x000399C8
-	private void OnDestroy()
+	// Token: 0x06000C83 RID: 3203 RVA: 0x0003B6E8 File Offset: 0x000398E8
+	public override void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_OnClientConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnBaseCameraDisabled", new Action<Dictionary<string, object>>(this.Event_Client_OnBaseCameraDisabled));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPopupShow", new Action<Dictionary<string, object>>(this.Event_Client_OnPopupShow));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPopupHide", new Action<Dictionary<string, object>>(this.Event_Client_OnPopupHide));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("player", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayer));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerStartPurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartPurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerCompletePurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerCompletePurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("emit", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnEmit));
+		EventManager.RemoveEventListener("Event_Everyone_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_Everyone_OnClientConnected));
+		EventManager.RemoveEventListener("Event_OnBaseCameraEnabled", new Action<Dictionary<string, object>>(this.Event_OnBaseCameraEnabled));
+		EventManager.RemoveEventListener("Event_OnBaseCameraDisabled", new Action<Dictionary<string, object>>(this.Event_OnBaseCameraDisabled));
+		EventManager.RemoveEventListener("Event_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_OnClientStarted));
+		EventManager.RemoveEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_OnClientStopped));
+		EventManager.RemoveEventListener("Event_OnPopupShow", new Action<Dictionary<string, object>>(this.Event_OnPopupShow));
+		EventManager.RemoveEventListener("Event_OnPopupHide", new Action<Dictionary<string, object>>(this.Event_OnPopupHide));
+		WebSocketManager.RemoveMessageListener("playerData", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerData));
+		base.OnDestroy();
 	}
 
-	// Token: 0x06000A15 RID: 2581 RVA: 0x0003B8E4 File Offset: 0x00039AE4
-	private void Event_OnClientConnected(Dictionary<string, object> message)
+	// Token: 0x06000C84 RID: 3204 RVA: 0x0003B7AC File Offset: 0x000399AC
+	private void Event_Everyone_OnClientConnected(Dictionary<string, object> message)
 	{
 		ulong num = (ulong)message["clientId"];
 		if (NetworkManager.Singleton.LocalClientId != num)
 		{
 			return;
 		}
-		this.uiOverlay.HideOverlay("connecting", true);
+		this.uiOverlay.HideOverlay("connecting");
 	}
 
-	// Token: 0x06000A16 RID: 2582 RVA: 0x0000D68C File Offset: 0x0000B88C
-	private void Event_Client_OnBaseCameraDisabled(Dictionary<string, object> message)
+	// Token: 0x06000C85 RID: 3205 RVA: 0x0003B7E8 File Offset: 0x000399E8
+	private void Event_OnBaseCameraEnabled(Dictionary<string, object> message)
 	{
-		this.uiOverlay.ShowOverlay("camera", false, false, true, true);
+		this.uiOverlay.HideOverlay("camera");
 	}
 
-	// Token: 0x06000A17 RID: 2583 RVA: 0x0000D6A2 File Offset: 0x0000B8A2
-	private void Event_Client_OnClientStarted(Dictionary<string, object> message)
+	// Token: 0x06000C86 RID: 3206 RVA: 0x0003B7FA File Offset: 0x000399FA
+	private void Event_OnBaseCameraDisabled(Dictionary<string, object> message)
 	{
-		this.uiOverlay.ShowOverlay("connecting", true, false, false, false);
+		this.uiOverlay.ShowOverlay("camera", false, false, true, 0.25f, false, 0.25f);
 	}
 
-	// Token: 0x06000A18 RID: 2584 RVA: 0x0000D6B8 File Offset: 0x0000B8B8
-	private void Event_Client_OnClientStopped(Dictionary<string, object> message)
+	// Token: 0x06000C87 RID: 3207 RVA: 0x0003B81A File Offset: 0x00039A1A
+	private void Event_OnClientStarted(Dictionary<string, object> message)
 	{
-		this.uiOverlay.HideOverlay("connecting", true);
+		this.uiOverlay.ShowOverlay("connecting", true, false, true, 0.25f, false, 0.25f);
 	}
 
-	// Token: 0x06000A19 RID: 2585 RVA: 0x0003B924 File Offset: 0x00039B24
-	private void Event_Client_OnPopupShow(Dictionary<string, object> message)
+	// Token: 0x06000C88 RID: 3208 RVA: 0x0003B83A File Offset: 0x00039A3A
+	private void Event_OnClientStopped(Dictionary<string, object> message)
 	{
-		string a = (string)message["name"];
-		if (a == "missingPassword")
-		{
-			this.uiOverlay.ShowOverlay("missingPassword", true, false, false, false);
-			return;
-		}
-		if (!(a == "pendingMods"))
-		{
-			return;
-		}
-		this.uiOverlay.ShowOverlay("pendingMods", true, false, false, false);
+		this.uiOverlay.HideOverlay("connecting");
 	}
 
-	// Token: 0x06000A1A RID: 2586 RVA: 0x0003B988 File Offset: 0x00039B88
-	private void Event_Client_OnPopupHide(Dictionary<string, object> message)
+	// Token: 0x06000C89 RID: 3209 RVA: 0x0003B84C File Offset: 0x00039A4C
+	private void Event_OnPopupShow(Dictionary<string, object> message)
 	{
 		string a = (string)message["name"];
 		if (a == "missingPassword")
 		{
-			this.uiOverlay.HideOverlay("missingPassword", true);
+			this.uiOverlay.ShowOverlay("missingPassword", false, false, true, 0.25f, false, 0.25f);
 			return;
 		}
-		if (!(a == "pendingMods"))
+		if (a == "missingMods")
+		{
+			this.uiOverlay.ShowOverlay("missingMods", false, false, true, 0.25f, false, 0.25f);
+			return;
+		}
+		if (!(a == "downloadingMods"))
 		{
 			return;
 		}
-		this.uiOverlay.HideOverlay("pendingMods", true);
+		this.uiOverlay.ShowOverlay("downloadingMods", true, false, true, 0.25f, false, 0.25f);
 	}
 
-	// Token: 0x06000A1B RID: 2587 RVA: 0x0000D6CB File Offset: 0x0000B8CB
-	private void WebSocket_Event_OnPlayer(Dictionary<string, object> message)
+	// Token: 0x06000C8A RID: 3210 RVA: 0x0003B8F0 File Offset: 0x00039AF0
+	private void Event_OnPopupHide(Dictionary<string, object> message)
 	{
-		this.uiOverlay.HideOverlay("loading", true);
-	}
-
-	// Token: 0x06000A1C RID: 2588 RVA: 0x0000D6DE File Offset: 0x0000B8DE
-	private void WebSocket_Event_OnPlayerStartPurchaseResponse(Dictionary<string, object> message)
-	{
-		if (((SocketIOResponse)message["response"]).GetValue<PlayerStartPurchaseResponse>(0).success)
+		string a = (string)message["name"];
+		if (a == "missingPassword")
 		{
-			this.uiOverlay.ShowOverlay("purchase", false, true, false, false);
+			this.uiOverlay.HideOverlay("missingPassword");
+			return;
 		}
-	}
-
-	// Token: 0x06000A1D RID: 2589 RVA: 0x0000D711 File Offset: 0x0000B911
-	private void WebSocket_Event_OnPlayerCompletePurchaseResponse(Dictionary<string, object> message)
-	{
-		this.uiOverlay.HideOverlay("purchase", true);
-	}
-
-	// Token: 0x06000A1E RID: 2590 RVA: 0x0000D724 File Offset: 0x0000B924
-	private void WebSocket_Event_OnEmit(Dictionary<string, object> message)
-	{
-		if ((string)message["messageName"] == "playerCancelPurchaseRequest")
+		if (a == "missingMods")
 		{
-			this.uiOverlay.HideOverlay("purchase", true);
+			this.uiOverlay.HideOverlay("missingMods");
+			return;
 		}
+		if (!(a == "downloadingMods"))
+		{
+			return;
+		}
+		this.uiOverlay.HideOverlay("downloadingMods");
 	}
 
-	// Token: 0x040005FE RID: 1534
+	// Token: 0x06000C8B RID: 3211 RVA: 0x0003B968 File Offset: 0x00039B68
+	private void WebSocket_Event_OnPlayerData(Dictionary<string, object> message)
+	{
+		this.uiOverlay.HideOverlay("loading");
+	}
+
+	// Token: 0x04000786 RID: 1926
 	private UIOverlayManager uiOverlay;
 }

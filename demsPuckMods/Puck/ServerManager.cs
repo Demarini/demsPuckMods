@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -9,472 +7,378 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 
-// Token: 0x0200009D RID: 157
+// Token: 0x0200012B RID: 299
+[RequireComponent(typeof(EdgegapManager))]
+[RequireComponent(typeof(ConnectionApprovalManager))]
+[RequireComponent(typeof(TimeoutManager))]
+[RequireComponent(typeof(BanManager))]
+[RequireComponent(typeof(AdminManager))]
 public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 {
-	// Token: 0x06000411 RID: 1041 RVA: 0x0001B84C File Offset: 0x00019A4C
+	// Token: 0x0600085C RID: 2140 RVA: 0x00027F60 File Offset: 0x00026160
 	public override void Awake()
 	{
 		base.Awake();
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			this.LoadConfig("./server_config.json", "--serverConfigPath", "--serverConfig", "PUCK_SERVER_CONFIG");
+		}
 		this.EdgegapManager = base.GetComponent<EdgegapManager>();
-		this.ServerConfigurationManager = base.GetComponent<ServerConfigurationManager>();
-		this.UdpSocket = new UDPSocket();
-		UDPSocket udpSocket = this.UdpSocket;
-		udpSocket.OnSocketStarted = (Action<ushort>)Delegate.Combine(udpSocket.OnSocketStarted, new Action<ushort>(delegate(ushort port)
-		{
-			Debug.Log(string.Format("[ServerManager] UDP socket started on port {0}", port));
-		}));
-		UDPSocket udpSocket2 = this.UdpSocket;
-		udpSocket2.OnSocketFailed = (Action<ushort>)Delegate.Combine(udpSocket2.OnSocketFailed, new Action<ushort>(delegate(ushort port)
-		{
-			Debug.Log(string.Format("[ServerManager] UDP socket failed on port {0}", port));
-		}));
-		UDPSocket udpSocket3 = this.UdpSocket;
-		udpSocket3.OnSocketStopped = (Action)Delegate.Combine(udpSocket3.OnSocketStopped, new Action(delegate()
-		{
-			Debug.Log("[ServerManager] UDP socket stopped");
-		}));
-		UDPSocket udpSocket4 = this.UdpSocket;
-		udpSocket4.OnUdpMessageReceived = (Action<string, ushort, string, long>)Delegate.Combine(udpSocket4.OnUdpMessageReceived, new Action<string, ushort, string, long>(delegate(string ipAddress, ushort port, string message, long timestamp)
-		{
-			if (message == "ping")
-			{
-				this.UdpSocket.Send(ipAddress, port, "pong");
-			}
-		}));
+		this.ConnectionApprovalManager = base.GetComponent<ConnectionApprovalManager>();
+		this.TimeoutManager = base.GetComponent<TimeoutManager>();
+		this.BanManager = base.GetComponent<BanManager>();
+		this.AdminManager = base.GetComponent<AdminManager>();
+		this.WhitelistManager = base.GetComponent<WhitelistManager>();
 		uPnPHelper.DebugMode = true;
 		uPnPHelper.LogErrors = true;
 	}
 
-	// Token: 0x06000412 RID: 1042 RVA: 0x0000980E File Offset: 0x00007A0E
+	// Token: 0x0600085D RID: 2141 RVA: 0x00027FE8 File Offset: 0x000261E8
 	private void Start()
 	{
 		this.UnityTransport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-		NetworkManager.Singleton.ConnectionApprovalCallback = new Action<NetworkManager.ConnectionApprovalRequest, NetworkManager.ConnectionApprovalResponse>(this.Server_ConnectionApproval);
+		NetworkManager.Singleton.OnServerStarted += this.Server_OnServerStarted;
+		NetworkManager.Singleton.OnServerStopped += this.Server_OnServerStopped;
+		NetworkManager.Singleton.OnClientConnectedCallback += this.OnClientConnected;
+		NetworkManager.Singleton.OnClientDisconnectCallback += this.OnClientDisconnected;
+		NetworkManager.Singleton.OnTransportFailure += this.OnTransportFailure;
 	}
 
-	// Token: 0x06000413 RID: 1043 RVA: 0x00009836 File Offset: 0x00007A36
-	private void Update()
+	// Token: 0x0600085E RID: 2142 RVA: 0x00028074 File Offset: 0x00026274
+	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
 	{
-		if (!base.IsSpawned)
+		if (this.Server == null)
+		{
+			this.Server = new NetworkVariable<Server>(default(Server), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+		}
+		if (networkManager.IsServer)
+		{
+			this.Server.Value = default(Server);
+		}
+		base.OnNetworkPreSpawn(ref networkManager);
+	}
+
+	// Token: 0x0600085F RID: 2143 RVA: 0x000280C3 File Offset: 0x000262C3
+	public override void OnNetworkSpawn()
+	{
+		NetworkVariable<Server> server = this.Server;
+		server.OnValueChanged = (NetworkVariable<Server>.OnValueChangedDelegate)Delegate.Combine(server.OnValueChanged, new NetworkVariable<Server>.OnValueChangedDelegate(this.OnServerChanged));
+		base.OnNetworkSpawn();
+	}
+
+	// Token: 0x06000860 RID: 2144 RVA: 0x000280F2 File Offset: 0x000262F2
+	protected override void OnNetworkPostSpawn()
+	{
+		if (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsConnectedClient)
+		{
+			this.ProcessInitialNetworkVariableValues();
+		}
+		base.OnNetworkPostSpawn();
+	}
+
+	// Token: 0x06000861 RID: 2145 RVA: 0x00028118 File Offset: 0x00026318
+	protected override void OnNetworkSessionSynchronized()
+	{
+		this.ProcessInitialNetworkVariableValues();
+		base.OnNetworkSessionSynchronized();
+	}
+
+	// Token: 0x06000862 RID: 2146 RVA: 0x00028126 File Offset: 0x00026326
+	public override void OnNetworkDespawn()
+	{
+		NetworkVariable<Server> server = this.Server;
+		server.OnValueChanged = (NetworkVariable<Server>.OnValueChangedDelegate)Delegate.Remove(server.OnValueChanged, new NetworkVariable<Server>.OnValueChangedDelegate(this.OnServerChanged));
+		base.OnNetworkDespawn();
+	}
+
+	// Token: 0x06000863 RID: 2147 RVA: 0x00028158 File Offset: 0x00026358
+	public override void OnDestroy()
+	{
+		if (NetworkManager.Singleton != null)
+		{
+			NetworkManager.Singleton.OnServerStarted -= this.Server_OnServerStarted;
+			NetworkManager.Singleton.OnServerStopped -= this.Server_OnServerStopped;
+			NetworkManager.Singleton.OnClientConnectedCallback -= this.OnClientConnected;
+			NetworkManager.Singleton.OnClientDisconnectCallback -= this.OnClientDisconnected;
+			NetworkManager.Singleton.OnTransportFailure -= this.OnTransportFailure;
+		}
+		uPnPHelper.CloseAll();
+		Utils.PrintUPnPLogs();
+	}
+
+	// Token: 0x06000864 RID: 2148 RVA: 0x000281EC File Offset: 0x000263EC
+	private void ProcessInitialNetworkVariableValues()
+	{
+		this.OnServerChanged(default(Server), this.Server.Value);
+	}
+
+	// Token: 0x06000865 RID: 2149 RVA: 0x00028214 File Offset: 0x00026414
+	private void LoadConfig(string defaultFilePath, string filePathCliArgument = null, string cliArgument = null, string envVariable = null)
+	{
+		string environmentVariable = Environment.GetEnvironmentVariable(envVariable);
+		string commandLineArgument = Utils.GetCommandLineArgument(cliArgument, null);
+		if (!string.IsNullOrEmpty(environmentVariable))
+		{
+			ServerManager.Logger.Info("Deserializing server config from environment variable (" + envVariable + ")");
+			this.ServerConfig = ConfigUtils.LoadConfigFromSerializedString<ServerConfig>(environmentVariable);
+			return;
+		}
+		if (!string.IsNullOrEmpty(commandLineArgument))
+		{
+			ServerManager.Logger.Info("Deserializing server config from CLI argument (" + cliArgument + ")");
+			this.ServerConfig = ConfigUtils.LoadConfigFromSerializedString<ServerConfig>(commandLineArgument);
+			return;
+		}
+		string text = Utils.GetCommandLineArgument(filePathCliArgument, null) ?? defaultFilePath;
+		ServerManager.Logger.Info("Deserializing server config from file (" + text + ")");
+		this.ServerConfig = ConfigUtils.LoadConfigFromFile<ServerConfig>(text, true);
+	}
+
+	// Token: 0x06000866 RID: 2150 RVA: 0x000282C4 File Offset: 0x000264C4
+	private bool StartListener(ushort port, bool forwardPorts = false)
+	{
+		if (NetworkManager.Singleton.IsListening)
+		{
+			return false;
+		}
+		if (forwardPorts)
+		{
+			this.StartPortForwarding(port);
+		}
+		ServerManager.Logger.Info(string.Format("Starting Puck listener ({0})", ApplicationManager.Version));
+		this.UnityTransport.SetConnectionData("0.0.0.0", port, null);
+		return true;
+	}
+
+	// Token: 0x06000867 RID: 2151 RVA: 0x0002831C File Offset: 0x0002651C
+	public void StartHost(ushort port, string name, int maxPlayers, string password, bool isPublic, bool useVoip, bool forwardPorts = false)
+	{
+		if (!this.StartListener(port, forwardPorts))
 		{
 			return;
 		}
-		if (!NetworkManager.Singleton.IsServer)
+		this.ServerConfig = new ServerConfig
+		{
+			port = port,
+			name = name,
+			maxPlayers = maxPlayers,
+			password = password,
+			isPublic = isPublic,
+			useVoip = useVoip
+		};
+		ConnectionData connectionData = new ConnectionData();
+		connectionData.SteamId = BackendManager.PlayerState.PlayerData.steamId;
+		connectionData.Key = BackendManager.PlayerState.Key;
+		connectionData.Password = password;
+		connectionData.EnabledModIds = (from mod in ModManager.EnabledMods
+		select mod.Id).ToArray<string>();
+		connectionData.Handedness = SettingsManager.Handedness;
+		connectionData.FlagID = SettingsManager.FlagID;
+		connectionData.HeadgearIDBlueAttacker = SettingsManager.HeadgearIDBlueAttacker;
+		connectionData.HeadgearIDRedAttacker = SettingsManager.HeadgearIDRedAttacker;
+		connectionData.HeadgearIDBlueGoalie = SettingsManager.HeadgearIDBlueGoalie;
+		connectionData.HeadgearIDRedGoalie = SettingsManager.HeadgearIDRedGoalie;
+		connectionData.MustacheID = SettingsManager.MustacheID;
+		connectionData.BeardID = SettingsManager.BeardID;
+		connectionData.JerseyIDBlueAttacker = SettingsManager.JerseyIDBlueAttacker;
+		connectionData.JerseyIDRedAttacker = SettingsManager.JerseyIDRedAttacker;
+		connectionData.JerseyIDBlueGoalie = SettingsManager.JerseyIDBlueGoalie;
+		connectionData.JerseyIDRedGoalie = SettingsManager.JerseyIDRedGoalie;
+		connectionData.StickSkinIDBlueAttacker = SettingsManager.StickSkinIDBlueAttacker;
+		connectionData.StickSkinIDRedAttacker = SettingsManager.StickSkinIDRedAttacker;
+		connectionData.StickSkinIDBlueGoalie = SettingsManager.StickSkinIDBlueGoalie;
+		connectionData.StickSkinIDRedGoalie = SettingsManager.StickSkinIDRedGoalie;
+		connectionData.StickShaftTapeIDBlueAttacker = SettingsManager.StickShaftTapeIDBlueAttacker;
+		connectionData.StickShaftTapeIDRedAttacker = SettingsManager.StickShaftTapeIDRedAttacker;
+		connectionData.StickShaftTapeIDBlueGoalie = SettingsManager.StickShaftTapeIDBlueGoalie;
+		connectionData.StickShaftTapeIDRedGoalie = SettingsManager.StickShaftTapeIDRedGoalie;
+		connectionData.StickBladeTapeIDBlueAttacker = SettingsManager.StickBladeTapeIDBlueAttacker;
+		connectionData.StickBladeTapeIDRedAttacker = SettingsManager.StickBladeTapeIDRedAttacker;
+		connectionData.StickBladeTapeIDBlueGoalie = SettingsManager.StickBladeTapeIDBlueGoalie;
+		connectionData.StickBladeTapeIDRedGoalie = SettingsManager.StickBladeTapeIDRedGoalie;
+		string s = JsonSerializer.Serialize<ConnectionData>(connectionData, null);
+		NetworkManager.Singleton.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(s);
+		this.IsHostStartInProgress = true;
+		this.Authenticate();
+	}
+
+	// Token: 0x06000868 RID: 2152 RVA: 0x00028509 File Offset: 0x00026709
+	public void StartServer(ushort port, bool forwardPorts = false)
+	{
+		if (!this.StartListener(port, forwardPorts))
 		{
 			return;
 		}
-		this.deltaTimeBuffer.Add(Time.deltaTime);
+		this.IsServerStartInProgress = true;
+		this.Authenticate();
 	}
 
-	// Token: 0x06000414 RID: 1044 RVA: 0x0000985E File Offset: 0x00007A5E
-	public void LoadAdminSteamIds()
+	// Token: 0x06000869 RID: 2153 RVA: 0x00028523 File Offset: 0x00026723
+	public void StartPortForwarding(ushort port)
 	{
-		this.AdminSteamIds = this.ServerConfigurationManager.ServerConfiguration.adminSteamIds;
+		ServerManager.Logger.Info(string.Format("Starting uPnP port forwarding for TCP & UDP port {0}", port));
+		uPnPHelper.Start(uPnPHelper.Protocol.UDP, (int)port, 0, "Puck");
+		Utils.PrintUPnPLogs();
+		uPnPHelper.Start(uPnPHelper.Protocol.TCP, (int)port, 0, "Puck");
+		Utils.PrintUPnPLogs();
 	}
 
-	// Token: 0x06000415 RID: 1045 RVA: 0x0001B964 File Offset: 0x00019B64
-	public void LoadBannedSteamIds()
+	// Token: 0x0600086A RID: 2154 RVA: 0x00028563 File Offset: 0x00026763
+	public void StopPortForwarding()
 	{
-		string path = "./banned_steam_ids.json";
-		string[] commandLineArgs = Environment.GetCommandLineArgs();
-		for (int i = 0; i < commandLineArgs.Length; i++)
-		{
-			if (commandLineArgs[i] == "--bannedSteamIdsPath")
-			{
-				path = commandLineArgs[i + 1];
-			}
-		}
-		string text = Uri.UnescapeDataString(new Uri(Path.GetFullPath(path)).AbsolutePath);
-		Debug.Log("[ServerManager] Reading banned Steam IDs file from " + text + "...");
-		if (!File.Exists(text))
-		{
-			Debug.Log("[ServerManager] Banned Steam IDs file not found at " + text + ", creating...");
-			File.AppendAllText(text, JsonSerializer.Serialize<string[]>(this.BannedSteamIds, new JsonSerializerOptions
-			{
-				WriteIndented = true
-			}));
-		}
-		string json = File.ReadAllText(text);
-		Debug.Log("[ServerManager] Parsing banned Steam IDs...");
-		this.BannedSteamIds = JsonSerializer.Deserialize<string[]>(json, null);
-		Debug.Log(string.Format("[ServerManager] Loaded {0} banned Steam IDs", this.BannedSteamIds.Length));
+		ServerManager.Logger.Info("Stopping uPnP port forwarding");
+		uPnPHelper.CloseAll();
+		Utils.PrintUPnPLogs();
 	}
 
-	// Token: 0x06000416 RID: 1046 RVA: 0x0001BA48 File Offset: 0x00019C48
-	private void AddBannedSteamId(string steamId)
+	// Token: 0x0600086B RID: 2155 RVA: 0x00028580 File Offset: 0x00026780
+	public void Authenticate()
 	{
-		this.LoadBannedSteamIds();
-		if (this.BannedSteamIds.Contains(steamId))
-		{
-			return;
-		}
-		this.BannedSteamIds = this.BannedSteamIds.Append(steamId).ToArray<string>();
-		string text = Uri.UnescapeDataString(new Uri(Path.GetFullPath(".") + "/banned_steam_ids.json").AbsolutePath);
-		Debug.Log("[ServerManager] Writing banned Steam IDs to " + text + "...");
-		File.WriteAllText(text, JsonSerializer.Serialize<string[]>(this.BannedSteamIds, new JsonSerializerOptions
-		{
-			WriteIndented = true
-		}));
-	}
-
-	// Token: 0x06000417 RID: 1047 RVA: 0x0001BAD8 File Offset: 0x00019CD8
-	private void RemoveBannedSteamId(string steamId)
-	{
-		this.LoadBannedSteamIds();
-		if (!this.BannedSteamIds.Contains(steamId))
-		{
-			return;
-		}
-		this.BannedSteamIds = (from id in this.BannedSteamIds
-		where id != steamId
-		select id).ToArray<string>();
-		string text = Uri.UnescapeDataString(new Uri(Path.GetFullPath(".") + "/banned_steam_ids.json").AbsolutePath);
-		Debug.Log("[ServerManager] Writing banned Steam IDs to " + text + "...");
-		File.WriteAllText(text, JsonSerializer.Serialize<string[]>(this.BannedSteamIds, new JsonSerializerOptions
-		{
-			WriteIndented = true
-		}));
-	}
-
-	// Token: 0x06000418 RID: 1048 RVA: 0x0001BB84 File Offset: 0x00019D84
-	public void Server_Authenticate(string[] connectedSteamIds)
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		string environmentVariable = Environment.GetEnvironmentVariable("PUCK_SERVER_TOKEN");
-		string environmentVariable2 = Environment.GetEnvironmentVariable("PUCK_SERVER_LAUNCHED_BY_STEAM_ID");
-		MonoBehaviourSingleton<WebSocketManager>.Instance.Emit("serverAuthenticateRequest", new Dictionary<string, object>
+		string value = Environment.GetEnvironmentVariable("PUCK_MATCH_ID") ?? Utils.GetCommandLineArgument("--matchId", null);
+		WebSocketManager.Emit("serverAuthenticateRequest", new Dictionary<string, object>
 		{
 			{
 				"port",
-				this.Server.Port
-			},
-			{
-				"pingPort",
-				this.Server.PingPort
-			},
-			{
-				"name",
-				this.Server.Name.ToString()
-			},
-			{
-				"maxPlayers",
-				this.Server.MaxPlayers
-			},
-			{
-				"password",
-				this.Server.Password.ToString()
+				this.EdgegapManager.IsEdgegap ? this.EdgegapManager.ArbitriumPortPuckExternal : this.ServerConfig.port
 			},
 			{
 				"isPublic",
-				this.Server.IsPublic
-			},
-			{
-				"isDedicated",
-				this.Server.IsDedicated
-			},
-			{
-				"isHosted",
-				this.Server.IsHosted
-			},
-			{
-				"ownerSteamId",
-				this.Server.OwnerSteamId.ToString()
-			},
-			{
-				"token",
-				environmentVariable
+				this.ServerConfig.isPublic
 			},
 			{
 				"requestId",
-				this.EdgegapManager.RequestId
+				this.EdgegapManager.IsEdgegap ? this.EdgegapManager.RequestId : null
 			},
 			{
-				"launchedBySteamId",
-				environmentVariable2
-			},
-			{
-				"connectedSteamIds",
-				connectedSteamIds
+				"matchId",
+				value
 			}
 		}, "serverAuthenticateResponse");
 	}
 
-	// Token: 0x06000419 RID: 1049 RVA: 0x00009876 File Offset: 0x00007A76
-	public void Server_Unauthenticate()
+	// Token: 0x0600086C RID: 2156 RVA: 0x0002863D File Offset: 0x0002683D
+	public void Unauthenticate()
 	{
-		MonoBehaviourSingleton<WebSocketManager>.Instance.Emit("serverUnauthenticate", null, null);
+		WebSocketManager.Emit("serverUnauthenticateRequest", null, "serverUnauthenticateResponse");
 	}
 
-	// Token: 0x0600041A RID: 1050 RVA: 0x00009889 File Offset: 0x00007A89
-	public void Server_UpdateConnectedSteamIds(string[] steamIds)
+	// Token: 0x0600086D RID: 2157 RVA: 0x0002864F File Offset: 0x0002684F
+	private void OnServerChanged(Server oldServer, Server newServer)
 	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		MonoBehaviourSingleton<WebSocketManager>.Instance.Emit("serverUpdateConnectedSteamIds", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnServerChanged", new Dictionary<string, object>
 		{
 			{
-				"connectedSteamIds",
-				steamIds
+				"oldServer",
+				oldServer
+			},
+			{
+				"newServer",
+				newServer
 			}
-		}, null);
+		});
 	}
 
-	// Token: 0x0600041B RID: 1051 RVA: 0x0001BD0C File Offset: 0x00019F0C
-	private void Server_ConnectionApproval(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+	// Token: 0x0600086E RID: 2158 RVA: 0x00028682 File Offset: 0x00026882
+	public void StartTcpServer(ushort port)
 	{
-		ulong clientNetworkId = request.ClientNetworkId;
-		if (clientNetworkId == 0UL)
+		this.TcpServer = new TCPServer(port);
+		this.TcpServer.OnMessageReceived += delegate(string ipPort, string message)
 		{
-			response.Approved = true;
-			Debug.Log(string.Format("[ServerManager] Host connection approved for {0}", clientNetworkId));
-		}
-		else
-		{
-			ConnectionData connectionData = JsonSerializer.Deserialize<ConnectionData>(Encoding.ASCII.GetString(request.Payload), null);
-			Debug.Log(string.Format("[ServerManager] Connection approval incoming from {0} ({1})", clientNetworkId, connectionData.SteamId));
-			string text = this.Server.Password.ToString();
-			bool flag = !string.IsNullOrEmpty(text);
-			this.Server_VerifyTimeouts();
-			bool flag2 = !string.IsNullOrEmpty(connectionData.SocketId);
-			bool flag3 = !string.IsNullOrEmpty(connectionData.SteamId);
-			bool flag4 = NetworkManager.Singleton.ConnectedClientsList.Count >= this.Server.MaxPlayers;
-			bool flag5 = flag3 && this.SteamIdTimeouts.ContainsKey(connectionData.SteamId);
-			bool flag6 = flag3 && this.BannedSteamIds.Contains(connectionData.SteamId);
-			bool flag7 = string.IsNullOrEmpty(connectionData.Password) && flag;
-			bool flag8 = connectionData.Password == text || !flag;
-			bool flag9 = this.ServerConfigurationManager.ClientRequiredModIds.Any((ulong modId) => !connectionData.EnabledModIds.Contains(modId));
-			response.Approved = (flag2 && flag3 && !flag4 && !flag5 && !flag6 && !flag7 && flag8 && !flag9);
-			if (response.Approved)
+			try
 			{
-				if (this.ServerConfigurationManager.ServerConfiguration.usePuckBannedSteamIds)
+				if (JsonSerializer.Deserialize<TCPServerMessage>(message, null).type == TCPServerMessageType.PreviewRequest)
 				{
-					response.Pending = true;
-					if (this.ConnectionApprovalRequests.ContainsKey(connectionData.SteamId))
+					JsonSerializer.Deserialize<TCPServerPreviewRequest>(message, null);
+					string message2 = JsonSerializer.Serialize<TCPServerPreviewResponse>(new TCPServerPreviewResponse
 					{
-						this.ConnectionApprovalRequests.Remove(connectionData.SteamId);
-					}
-					this.ConnectionApprovalRequests.Add(connectionData.SteamId, response);
-					MonoBehaviourSingleton<WebSocketManager>.Instance.Emit("serverConnectionApprovalRequest", new Dictionary<string, object>
-					{
-						{
-							"steamId",
-							connectionData.SteamId
-						},
-						{
-							"socketId",
-							connectionData.SocketId
-						}
-					}, "serverConnectionApprovalResponse");
-					Debug.Log(string.Format("[ServerManager] Connection approval request sent for {0} ({1})", clientNetworkId, connectionData.SteamId));
-				}
-				else
-				{
-					Debug.Log(string.Format("[ServerManager] Connection approved for {0} ({1})", clientNetworkId, connectionData.SteamId));
+						name = this.ServerConfig.name,
+						players = NetworkManager.Singleton.ConnectedClientsList.Count,
+						maxPlayers = this.ServerConfig.maxPlayers,
+						isPasswordProtected = !string.IsNullOrEmpty(this.ServerConfig.password),
+						clientRequiredModIds = this.ServerConfig.ClientRequiredModIds
+					}, null);
+					this.TcpServer.SendMessageAsync(ipPort, message2);
 				}
 			}
-			else
+			catch (Exception ex)
 			{
-				ConnectionRejectionCode code = ConnectionRejectionCode.Unreachable;
-				ulong[] clientRequiredModIds = this.ServerConfigurationManager.ClientRequiredModIds;
-				if (!flag2)
-				{
-					code = ConnectionRejectionCode.InvalidSocketId;
-				}
-				else if (!flag3)
-				{
-					code = ConnectionRejectionCode.InvalidSteamId;
-				}
-				else if (flag4)
-				{
-					code = ConnectionRejectionCode.ServerFull;
-				}
-				else if (flag5)
-				{
-					code = ConnectionRejectionCode.TimedOut;
-				}
-				else if (flag6)
-				{
-					code = ConnectionRejectionCode.Banned;
-				}
-				else if (flag7)
-				{
-					code = ConnectionRejectionCode.MissingPassword;
-				}
-				else if (!flag8)
-				{
-					code = ConnectionRejectionCode.InvalidPassword;
-				}
-				else if (flag9)
-				{
-					code = ConnectionRejectionCode.MissingMods;
-				}
-				string reason = JsonSerializer.Serialize<ConnectionRejection>(new ConnectionRejection
-				{
-					code = code,
-					clientRequiredModIds = clientRequiredModIds
-				}, new JsonSerializerOptions
-				{
-					WriteIndented = true
-				});
-				response.Reason = reason;
-				Debug.Log(string.Format("[ServerManager] Connection rejected for {0} ({1}): {2}", clientNetworkId, connectionData.SteamId, Utils.GetConnectionRejectionMessage(code)));
+				ServerManager.Logger.Error("Error parsing message from " + ipPort + ": " + ex.Message);
 			}
+		};
+		this.TcpServer.StartAsync();
+	}
+
+	// Token: 0x0600086F RID: 2159 RVA: 0x000286B2 File Offset: 0x000268B2
+	public void StopTcpServer()
+	{
+		this.TcpServer.StopAsync();
+		this.TcpServer = null;
+	}
+
+	// Token: 0x06000870 RID: 2160 RVA: 0x000286C6 File Offset: 0x000268C6
+	private void Server_OnServerStarted()
+	{
+		EventManager.TriggerEvent("Event_Server_OnServerStarted", new Dictionary<string, object>
+		{
+			{
+				"serverConfig",
+				this.ServerConfig
+			}
+		});
+	}
+
+	// Token: 0x06000871 RID: 2161 RVA: 0x000286E8 File Offset: 0x000268E8
+	private void Server_OnServerStopped(bool wasHost)
+	{
+		EventManager.TriggerEvent("Event_Server_OnServerStopped", new Dictionary<string, object>
+		{
+			{
+				"wasHost",
+				wasHost
+			}
+		});
+	}
+
+	// Token: 0x06000872 RID: 2162 RVA: 0x0002870A File Offset: 0x0002690A
+	private void OnClientConnected(ulong clientId)
+	{
+		if (NetworkManager.Singleton.LocalClientId == clientId)
+		{
+			EventManager.TriggerEvent("Event_OnClientConnected", null);
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_ConnectionApproval", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnClientConnected", new Dictionary<string, object>
 		{
 			{
 				"clientId",
-				clientNetworkId
-			},
-			{
-				"approved",
-				response.Approved
+				clientId
 			}
 		});
 	}
 
-	// Token: 0x0600041C RID: 1052 RVA: 0x000098B9 File Offset: 0x00007AB9
-	public void Server_StartMetricsCoroutine()
+	// Token: 0x06000873 RID: 2163 RVA: 0x00028744 File Offset: 0x00026944
+	private void OnClientDisconnected(ulong clientId)
 	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		this.Server_StopMetricsCoroutine();
-		this.serverMetricsCoroutine = this.IMetrics(10f);
-		base.StartCoroutine(this.serverMetricsCoroutine);
-	}
-
-	// Token: 0x0600041D RID: 1053 RVA: 0x000098EC File Offset: 0x00007AEC
-	public void Server_StopMetricsCoroutine()
-	{
-		if (this.serverMetricsCoroutine != null)
-		{
-			base.StopCoroutine(this.serverMetricsCoroutine);
-		}
-	}
-
-	// Token: 0x0600041E RID: 1054 RVA: 0x00009902 File Offset: 0x00007B02
-	private IEnumerator IMetrics(float delay)
-	{
-		yield return new WaitForSeconds(delay);
-		if (this.deltaTimeBuffer.Count <= 0)
-		{
-			this.deltaTimeBuffer.Clear();
-			yield return null;
-		}
-		Debug.Log(string.Format("[ServerManager] FPS: {0} (min: {1}, average: {2}, max: {3})", new object[]
-		{
-			1f / Time.deltaTime,
-			1f / this.deltaTimeBuffer.Max(),
-			1f / this.deltaTimeBuffer.Average(),
-			1f / this.deltaTimeBuffer.Min()
-		}));
-		this.deltaTimeBuffer.Clear();
-		this.Server_StartMetricsCoroutine();
-		yield break;
-	}
-
-	// Token: 0x0600041F RID: 1055 RVA: 0x00009918 File Offset: 0x00007B18
-	public void Server_StartBannedSteamIdsReloadCoroutine()
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		this.Server_StopBannedSteamIdsReloadCoroutine();
-		this.bannedSteamIdsReloadCoroutine = this.IBannedSteamIdsReload(300f);
-		base.StartCoroutine(this.bannedSteamIdsReloadCoroutine);
-	}
-
-	// Token: 0x06000420 RID: 1056 RVA: 0x0000994B File Offset: 0x00007B4B
-	public void Server_StopBannedSteamIdsReloadCoroutine()
-	{
-		if (this.bannedSteamIdsReloadCoroutine != null)
-		{
-			base.StopCoroutine(this.bannedSteamIdsReloadCoroutine);
-		}
-	}
-
-	// Token: 0x06000421 RID: 1057 RVA: 0x00009961 File Offset: 0x00007B61
-	private IEnumerator IBannedSteamIdsReload(float delay)
-	{
-		yield return new WaitForSeconds(delay);
-		this.LoadBannedSteamIds();
-		this.Server_StartBannedSteamIdsReloadCoroutine();
-		yield break;
-	}
-
-	// Token: 0x06000422 RID: 1058 RVA: 0x0001C098 File Offset: 0x0001A298
-	[Rpc(SendTo.SpecifiedInParams)]
-	public void Server_ServerConfigurationRpc(Server server, RpcParams rpcParams = default(RpcParams))
-	{
-		NetworkManager networkManager = base.NetworkManager;
-		if (networkManager == null || !networkManager.IsListening)
-		{
-			return;
-		}
-		if (this.__rpc_exec_stage != NetworkBehaviour.__RpcExecStage.Execute)
-		{
-			uint rpcMethodId = 3940886306U;
-			RpcAttribute.RpcAttributeParams attributeParams = default(RpcAttribute.RpcAttributeParams);
-			FastBufferWriter fastBufferWriter = base.__beginSendRpc(rpcMethodId, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
-			fastBufferWriter.WriteValueSafe<Server>(server, default(FastBufferWriter.ForNetworkSerializable));
-			base.__endSendRpc(ref fastBufferWriter, 3940886306U, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
-		}
-		if (this.__rpc_exec_stage != NetworkBehaviour.__RpcExecStage.Execute)
-		{
-			return;
-		}
-		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		this.Server = server;
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnServerConfiguration", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnClientDisconnected", new Dictionary<string, object>
 		{
 			{
-				"server",
-				server
+				"clientId",
+				clientId
 			}
 		});
+		if (NetworkManager.Singleton.LocalClientId == clientId)
+		{
+			EventManager.TriggerEvent("Event_OnClientDisconnected", null);
+		}
 	}
 
-	// Token: 0x06000423 RID: 1059 RVA: 0x00009977 File Offset: 0x00007B77
-	public void Server_TimeoutSteamId(string steamId)
+	// Token: 0x06000874 RID: 2164 RVA: 0x0002877E File Offset: 0x0002697E
+	private void OnTransportFailure()
 	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		if (this.SteamIdTimeouts.ContainsKey(steamId))
-		{
-			this.SteamIdTimeouts.Remove(steamId);
-		}
-		this.SteamIdTimeouts.Add(steamId, Time.time);
+		EventManager.TriggerEvent("Event_OnTransportFailure", null);
 	}
 
-	// Token: 0x06000424 RID: 1060 RVA: 0x0001C198 File Offset: 0x0001A398
-	public void Server_VerifyTimeouts()
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		foreach (string key in this.SteamIdTimeouts.Keys.ToList<string>())
-		{
-			if (Time.time - this.SteamIdTimeouts[key] > this.ServerConfigurationManager.ServerConfiguration.kickTimeout)
-			{
-				this.SteamIdTimeouts.Remove(key);
-			}
-		}
-	}
-
-	// Token: 0x06000425 RID: 1061 RVA: 0x0001C22C File Offset: 0x0001A42C
-	public void Server_KickPlayer(Player player, DisconnectionCode disconnectionCode = DisconnectionCode.Kicked, bool applyTimeout = true)
+	// Token: 0x06000875 RID: 2165 RVA: 0x0002878C File Offset: 0x0002698C
+	public void Server_KickPlayer(Player player, DisconnectionCode disconnectionCode = DisconnectionCode.Kicked, string message = null, bool applyTimeout = true)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
@@ -488,16 +392,17 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		}
 		if (applyTimeout)
 		{
-			this.Server_TimeoutSteamId(steamId);
+			this.TimeoutManager.AddSteamIdTimeout(steamId, 60f);
 		}
 		string reason = JsonSerializer.Serialize<Disconnection>(new Disconnection
 		{
-			code = disconnectionCode
+			code = disconnectionCode,
+			message = message
 		}, null);
 		NetworkManager.Singleton.DisconnectClient(player.OwnerClientId, reason);
 	}
 
-	// Token: 0x06000426 RID: 1062 RVA: 0x0001C2A4 File Offset: 0x0001A4A4
+	// Token: 0x06000876 RID: 2166 RVA: 0x00028814 File Offset: 0x00026A14
 	public void Server_BanPlayer(Player player)
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -506,236 +411,107 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		}
 		string steamId = player.SteamId.Value.ToString();
 		this.Server_BanSteamId(steamId);
-		this.Server_KickPlayer(player, DisconnectionCode.Banned, false);
+		this.Server_KickPlayer(player, DisconnectionCode.Banned, null, false);
 	}
 
-	// Token: 0x06000427 RID: 1063 RVA: 0x000099B2 File Offset: 0x00007BB2
+	// Token: 0x06000877 RID: 2167 RVA: 0x00028859 File Offset: 0x00026A59
 	public void Server_BanSteamId(string steamId)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		this.AddBannedSteamId(steamId);
+		this.BanManager.AddBannedSteamId(steamId);
 	}
 
-	// Token: 0x06000428 RID: 1064 RVA: 0x000099C8 File Offset: 0x00007BC8
+	// Token: 0x06000878 RID: 2168 RVA: 0x00028874 File Offset: 0x00026A74
 	public void Server_UnbanSteamId(string steamId)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		this.RemoveBannedSteamId(steamId);
+		this.BanManager.RemoveBannedSteamId(steamId);
 	}
 
-	// Token: 0x06000429 RID: 1065 RVA: 0x0001C2E8 File Offset: 0x0001A4E8
-	public void Client_StartHost(ushort port, string name, int maxPlayers, string password, bool voip, bool isPublic, string ownerSteamId, bool uPnP = false)
-	{
-		if (NetworkManager.Singleton.IsClient)
-		{
-			return;
-		}
-		ServerConfiguration serverConfiguration = new ServerConfiguration
-		{
-			port = port,
-			pingPort = port + 1,
-			name = name,
-			maxPlayers = maxPlayers,
-			password = password,
-			voip = voip,
-			isPublic = isPublic,
-			adminSteamIds = new string[]
-			{
-				ownerSteamId
-			},
-			serverTickRate = 240,
-			clientTickRate = 240
-		};
-		this.ServerConfigurationManager.ServerConfiguration = serverConfiguration;
-		Debug.Log(string.Concat(new string[]
-		{
-			"[ServerManager] Starting ",
-			isPublic ? "public" : "private",
-			" Puck host (",
-			Application.version,
-			")"
-		}));
-		this.UnityTransport.SetConnectionData("0.0.0.0", this.ServerConfigurationManager.ServerConfiguration.port, null);
-		this.Server = new Server
-		{
-			Port = this.ServerConfigurationManager.ServerConfiguration.port,
-			PingPort = this.ServerConfigurationManager.ServerConfiguration.pingPort,
-			Name = this.ServerConfigurationManager.ServerConfiguration.name,
-			MaxPlayers = this.ServerConfigurationManager.ServerConfiguration.maxPlayers,
-			Password = this.ServerConfigurationManager.ServerConfiguration.password,
-			Voip = this.ServerConfigurationManager.ServerConfiguration.voip,
-			IsPublic = this.ServerConfigurationManager.ServerConfiguration.isPublic,
-			IsDedicated = false,
-			IsHosted = true,
-			OwnerSteamId = ownerSteamId,
-			SleepTimeout = this.ServerConfigurationManager.ServerConfiguration.sleepTimeout,
-			ClientTickRate = this.ServerConfigurationManager.ServerConfiguration.clientTickRate,
-			ClientRequiredModIds = this.ServerConfigurationManager.ClientRequiredModIds
-		};
-		if (uPnP)
-		{
-			Debug.Log(string.Format("[ServerManager] Forwarding port {0} & {1} with uPnP", this.Server.Port, this.Server.PingPort));
-			uPnPHelper.Start(uPnPHelper.Protocol.UDP, (int)this.Server.Port, 0, "Puck Port");
-			Debug.Log(uPnPHelper.GetDebugMessages());
-			Debug.Log(uPnPHelper.GetErrorMessages());
-			uPnPHelper.Start(uPnPHelper.Protocol.UDP, (int)this.Server.PingPort, 0, "Puck Ping Port");
-			Debug.Log(uPnPHelper.GetDebugMessages());
-			Debug.Log(uPnPHelper.GetErrorMessages());
-		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnBeforeServerStarted", new Dictionary<string, object>
-		{
-			{
-				"serverConfiguration",
-				this.ServerConfigurationManager.ServerConfiguration
-			}
-		});
-		this.IsHostStartInProgress = true;
-	}
-
-	// Token: 0x0600042A RID: 1066 RVA: 0x0001C5B0 File Offset: 0x0001A7B0
-	public void Client_StartServer(ushort port, bool uPnP = false)
-	{
-		if (NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		Debug.Log("[ServerManager] Starting Puck server (" + Application.version + ")");
-		this.UnityTransport.SetConnectionData("0.0.0.0", port, null);
-		this.Server = new Server
-		{
-			Port = (this.EdgegapManager.IsEdgegap ? this.EdgegapManager.ArbitriumPortGamePortExternal : this.ServerConfigurationManager.ServerConfiguration.port),
-			PingPort = (this.EdgegapManager.IsEdgegap ? this.EdgegapManager.ArbitriumPortPingPortExternal : this.ServerConfigurationManager.ServerConfiguration.pingPort),
-			Name = this.ServerConfigurationManager.ServerConfiguration.name,
-			MaxPlayers = this.ServerConfigurationManager.ServerConfiguration.maxPlayers,
-			Password = this.ServerConfigurationManager.ServerConfiguration.password,
-			Voip = this.ServerConfigurationManager.ServerConfiguration.voip,
-			IsPublic = this.ServerConfigurationManager.ServerConfiguration.isPublic,
-			IsDedicated = true,
-			IsHosted = false,
-			SleepTimeout = this.ServerConfigurationManager.ServerConfiguration.sleepTimeout,
-			ClientTickRate = this.ServerConfigurationManager.ServerConfiguration.clientTickRate,
-			ClientRequiredModIds = this.ServerConfigurationManager.ClientRequiredModIds
-		};
-		if (uPnP)
-		{
-			Debug.Log(string.Format("[ServerManager] Forwarding port {0} & {1} with uPnP", this.Server.Port, this.Server.PingPort));
-			uPnPHelper.Start(uPnPHelper.Protocol.UDP, (int)this.Server.Port, 0, "Puck Port");
-			Debug.Log(uPnPHelper.GetDebugMessages());
-			Debug.Log(uPnPHelper.GetErrorMessages());
-			uPnPHelper.Start(uPnPHelper.Protocol.UDP, (int)this.Server.PingPort, 0, "Puck Ping Port");
-			Debug.Log(uPnPHelper.GetDebugMessages());
-			Debug.Log(uPnPHelper.GetErrorMessages());
-		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnBeforeServerStarted", new Dictionary<string, object>
-		{
-			{
-				"serverConfiguration",
-				this.ServerConfigurationManager.ServerConfiguration
-			}
-		});
-		this.IsServerStartInProgress = true;
-	}
-
-	// Token: 0x0600042B RID: 1067 RVA: 0x000099DE File Offset: 0x00007BDE
-	private void OnApplicationQuit()
-	{
-		uPnPHelper.CloseAll();
-	}
-
-	// Token: 0x0600042E RID: 1070 RVA: 0x0001C83C File Offset: 0x0001AA3C
+	// Token: 0x0600087C RID: 2172 RVA: 0x00028980 File Offset: 0x00026B80
 	protected override void __initializeVariables()
 	{
+		bool flag = this.Server == null;
+		if (flag)
+		{
+			throw new Exception("ServerManager.Server cannot be null. All NetworkVariableBase instances must be initialized.");
+		}
+		this.Server.Initialize(this);
+		base.__nameNetworkVariable(this.Server, "Server");
+		this.NetworkVariableFields.Add(this.Server);
 		base.__initializeVariables();
 	}
 
-	// Token: 0x0600042F RID: 1071 RVA: 0x00009A06 File Offset: 0x00007C06
+	// Token: 0x0600087D RID: 2173 RVA: 0x000289E3 File Offset: 0x00026BE3
 	protected override void __initializeRpcs()
 	{
-		base.__registerRpc(3940886306U, new NetworkBehaviour.RpcReceiveHandler(ServerManager.__rpc_handler_3940886306), "Server_ServerConfigurationRpc");
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000430 RID: 1072 RVA: 0x0001C854 File Offset: 0x0001AA54
-	private static void __rpc_handler_3940886306(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
-	{
-		NetworkManager networkManager = target.NetworkManager;
-		if (networkManager == null || !networkManager.IsListening)
-		{
-			return;
-		}
-		Server server;
-		reader.ReadValueSafe<Server>(out server, default(FastBufferWriter.ForNetworkSerializable));
-		RpcParams ext = rpcParams.Ext;
-		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Execute;
-		((ServerManager)target).Server_ServerConfigurationRpc(server, ext);
-		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-	}
-
-	// Token: 0x06000431 RID: 1073 RVA: 0x00009A2C File Offset: 0x00007C2C
+	// Token: 0x0600087E RID: 2174 RVA: 0x000289ED File Offset: 0x00026BED
 	protected internal override string __getTypeName()
 	{
 		return "ServerManager";
 	}
 
-	// Token: 0x0400025C RID: 604
-	private const int SERVER_METRICS_INTERVAL = 10;
+	// Token: 0x04000509 RID: 1289
+	private static readonly global::Logger Logger = new global::Logger("ServerManager");
 
-	// Token: 0x0400025D RID: 605
+	// Token: 0x0400050A RID: 1290
 	[HideInInspector]
 	public UnityTransport UnityTransport;
 
-	// Token: 0x0400025E RID: 606
+	// Token: 0x0400050B RID: 1291
 	[HideInInspector]
 	public EdgegapManager EdgegapManager;
 
-	// Token: 0x0400025F RID: 607
+	// Token: 0x0400050C RID: 1292
 	[HideInInspector]
-	public ServerConfigurationManager ServerConfigurationManager;
+	public ConnectionApprovalManager ConnectionApprovalManager;
 
-	// Token: 0x04000260 RID: 608
+	// Token: 0x0400050D RID: 1293
 	[HideInInspector]
-	public Server Server;
+	public TimeoutManager TimeoutManager;
 
-	// Token: 0x04000261 RID: 609
+	// Token: 0x0400050E RID: 1294
+	[HideInInspector]
+	public BanManager BanManager;
+
+	// Token: 0x0400050F RID: 1295
+	[HideInInspector]
+	public AdminManager AdminManager;
+
+	// Token: 0x04000510 RID: 1296
+	[HideInInspector]
+	public WhitelistManager WhitelistManager;
+
+	// Token: 0x04000511 RID: 1297
+	[HideInInspector]
+	public NetworkVariable<Server> Server;
+
+	// Token: 0x04000512 RID: 1298
 	[HideInInspector]
 	public bool IsHostStartInProgress;
 
-	// Token: 0x04000262 RID: 610
+	// Token: 0x04000513 RID: 1299
 	[HideInInspector]
 	public bool IsServerStartInProgress;
 
-	// Token: 0x04000263 RID: 611
+	// Token: 0x04000514 RID: 1300
 	[HideInInspector]
-	public string[] AdminSteamIds = new string[0];
+	public TCPServer TcpServer;
 
-	// Token: 0x04000264 RID: 612
+	// Token: 0x04000515 RID: 1301
 	[HideInInspector]
-	public string[] BannedSteamIds = new string[0];
+	public string IpAddress;
 
-	// Token: 0x04000265 RID: 613
+	// Token: 0x04000516 RID: 1302
 	[HideInInspector]
-	public Dictionary<string, float> SteamIdTimeouts = new Dictionary<string, float>();
-
-	// Token: 0x04000266 RID: 614
-	[HideInInspector]
-	public Dictionary<string, NetworkManager.ConnectionApprovalResponse> ConnectionApprovalRequests = new Dictionary<string, NetworkManager.ConnectionApprovalResponse>();
-
-	// Token: 0x04000267 RID: 615
-	[HideInInspector]
-	public UDPSocket UdpSocket;
-
-	// Token: 0x04000268 RID: 616
-	private List<float> deltaTimeBuffer = new List<float>();
-
-	// Token: 0x04000269 RID: 617
-	private IEnumerator serverMetricsCoroutine;
-
-	// Token: 0x0400026A RID: 618
-	private IEnumerator bannedSteamIdsReloadCoroutine;
+	public ServerConfig ServerConfig;
 }

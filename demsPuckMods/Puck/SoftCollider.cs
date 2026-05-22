@@ -1,16 +1,16 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x0200002B RID: 43
+// Token: 0x02000068 RID: 104
 public class SoftCollider : MonoBehaviour
 {
-	// Token: 0x06000134 RID: 308 RVA: 0x00007A49 File Offset: 0x00005C49
+	// Token: 0x0600036B RID: 875 RVA: 0x00014032 File Offset: 0x00012232
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x06000135 RID: 309 RVA: 0x00011EE8 File Offset: 0x000100E8
+	// Token: 0x0600036C RID: 876 RVA: 0x00014040 File Offset: 0x00012240
 	private void FixedUpdate()
 	{
 		this.worldOrigin = base.transform.TransformPoint(this.localOrigin);
@@ -36,31 +36,31 @@ public class SoftCollider : MonoBehaviour
 		}
 	}
 
-	// Token: 0x0400009C RID: 156
+	// Token: 0x04000267 RID: 615
 	[Header("Settings")]
 	[SerializeField]
 	private Vector3 localOrigin = Vector3.zero;
 
-	// Token: 0x0400009D RID: 157
+	// Token: 0x04000268 RID: 616
 	[SerializeField]
 	private LayerMask layerMask;
 
-	// Token: 0x0400009E RID: 158
+	// Token: 0x04000269 RID: 617
 	[SerializeField]
 	private float distance = 0.5f;
 
-	// Token: 0x0400009F RID: 159
+	// Token: 0x0400026A RID: 618
 	[SerializeField]
 	private float force = 10f;
 
-	// Token: 0x040000A0 RID: 160
+	// Token: 0x0400026B RID: 619
 	[HideInInspector]
 	public float Intensity = 1f;
 
-	// Token: 0x040000A1 RID: 161
+	// Token: 0x0400026C RID: 620
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x040000A2 RID: 162
+	// Token: 0x0400026D RID: 621
 	private Vector3 worldOrigin = Vector3.zero;
 }

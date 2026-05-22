@@ -1,12 +1,12 @@
 ﻿using System;
 
-// Token: 0x020000DB RID: 219
+// Token: 0x02000031 RID: 49
 public enum PlayerLegPadState
 {
-	// Token: 0x040003C7 RID: 967
+	// Token: 0x040000A9 RID: 169
 	Idle,
-	// Token: 0x040003C8 RID: 968
+	// Token: 0x040000AA RID: 170
 	Butterfly,
-	// Token: 0x040003C9 RID: 969
+	// Token: 0x040000AB RID: 171
 	ButterflyExtended
 }

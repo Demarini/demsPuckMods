@@ -1,25 +1,25 @@
 ﻿using System;
 
-// Token: 0x0200014C RID: 332
+// Token: 0x02000231 RID: 561
 public class PlayerBan
 {
-	// Token: 0x17000107 RID: 263
-	// (get) Token: 0x06000BD5 RID: 3029 RVA: 0x0000ED4D File Offset: 0x0000CF4D
-	// (set) Token: 0x06000BD6 RID: 3030 RVA: 0x0000ED55 File Offset: 0x0000CF55
+	// Token: 0x17000163 RID: 355
+	// (get) Token: 0x06001006 RID: 4102 RVA: 0x00047DD0 File Offset: 0x00045FD0
+	// (set) Token: 0x06001007 RID: 4103 RVA: 0x00047DD8 File Offset: 0x00045FD8
 	public int id { get; set; }
 
-	// Token: 0x17000108 RID: 264
-	// (get) Token: 0x06000BD7 RID: 3031 RVA: 0x0000ED5E File Offset: 0x0000CF5E
-	// (set) Token: 0x06000BD8 RID: 3032 RVA: 0x0000ED66 File Offset: 0x0000CF66
-	public double at { get; set; }
+	// Token: 0x17000164 RID: 356
+	// (get) Token: 0x06001008 RID: 4104 RVA: 0x00047DE1 File Offset: 0x00045FE1
+	// (set) Token: 0x06001009 RID: 4105 RVA: 0x00047DE9 File Offset: 0x00045FE9
+	public double issuedAt { get; set; }
 
-	// Token: 0x17000109 RID: 265
-	// (get) Token: 0x06000BD9 RID: 3033 RVA: 0x0000ED6F File Offset: 0x0000CF6F
-	// (set) Token: 0x06000BDA RID: 3034 RVA: 0x0000ED77 File Offset: 0x0000CF77
-	public double until { get; set; }
+	// Token: 0x17000165 RID: 357
+	// (get) Token: 0x0600100A RID: 4106 RVA: 0x00047DF2 File Offset: 0x00045FF2
+	// (set) Token: 0x0600100B RID: 4107 RVA: 0x00047DFA File Offset: 0x00045FFA
+	public double expiresAt { get; set; }
 
-	// Token: 0x1700010A RID: 266
-	// (get) Token: 0x06000BDB RID: 3035 RVA: 0x0000ED80 File Offset: 0x0000CF80
-	// (set) Token: 0x06000BDC RID: 3036 RVA: 0x0000ED88 File Offset: 0x0000CF88
+	// Token: 0x17000166 RID: 358
+	// (get) Token: 0x0600100C RID: 4108 RVA: 0x00047E03 File Offset: 0x00046003
+	// (set) Token: 0x0600100D RID: 4109 RVA: 0x00047E0B File Offset: 0x0004600B
 	public string reason { get; set; }
 }

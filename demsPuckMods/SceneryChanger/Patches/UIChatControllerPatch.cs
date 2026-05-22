@@ -78,14 +78,17 @@ namespace SceneryChanger.Patches
                 _chatManagerType = AccessTools.TypeByName("ChatManager");
                 if (_chatManagerType == null) { Debug.LogWarning("[SceneryChanger] ChatManager not found"); return; }
                 _chatManagerInstanceGetter = AccessTools.PropertyGetter(_chatManagerType.BaseType, "Instance");
-                _sendChatMethod = AccessTools.Method(_chatManagerType, "Server_SendChatMessageToClients", new Type[] { typeof(string), typeof(ulong[]) });
+                // Post-2026-05 game update: Server_SendChatMessageToClients(string, ulong[]) was renamed
+                // and gained a color parameter — Server_SendChatMessage(string, string, ulong[]).
+                _sendChatMethod = AccessTools.Method(_chatManagerType, "Server_SendChatMessage", new Type[] { typeof(string), typeof(string), typeof(ulong[]) });
             }
 
             if (_chatManagerInstance == null)
                 _chatManagerInstance = _chatManagerInstanceGetter?.Invoke(null, null);
             if (_chatManagerInstance == null) { Debug.LogWarning("[SceneryChanger] ChatManager.Instance is null"); return; }
 
-            _sendChatMethod?.Invoke(_chatManagerInstance, new object[] { message, new ulong[] { clientId } });
+            // null color → default system styling (matches prior Server_SendChatMessageToClients behavior).
+            _sendChatMethod?.Invoke(_chatManagerInstance, new object[] { message, null, new ulong[] { clientId } });
         }
 
         [HarmonyPatch]

@@ -4,22 +4,22 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// Token: 0x02000008 RID: 8
+// Token: 0x02000007 RID: 7
 public class CollisionRecorder : MonoBehaviour
 {
-	// Token: 0x0600005A RID: 90 RVA: 0x00006F86 File Offset: 0x00005186
+	// Token: 0x06000017 RID: 23 RVA: 0x0000231E File Offset: 0x0000051E
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x0600005B RID: 91 RVA: 0x00006F94 File Offset: 0x00005194
+	// Token: 0x06000018 RID: 24 RVA: 0x0000232C File Offset: 0x0000052C
 	private void OnDestroy()
 	{
 		this.StopDeferringCollision();
 	}
 
-	// Token: 0x0600005C RID: 92 RVA: 0x00006F9C File Offset: 0x0000519C
+	// Token: 0x06000019 RID: 25 RVA: 0x00002334 File Offset: 0x00000534
 	private void StartDeferringCollision()
 	{
 		this.StopDeferringCollision();
@@ -27,7 +27,7 @@ public class CollisionRecorder : MonoBehaviour
 		base.StartCoroutine(this.deferCollisionCoroutine);
 	}
 
-	// Token: 0x0600005D RID: 93 RVA: 0x00006FC3 File Offset: 0x000051C3
+	// Token: 0x0600001A RID: 26 RVA: 0x0000235B File Offset: 0x0000055B
 	private void StopDeferringCollision()
 	{
 		if (this.deferCollisionCoroutine == null)
@@ -37,7 +37,7 @@ public class CollisionRecorder : MonoBehaviour
 		base.StopCoroutine(this.deferCollisionCoroutine);
 	}
 
-	// Token: 0x0600005E RID: 94 RVA: 0x00006FDA File Offset: 0x000051DA
+	// Token: 0x0600001B RID: 27 RVA: 0x00002372 File Offset: 0x00000572
 	private IEnumerator IDeferCollision(float duration)
 	{
 		yield return new WaitForSeconds(duration);
@@ -46,10 +46,10 @@ public class CollisionRecorder : MonoBehaviour
 		select x).FirstOrDefault<KeyValuePair<GameObject, float>>();
 		if (keyValuePair.Key)
 		{
-			Action<GameObject, float> onDeferredCollision = this.OnDeferredCollision;
-			if (onDeferredCollision != null)
+			Action<GameObject, float> collisionDeferred = this.CollisionDeferred;
+			if (collisionDeferred != null)
 			{
-				onDeferredCollision(keyValuePair.Key, keyValuePair.Value);
+				collisionDeferred(keyValuePair.Key, keyValuePair.Value);
 			}
 		}
 		this.recording = false;
@@ -57,7 +57,7 @@ public class CollisionRecorder : MonoBehaviour
 		yield break;
 	}
 
-	// Token: 0x0600005F RID: 95 RVA: 0x000104C0 File Offset: 0x0000E6C0
+	// Token: 0x0600001C RID: 28 RVA: 0x00002388 File Offset: 0x00000588
 	private void OnCollisionEnter(Collision collision)
 	{
 		if (!this.recording)
@@ -79,25 +79,25 @@ public class CollisionRecorder : MonoBehaviour
 		this.collisionGameObjectForceMap.Add(gameObject, collisionForce);
 	}
 
-	// Token: 0x04000021 RID: 33
+	// Token: 0x04000008 RID: 8
 	[Header("Settings")]
 	[SerializeField]
 	private float deferTime = 0.1f;
 
-	// Token: 0x04000022 RID: 34
+	// Token: 0x04000009 RID: 9
 	[HideInInspector]
-	public Action<GameObject, float> OnDeferredCollision;
+	public Action<GameObject, float> CollisionDeferred;
 
-	// Token: 0x04000023 RID: 35
+	// Token: 0x0400000A RID: 10
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000024 RID: 36
+	// Token: 0x0400000B RID: 11
 	private bool recording;
 
-	// Token: 0x04000025 RID: 37
+	// Token: 0x0400000C RID: 12
 	private Dictionary<GameObject, float> collisionGameObjectForceMap = new Dictionary<GameObject, float>();
 
-	// Token: 0x04000026 RID: 38
+	// Token: 0x0400000D RID: 13
 	private IEnumerator deferCollisionCoroutine;
 }

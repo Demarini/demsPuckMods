@@ -1,12 +1,14 @@
 ﻿using System;
 
-// Token: 0x0200005D RID: 93
+// Token: 0x020000DA RID: 218
 public enum DisconnectionCode
 {
-	// Token: 0x04000186 RID: 390
+	// Token: 0x04000426 RID: 1062
+	ConnectionLost,
+	// Token: 0x04000427 RID: 1063
 	Disconnected,
-	// Token: 0x04000187 RID: 391
+	// Token: 0x04000428 RID: 1064
 	Kicked,
-	// Token: 0x04000188 RID: 392
+	// Token: 0x04000429 RID: 1065
 	Banned
 }

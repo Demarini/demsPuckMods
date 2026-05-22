@@ -1,81 +1,40 @@
 ﻿using System;
 using System.Collections.Generic;
-using Unity.Netcode;
 
-// Token: 0x0200010B RID: 267
-public class UIGameStateController : NetworkBehaviour
+// Token: 0x02000192 RID: 402
+public class UIGameStateController : UIViewController<UIGameState>
 {
-	// Token: 0x06000955 RID: 2389 RVA: 0x0000CDB9 File Offset: 0x0000AFB9
-	private void Awake()
+	// Token: 0x06000BB2 RID: 2994 RVA: 0x00037719 File Offset: 0x00035919
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiGameState = base.GetComponent<UIGameState>();
+		EventManager.AddEventListener("Event_Everyone_OnGameStateChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnGameStateChanged));
+		EventManager.AddEventListener("Event_OnShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(this.Event_OnShowGameUserInterfaceChanged));
 	}
 
-	// Token: 0x06000956 RID: 2390 RVA: 0x0000CDC7 File Offset: 0x0000AFC7
-	private void Start()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnGameStateChanged", new Action<Dictionary<string, object>>(this.Event_OnGameStateChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnShowGameUserInterfaceChanged));
-	}
-
-	// Token: 0x06000957 RID: 2391 RVA: 0x0000CDFF File Offset: 0x0000AFFF
+	// Token: 0x06000BB3 RID: 2995 RVA: 0x00037759 File Offset: 0x00035959
 	public override void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnGameStateChanged", new Action<Dictionary<string, object>>(this.Event_OnGameStateChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnShowGameUserInterfaceChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnGameStateChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnGameStateChanged));
+		EventManager.RemoveEventListener("Event_OnShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(this.Event_OnShowGameUserInterfaceChanged));
 		base.OnDestroy();
 	}
 
-	// Token: 0x06000958 RID: 2392 RVA: 0x00039150 File Offset: 0x00037350
-	private void Event_OnGameStateChanged(Dictionary<string, object> message)
+	// Token: 0x06000BB4 RID: 2996 RVA: 0x00037790 File Offset: 0x00035990
+	private void Event_Everyone_OnGameStateChanged(Dictionary<string, object> message)
 	{
 		GameState gameState = (GameState)message["newGameState"];
-		switch (gameState.Phase)
-		{
-		case GamePhase.Warmup:
-			this.uiGameState.SetGameTime((float)gameState.Time);
-			this.uiGameState.SetGamePhase("WARMUP");
-			goto IL_176;
-		case GamePhase.FaceOff:
-			this.uiGameState.SetGameTime((float)gameState.Time);
-			this.uiGameState.SetGamePhase("FACE OFF");
-			goto IL_176;
-		case GamePhase.BlueScore:
-		case GamePhase.RedScore:
-			this.uiGameState.SetGameTime((float)gameState.Time);
-			this.uiGameState.SetGamePhase("GOAL");
-			goto IL_176;
-		case GamePhase.Replay:
-			this.uiGameState.SetGameTime((float)gameState.Time);
-			this.uiGameState.SetGamePhase("REPLAY");
-			goto IL_176;
-		case GamePhase.PeriodOver:
-			this.uiGameState.SetGameTime((float)gameState.Time);
-			this.uiGameState.SetGamePhase("INTERMISSION");
-			goto IL_176;
-		case GamePhase.GameOver:
-			this.uiGameState.SetGameTime((float)gameState.Time);
-			this.uiGameState.SetGamePhase("GAME OVER");
-			goto IL_176;
-		}
-		this.uiGameState.SetGameTime((float)gameState.Time);
-		if (gameState.Period <= 3)
-		{
-			this.uiGameState.SetGamePhase(string.Format("PERIOD {0}", gameState.Period));
-		}
-		else
-		{
-			this.uiGameState.SetGamePhase("OVERTIME");
-		}
-		IL_176:
-		this.uiGameState.SetBlueTeamScore(gameState.BlueScore);
-		this.uiGameState.SetRedTeamScore(gameState.RedScore);
+		this.uiGameState.SetPhase(Utils.GetHumanizedGamePhase(gameState.Phase, gameState.Period, gameState.IsOvertime));
+		this.uiGameState.SetTick(gameState.Tick);
+		this.uiGameState.SetScore(PlayerTeam.Blue, gameState.BlueScore);
+		this.uiGameState.SetScore(PlayerTeam.Red, gameState.RedScore);
 	}
 
-	// Token: 0x06000959 RID: 2393 RVA: 0x0000CE3D File Offset: 0x0000B03D
-	private void Event_Client_OnShowGameUserInterfaceChanged(Dictionary<string, object> message)
+	// Token: 0x06000BB5 RID: 2997 RVA: 0x00037805 File Offset: 0x00035A05
+	private void Event_OnShowGameUserInterfaceChanged(Dictionary<string, object> message)
 	{
-		if (NetworkBehaviourSingleton<UIManager>.Instance.UIState == UIState.MainMenu)
+		if (GlobalStateManager.UIState.Phase == UIPhase.LockerRoom)
 		{
 			return;
 		}
@@ -84,27 +43,9 @@ public class UIGameStateController : NetworkBehaviour
 			this.uiGameState.Show();
 			return;
 		}
-		this.uiGameState.Hide(false);
+		this.uiGameState.Hide();
 	}
 
-	// Token: 0x0600095B RID: 2395 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
-
-	// Token: 0x0600095C RID: 2396 RVA: 0x00006C33 File Offset: 0x00004E33
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x0600095D RID: 2397 RVA: 0x0000CE76 File Offset: 0x0000B076
-	protected internal override string __getTypeName()
-	{
-		return "UIGameStateController";
-	}
-
-	// Token: 0x040005A6 RID: 1446
+	// Token: 0x04000706 RID: 1798
 	private UIGameState uiGameState;
 }

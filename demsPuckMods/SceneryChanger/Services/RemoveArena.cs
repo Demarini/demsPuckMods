@@ -95,8 +95,11 @@ namespace SceneryChanger.Services
             scoreboardObjects.Clear();
             glassObjects.Clear();
             totalObjectList.Clear();
+            // Must include inactive objects — anything we previously hid (e.g. glass when
+            // useGlass=false) is inactive, and excluding it would drop those refs on every
+            // re-populate, leaving the lists permanently empty for hidden-then-shown toggles.
             UnityEngine.Object[] allObjects =
-                UnityEngine.Object.FindObjectsByType(typeof(GameObject), FindObjectsSortMode.None);
+                UnityEngine.Object.FindObjectsByType(typeof(GameObject), FindObjectsInactive.Include, FindObjectsSortMode.None);
 
             // Iterate through all objects
             foreach (UnityEngine.Object obj in allObjects)

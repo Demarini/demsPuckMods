@@ -1,69 +1,68 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
-// Token: 0x02000145 RID: 325
-public class UITeamSelect : UIComponent<UITeamSelect>
+// Token: 0x020001D2 RID: 466
+public class UITeamSelect : UIView
 {
-	// Token: 0x06000B9B RID: 2971 RVA: 0x0000EB7F File Offset: 0x0000CD7F
-	private void Start()
-	{
-		base.VisibilityRequiresMouse = true;
-	}
-
-	// Token: 0x06000B9C RID: 2972 RVA: 0x000414CC File Offset: 0x0003F6CC
+	// Token: 0x06000E01 RID: 3585 RVA: 0x000426E0 File Offset: 0x000408E0
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("TeamSelectContainer", null);
-		this.teamBlueButton = this.container.Query("TeamBlueButton", null);
-		this.teamBlueButton.clicked += this.OnClickTeamBlue;
-		this.teamRedButton = this.container.Query("TeamRedButton", null);
-		this.teamRedButton.clicked += this.OnClickTeamRed;
-		this.teamSpectatorButton = this.container.Query("TeamSpectatorButton", null);
-		this.teamSpectatorButton.clicked += this.OnClickTeamSpectator;
+		base.View = rootVisualElement.Query("TeamSelectView", null);
+		this.teamSelect = base.View.Query("TeamSelect", null);
+		this.blueButton = this.teamSelect.Query("BlueButton", null);
+		this.blueButton.clicked += this.OnClickTeamBlue;
+		this.redButton = this.teamSelect.Query("RedButton", null);
+		this.redButton.clicked += this.OnClickTeamRed;
+		this.spectatorButton = this.teamSelect.Query("SpectatorButton", null);
+		this.spectatorButton.clicked += this.OnClickTeamSpectator;
 	}
 
-	// Token: 0x06000B9D RID: 2973 RVA: 0x0000EB88 File Offset: 0x0000CD88
+	// Token: 0x06000E02 RID: 3586 RVA: 0x000427B9 File Offset: 0x000409B9
 	private void OnClickTeamBlue()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnTeamSelectClickTeamBlue", null);
+		EventManager.TriggerEvent("Event_OnTeamSelectClickTeam", new Dictionary<string, object>
+		{
+			{
+				"team",
+				PlayerTeam.Blue
+			}
+		});
 	}
 
-	// Token: 0x06000B9E RID: 2974 RVA: 0x0000EB9A File Offset: 0x0000CD9A
+	// Token: 0x06000E03 RID: 3587 RVA: 0x000427DB File Offset: 0x000409DB
 	private void OnClickTeamRed()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnTeamSelectClickTeamRed", null);
+		EventManager.TriggerEvent("Event_OnTeamSelectClickTeam", new Dictionary<string, object>
+		{
+			{
+				"team",
+				PlayerTeam.Red
+			}
+		});
 	}
 
-	// Token: 0x06000B9F RID: 2975 RVA: 0x0000EBAC File Offset: 0x0000CDAC
+	// Token: 0x06000E04 RID: 3588 RVA: 0x000427FD File Offset: 0x000409FD
 	private void OnClickTeamSpectator()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnTeamSelectClickTeamSpectator", null);
+		EventManager.TriggerEvent("Event_OnTeamSelectClickTeam", new Dictionary<string, object>
+		{
+			{
+				"team",
+				PlayerTeam.Spectator
+			}
+		});
 	}
 
-	// Token: 0x06000BA1 RID: 2977 RVA: 0x0004158C File Offset: 0x0003F78C
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
+	// Token: 0x04000851 RID: 2129
+	private VisualElement teamSelect;
 
-	// Token: 0x06000BA2 RID: 2978 RVA: 0x0000EBC6 File Offset: 0x0000CDC6
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
+	// Token: 0x04000852 RID: 2130
+	private Button blueButton;
 
-	// Token: 0x06000BA3 RID: 2979 RVA: 0x0000EBD0 File Offset: 0x0000CDD0
-	protected internal override string __getTypeName()
-	{
-		return "UITeamSelect";
-	}
+	// Token: 0x04000853 RID: 2131
+	private Button redButton;
 
-	// Token: 0x040006BF RID: 1727
-	private Button teamBlueButton;
-
-	// Token: 0x040006C0 RID: 1728
-	private Button teamRedButton;
-
-	// Token: 0x040006C1 RID: 1729
-	private Button teamSpectatorButton;
+	// Token: 0x04000854 RID: 2132
+	private Button spectatorButton;
 }

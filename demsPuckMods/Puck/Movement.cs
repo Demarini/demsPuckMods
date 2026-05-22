@@ -2,14 +2,14 @@
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000D7 RID: 215
+// Token: 0x02000023 RID: 35
 [RequireComponent(typeof(Rigidbody))]
-[RequireComponent(typeof(PlayerBodyV2))]
+[RequireComponent(typeof(PlayerBody))]
 [RequireComponent(typeof(Hover))]
 public class Movement : MonoBehaviour
 {
-	// Token: 0x1700008A RID: 138
-	// (get) Token: 0x06000678 RID: 1656 RVA: 0x000265BC File Offset: 0x000247BC
+	// Token: 0x17000008 RID: 8
+	// (get) Token: 0x060000C3 RID: 195 RVA: 0x000043E4 File Offset: 0x000025E4
 	[HideInInspector]
 	public float Speed
 	{
@@ -19,8 +19,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700008B RID: 139
-	// (get) Token: 0x06000679 RID: 1657 RVA: 0x0000B16E File Offset: 0x0000936E
+	// Token: 0x17000009 RID: 9
+	// (get) Token: 0x060000C4 RID: 196 RVA: 0x00004423 File Offset: 0x00002623
 	[HideInInspector]
 	public float NormalizedMaximumSpeed
 	{
@@ -30,8 +30,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700008C RID: 140
-	// (get) Token: 0x0600067A RID: 1658 RVA: 0x0000B17D File Offset: 0x0000937D
+	// Token: 0x1700000A RID: 10
+	// (get) Token: 0x060000C5 RID: 197 RVA: 0x00004432 File Offset: 0x00002632
 	[HideInInspector]
 	public float NormalizedMinimumSpeed
 	{
@@ -41,8 +41,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700008D RID: 141
-	// (get) Token: 0x0600067B RID: 1659 RVA: 0x0000B18C File Offset: 0x0000938C
+	// Token: 0x1700000B RID: 11
+	// (get) Token: 0x060000C6 RID: 198 RVA: 0x00004441 File Offset: 0x00002641
 	[HideInInspector]
 	public float TurnSpeed
 	{
@@ -52,8 +52,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700008E RID: 142
-	// (get) Token: 0x0600067C RID: 1660 RVA: 0x0000B1AE File Offset: 0x000093AE
+	// Token: 0x1700000C RID: 12
+	// (get) Token: 0x060000C7 RID: 199 RVA: 0x00004463 File Offset: 0x00002663
 	[HideInInspector]
 	public float MaximumSpeed
 	{
@@ -69,8 +69,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700008F RID: 143
-	// (get) Token: 0x0600067D RID: 1661 RVA: 0x0000B1DF File Offset: 0x000093DF
+	// Token: 0x1700000D RID: 13
+	// (get) Token: 0x060000C8 RID: 200 RVA: 0x00004494 File Offset: 0x00002694
 	[HideInInspector]
 	public float MinimumSpeed
 	{
@@ -86,8 +86,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000090 RID: 144
-	// (get) Token: 0x0600067E RID: 1662 RVA: 0x0000B210 File Offset: 0x00009410
+	// Token: 0x1700000E RID: 14
+	// (get) Token: 0x060000C9 RID: 201 RVA: 0x000044C5 File Offset: 0x000026C5
 	[HideInInspector]
 	public bool IsMovingForwards
 	{
@@ -97,8 +97,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000091 RID: 145
-	// (get) Token: 0x0600067F RID: 1663 RVA: 0x0000B234 File Offset: 0x00009434
+	// Token: 0x1700000F RID: 15
+	// (get) Token: 0x060000CA RID: 202 RVA: 0x000044E9 File Offset: 0x000026E9
 	[HideInInspector]
 	public bool IsMovingBackwards
 	{
@@ -108,8 +108,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000092 RID: 146
-	// (get) Token: 0x06000680 RID: 1664 RVA: 0x0000B258 File Offset: 0x00009458
+	// Token: 0x17000010 RID: 16
+	// (get) Token: 0x060000CB RID: 203 RVA: 0x0000450D File Offset: 0x0000270D
 	[HideInInspector]
 	public bool IsTurningLeft
 	{
@@ -119,8 +119,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000093 RID: 147
-	// (get) Token: 0x06000681 RID: 1665 RVA: 0x0000B27C File Offset: 0x0000947C
+	// Token: 0x17000011 RID: 17
+	// (get) Token: 0x060000CC RID: 204 RVA: 0x00004531 File Offset: 0x00002731
 	[HideInInspector]
 	public bool IsTurningRight
 	{
@@ -130,22 +130,22 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x06000682 RID: 1666 RVA: 0x0000B2A0 File Offset: 0x000094A0
+	// Token: 0x060000CD RID: 205 RVA: 0x00004555 File Offset: 0x00002755
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
-		this.PlayerBody = base.GetComponent<PlayerBodyV2>();
+		this.PlayerBody = base.GetComponent<PlayerBody>();
 		this.Hover = base.GetComponent<Hover>();
 	}
 
-	// Token: 0x06000683 RID: 1667 RVA: 0x0000B2C6 File Offset: 0x000094C6
+	// Token: 0x060000CE RID: 206 RVA: 0x0000457B File Offset: 0x0000277B
 	private void Start()
 	{
 		this.currentMaxSpeed = this.maxForwardsSpeed;
 		this.currentAcceleration = this.forwardsAcceleration;
 	}
 
-	// Token: 0x06000684 RID: 1668 RVA: 0x0000B2E0 File Offset: 0x000094E0
+	// Token: 0x060000CF RID: 207 RVA: 0x00004595 File Offset: 0x00002795
 	private void FixedUpdate()
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -156,7 +156,7 @@ public class Movement : MonoBehaviour
 		this.Turn();
 	}
 
-	// Token: 0x06000685 RID: 1669 RVA: 0x000265FC File Offset: 0x000247FC
+	// Token: 0x060000D0 RID: 208 RVA: 0x000045B0 File Offset: 0x000027B0
 	private void Move()
 	{
 		if (!this.Hover.IsGrounded)
@@ -226,7 +226,7 @@ public class Movement : MonoBehaviour
 		this.Rigidbody.linearVelocity *= 1f - this.AmbientDrag * Time.fixedDeltaTime;
 	}
 
-	// Token: 0x06000686 RID: 1670 RVA: 0x00026854 File Offset: 0x00024A54
+	// Token: 0x060000D1 RID: 209 RVA: 0x00004808 File Offset: 0x00002A08
 	private void Turn()
 	{
 		if (this.TurnLeft)
@@ -265,128 +265,128 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x04000393 RID: 915
+	// Token: 0x04000066 RID: 102
 	[Header("Settings")]
 	[SerializeField]
 	private float forwardsAcceleration = 2f;
 
-	// Token: 0x04000394 RID: 916
+	// Token: 0x04000067 RID: 103
 	[SerializeField]
 	private float forwardsSprintAcceleration = 4.75f;
 
-	// Token: 0x04000395 RID: 917
+	// Token: 0x04000068 RID: 104
 	[SerializeField]
 	private float forwardsSprintOverspeedAcceleration = 1f;
 
-	// Token: 0x04000396 RID: 918
+	// Token: 0x04000069 RID: 105
 	[SerializeField]
 	private float backwardsAcceleration = 1.8f;
 
-	// Token: 0x04000397 RID: 919
+	// Token: 0x0400006A RID: 106
 	[SerializeField]
 	private float backwardsSprintAcceleration = 2f;
 
-	// Token: 0x04000398 RID: 920
+	// Token: 0x0400006B RID: 107
 	[SerializeField]
 	private float backwardsSprintOverspeedAcceleration = 1f;
 
-	// Token: 0x04000399 RID: 921
+	// Token: 0x0400006C RID: 108
 	[SerializeField]
 	private float brakeAcceleration = 5f;
 
-	// Token: 0x0400039A RID: 922
+	// Token: 0x0400006D RID: 109
 	[SerializeField]
 	private float drag = 0.025f;
 
-	// Token: 0x0400039B RID: 923
+	// Token: 0x0400006E RID: 110
 	[SerializeField]
 	private float overspeedDrag = 0.025f;
 
-	// Token: 0x0400039C RID: 924
+	// Token: 0x0400006F RID: 111
 	[Space(20f)]
 	[SerializeField]
 	private float maxForwardsSpeed = 7.5f;
 
-	// Token: 0x0400039D RID: 925
+	// Token: 0x04000070 RID: 112
 	[SerializeField]
 	private float maxForwardsSprintSpeed = 8.75f;
 
-	// Token: 0x0400039E RID: 926
+	// Token: 0x04000071 RID: 113
 	[SerializeField]
 	private float maxBackwardsSpeed = 7.25f;
 
-	// Token: 0x0400039F RID: 927
+	// Token: 0x04000072 RID: 114
 	[SerializeField]
 	private float maxBackwardsSprintSpeed = 7.25f;
 
-	// Token: 0x040003A0 RID: 928
+	// Token: 0x04000073 RID: 115
 	[Space(20f)]
 	[SerializeField]
 	private float turnAcceleration = 1.625f;
 
-	// Token: 0x040003A1 RID: 929
+	// Token: 0x04000074 RID: 116
 	[SerializeField]
 	private float turnBrakeAcceleration = 3.25f;
 
-	// Token: 0x040003A2 RID: 930
+	// Token: 0x04000075 RID: 117
 	[SerializeField]
 	private float turnMaxSpeed = 1.375f;
 
-	// Token: 0x040003A3 RID: 931
+	// Token: 0x04000076 RID: 118
 	[SerializeField]
 	private float turnDrag = 3f;
 
-	// Token: 0x040003A4 RID: 932
+	// Token: 0x04000077 RID: 119
 	[SerializeField]
 	private float turnOverspeedDrag = 2.25f;
 
-	// Token: 0x040003A5 RID: 933
+	// Token: 0x04000078 RID: 120
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x040003A6 RID: 934
+	// Token: 0x04000079 RID: 121
 	[HideInInspector]
-	public PlayerBodyV2 PlayerBody;
+	public PlayerBody PlayerBody;
 
-	// Token: 0x040003A7 RID: 935
+	// Token: 0x0400007A RID: 122
 	[HideInInspector]
 	public Hover Hover;
 
-	// Token: 0x040003A8 RID: 936
+	// Token: 0x0400007B RID: 123
 	[HideInInspector]
 	public bool MoveForwards;
 
-	// Token: 0x040003A9 RID: 937
+	// Token: 0x0400007C RID: 124
 	[HideInInspector]
 	public bool MoveBackwards;
 
-	// Token: 0x040003AA RID: 938
+	// Token: 0x0400007D RID: 125
 	[HideInInspector]
 	public bool TurnLeft;
 
-	// Token: 0x040003AB RID: 939
+	// Token: 0x0400007E RID: 126
 	[HideInInspector]
 	public bool TurnRight;
 
-	// Token: 0x040003AC RID: 940
+	// Token: 0x0400007F RID: 127
 	[HideInInspector]
 	public float TurnMultiplier;
 
-	// Token: 0x040003AD RID: 941
+	// Token: 0x04000080 RID: 128
 	[HideInInspector]
 	public bool Sprint;
 
-	// Token: 0x040003AE RID: 942
+	// Token: 0x04000081 RID: 129
 	[HideInInspector]
 	public float AmbientDrag;
 
-	// Token: 0x040003AF RID: 943
+	// Token: 0x04000082 RID: 130
 	[HideInInspector]
 	public Transform MovementDirection;
 
-	// Token: 0x040003B0 RID: 944
+	// Token: 0x04000083 RID: 131
 	private float currentMaxSpeed;
 
-	// Token: 0x040003B1 RID: 945
+	// Token: 0x04000084 RID: 132
 	private float currentAcceleration;
 }

@@ -1,94 +1,71 @@
 ﻿using System;
 using UnityEngine.UIElements;
 
-// Token: 0x0200011F RID: 287
-public class UIPlayerMenu : UIComponent<UIPlayerMenu>
+// Token: 0x020001AE RID: 430
+public class UIPlayerMenu : UIView
 {
-	// Token: 0x06000A20 RID: 2592 RVA: 0x0000D753 File Offset: 0x0000B953
-	private void Start()
-	{
-		base.VisibilityRequiresMouse = true;
-	}
-
-	// Token: 0x06000A21 RID: 2593 RVA: 0x0003B9E4 File Offset: 0x00039BE4
+	// Token: 0x06000CB2 RID: 3250 RVA: 0x0003C108 File Offset: 0x0003A308
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("PlayerMenuContainer", null);
-		this.identityButton = this.container.Query("IdentityButton", null);
+		base.View = rootVisualElement.Query("PlayerMenuView", null);
+		this.playerMenu = base.View.Query("PlayerMenu", null);
+		this.identityButton = this.playerMenu.Query("IdentityButton", null);
 		this.identityButton.clicked += this.OnClickIdentity;
-		this.appearanceButton = this.container.Query("AppearanceButton", null);
+		this.appearanceButton = this.playerMenu.Query("AppearanceButton", null);
 		this.appearanceButton.clicked += this.OnClickAppearance;
-		this.statisticsButton = this.container.Query("StatisticsButton", null);
-		this.statisticsButton.clicked += this.OnClickStatistics;
-		this.backButton = this.container.Query("BackButton", null);
+		this.backButton = this.playerMenu.Query("BackButton", null);
 		this.backButton.clicked += this.OnClickBack;
 	}
 
-	// Token: 0x06000A22 RID: 2594 RVA: 0x0000D75C File Offset: 0x0000B95C
-	public override void Show()
+	// Token: 0x06000CB3 RID: 3251 RVA: 0x0003C1E1 File Offset: 0x0003A3E1
+	public override bool Show()
 	{
-		base.Show();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerMenuShow", null);
+		bool flag = base.Show();
+		if (flag)
+		{
+			EventManager.TriggerEvent("Event_OnPlayerMenuShow", null);
+		}
+		return flag;
 	}
 
-	// Token: 0x06000A23 RID: 2595 RVA: 0x0000D774 File Offset: 0x0000B974
-	public override void Hide(bool ignoreAlwaysVisible = false)
+	// Token: 0x06000CB4 RID: 3252 RVA: 0x0003C1F7 File Offset: 0x0003A3F7
+	public override bool Hide()
 	{
-		base.Hide(ignoreAlwaysVisible);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerMenuHide", null);
+		bool flag = base.Hide();
+		if (flag)
+		{
+			EventManager.TriggerEvent("Event_OnPlayerMenuHide", null);
+		}
+		return flag;
 	}
 
-	// Token: 0x06000A24 RID: 2596 RVA: 0x0000D78D File Offset: 0x0000B98D
+	// Token: 0x06000CB5 RID: 3253 RVA: 0x0003C20D File Offset: 0x0003A40D
 	private void OnClickIdentity()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerMenuClickIdentity", null);
+		EventManager.TriggerEvent("Event_OnPlayerMenuClickIdentity", null);
 	}
 
-	// Token: 0x06000A25 RID: 2597 RVA: 0x0000D79F File Offset: 0x0000B99F
+	// Token: 0x06000CB6 RID: 3254 RVA: 0x0003C21A File Offset: 0x0003A41A
 	private void OnClickAppearance()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerMenuClickAppearance", null);
+		EventManager.TriggerEvent("Event_OnPlayerMenuClickAppearance", null);
 	}
 
-	// Token: 0x06000A26 RID: 2598 RVA: 0x0000D7B1 File Offset: 0x0000B9B1
-	private void OnClickStatistics()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerMenuClickStatistics", null);
-	}
-
-	// Token: 0x06000A27 RID: 2599 RVA: 0x0000D7C3 File Offset: 0x0000B9C3
+	// Token: 0x06000CB7 RID: 3255 RVA: 0x0003C227 File Offset: 0x0003A427
 	private void OnClickBack()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerMenuClickBack", null);
+		EventManager.TriggerEvent("Event_OnPlayerMenuClickBack", null);
 	}
 
-	// Token: 0x06000A29 RID: 2601 RVA: 0x0003BAD4 File Offset: 0x00039CD4
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
+	// Token: 0x0400079B RID: 1947
+	private VisualElement playerMenu;
 
-	// Token: 0x06000A2A RID: 2602 RVA: 0x0000D7DD File Offset: 0x0000B9DD
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000A2B RID: 2603 RVA: 0x0000D7E7 File Offset: 0x0000B9E7
-	protected internal override string __getTypeName()
-	{
-		return "UIPlayerMenu";
-	}
-
-	// Token: 0x040005FF RID: 1535
+	// Token: 0x0400079C RID: 1948
 	private Button identityButton;
 
-	// Token: 0x04000600 RID: 1536
+	// Token: 0x0400079D RID: 1949
 	private Button appearanceButton;
 
-	// Token: 0x04000601 RID: 1537
-	private Button statisticsButton;
-
-	// Token: 0x04000602 RID: 1538
+	// Token: 0x0400079E RID: 1950
 	private Button backButton;
 }

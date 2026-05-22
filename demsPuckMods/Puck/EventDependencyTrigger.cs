@@ -2,99 +2,101 @@
 using System.Collections.Generic;
 using System.Linq;
 using AYellowpaper.SerializedCollections;
+using DG.Tweening;
 using UnityEngine;
 
-// Token: 0x0200000B RID: 11
+// Token: 0x0200000A RID: 10
 public class EventDependencyTrigger : MonoBehaviour
 {
-	// Token: 0x0600006A RID: 106 RVA: 0x000105F4 File Offset: 0x0000E7F4
+	// Token: 0x06000027 RID: 39 RVA: 0x00002518 File Offset: 0x00000718
 	private void Start()
 	{
-		foreach (KeyValuePair<string, bool> keyValuePair in this.dependencyEvents.ToList<KeyValuePair<string, bool>>())
+		foreach (string eventName in this.dependencyEvents.Keys)
 		{
-			string key = keyValuePair.Key;
-			MonoBehaviourSingleton<EventManager>.Instance.AddEventListener(key, new Action<Dictionary<string, object>>(this.OnDependencyEvent));
+			EventManager.AddEventListener(eventName, new Action<Dictionary<string, object>>(this.OnDependencyEvent));
 		}
 	}
 
-	// Token: 0x0600006B RID: 107 RVA: 0x00010664 File Offset: 0x0000E864
+	// Token: 0x06000028 RID: 40 RVA: 0x0000257C File Offset: 0x0000077C
 	private void OnDestroy()
 	{
-		foreach (KeyValuePair<string, bool> keyValuePair in this.dependencyEvents.ToList<KeyValuePair<string, bool>>())
+		Tween tween = this.timeoutTween;
+		if (tween != null)
 		{
-			string key = keyValuePair.Key;
-			MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener(key, new Action<Dictionary<string, object>>(this.OnDependencyEvent));
+			tween.Kill(false);
+		}
+		foreach (string eventName in this.dependencyEvents.Keys)
+		{
+			EventManager.RemoveEventListener(eventName, new Action<Dictionary<string, object>>(this.OnDependencyEvent));
 		}
 	}
 
-	// Token: 0x0600006C RID: 108 RVA: 0x000106D4 File Offset: 0x0000E8D4
-	private void Update()
-	{
-		if (!this.isStarted)
-		{
-			return;
-		}
-		if (Time.time - this.startTime > this.timeout)
-		{
-			Debug.LogWarning("EventDependencyTrigger on " + base.gameObject.name + ": Timeout");
-			foreach (KeyValuePair<string, bool> keyValuePair in this.dependencyEvents.ToList<KeyValuePair<string, bool>>())
-			{
-				string key = keyValuePair.Key;
-				bool value = keyValuePair.Value;
-				Debug.Log(string.Format("Dependency event {0} is met: {1}", key, value));
-			}
-			return;
-		}
-	}
-
-	// Token: 0x0600006D RID: 109 RVA: 0x00010788 File Offset: 0x0000E988
+	// Token: 0x06000029 RID: 41 RVA: 0x000025F0 File Offset: 0x000007F0
 	private void OnDependencyEvent(Dictionary<string, object> message)
 	{
 		string key = (string)message["eventName"];
 		if (!this.dependencyEvents.ContainsValue(true))
 		{
-			this.isStarted = true;
-			this.startTime = Time.time;
+			Tween tween = this.timeoutTween;
+			if (tween != null)
+			{
+				tween.Kill(false);
+			}
+			this.timeoutTween = DOVirtual.DelayedCall(this.timeout, delegate
+			{
+				EventDependencyTrigger.Logger.Warning("Event " + this.triggerEventName + " timed out waiting for dependencies");
+				if (this.isRepeating)
+				{
+					this.Reset();
+				}
+			}, true);
 		}
-		if (this.dependencyEvents.ContainsKey(key))
+		this.dependencyEvents[key] = true;
+		if (!this.dependencyEvents.ContainsValue(false))
 		{
-			this.dependencyEvents[key] = true;
-		}
-		if (!this.dependencyEvents.ContainsValue(false) && this.isStarted)
-		{
-			MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent(this.triggerEventName, null);
-			this.isStarted = false;
+			EventDependencyTrigger.Logger.Info("All dependencies met, triggering event " + this.triggerEventName);
+			EventManager.TriggerEvent(this.triggerEventName, null);
 			if (this.isRepeating)
 			{
-				foreach (KeyValuePair<string, bool> keyValuePair in this.dependencyEvents.ToList<KeyValuePair<string, bool>>())
-				{
-					string key2 = keyValuePair.Key;
-					this.dependencyEvents[key2] = false;
-				}
+				this.Reset();
 			}
 		}
 	}
 
-	// Token: 0x0400002D RID: 45
+	// Token: 0x0600002A RID: 42 RVA: 0x0000269B File Offset: 0x0000089B
+	private void Reset()
+	{
+		Tween tween = this.timeoutTween;
+		if (tween != null)
+		{
+			tween.Kill(false);
+		}
+		this.dependencyEvents.Keys.ToList<string>().ForEach(delegate(string key)
+		{
+			this.dependencyEvents[key] = false;
+		});
+	}
+
+	// Token: 0x04000014 RID: 20
+	private static readonly global::Logger Logger = new global::Logger("EventDependencyTrigger");
+
+	// Token: 0x04000015 RID: 21
 	[Header("Settings")]
 	[SerializeField]
 	private SerializedDictionary<string, bool> dependencyEvents = new SerializedDictionary<string, bool>();
 
-	// Token: 0x0400002E RID: 46
+	// Token: 0x04000016 RID: 22
 	[SerializeField]
 	private string triggerEventName;
 
-	// Token: 0x0400002F RID: 47
+	// Token: 0x04000017 RID: 23
 	[SerializeField]
 	private float timeout = 3f;
 
-	// Token: 0x04000030 RID: 48
+	// Token: 0x04000018 RID: 24
 	[SerializeField]
 	private bool isRepeating = true;
 
-	// Token: 0x04000031 RID: 49
-	private bool isStarted;
-
-	// Token: 0x04000032 RID: 50
-	private float startTime;
+	// Token: 0x04000019 RID: 25
+	private Tween timeoutTween;
 }

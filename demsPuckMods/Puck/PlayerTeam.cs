@@ -1,14 +1,14 @@
 ﻿using System;
 
-// Token: 0x020000EC RID: 236
+// Token: 0x02000044 RID: 68
 public enum PlayerTeam
 {
-	// Token: 0x04000486 RID: 1158
+	// Token: 0x04000162 RID: 354
 	None,
-	// Token: 0x04000487 RID: 1159
-	Spectator,
-	// Token: 0x04000488 RID: 1160
+	// Token: 0x04000163 RID: 355
 	Blue,
-	// Token: 0x04000489 RID: 1161
-	Red
+	// Token: 0x04000164 RID: 356
+	Red,
+	// Token: 0x04000165 RID: 357
+	Spectator
 }

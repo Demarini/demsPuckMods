@@ -1,39 +1,46 @@
 ﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
 
-// Token: 0x02000111 RID: 273
-public class UIMainMenuController : MonoBehaviour
+// Token: 0x02000198 RID: 408
+public class UIMainMenuController : UIViewController<UIMainMenu>
 {
-	// Token: 0x0600099F RID: 2463 RVA: 0x0000D1CE File Offset: 0x0000B3CE
-	private void Awake()
+	// Token: 0x06000BE4 RID: 3044 RVA: 0x000383B1 File Offset: 0x000365B1
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiMainMenu = base.GetComponent<UIMainMenu>();
+		EventManager.AddEventListener("Event_OnDebugChanged", new Action<Dictionary<string, object>>(this.Event_OnDebugChanged));
 	}
 
-	// Token: 0x060009A0 RID: 2464 RVA: 0x0000D1DC File Offset: 0x0000B3DC
+	// Token: 0x06000BE5 RID: 3045 RVA: 0x000383DB File Offset: 0x000365DB
 	private void Start()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnDebugChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnDebugChanged));
-	}
-
-	// Token: 0x060009A1 RID: 2465 RVA: 0x0000D1F9 File Offset: 0x0000B3F9
-	private void OnDestroy()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnDebugChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnDebugChanged));
-	}
-
-	// Token: 0x060009A2 RID: 2466 RVA: 0x0000D216 File Offset: 0x0000B416
-	private void Event_Client_OnDebugChanged(Dictionary<string, object> message)
-	{
-		if ((int)message["value"] > 0)
+		if (SettingsManager.Debug)
 		{
-			this.uiMainMenu.ShowDebugTools();
+			this.uiMainMenu.ShowDebug();
 			return;
 		}
-		this.uiMainMenu.HideDebugTools();
+		this.uiMainMenu.HideDebug();
 	}
 
-	// Token: 0x040005C6 RID: 1478
+	// Token: 0x06000BE6 RID: 3046 RVA: 0x000383FB File Offset: 0x000365FB
+	public override void OnDestroy()
+	{
+		EventManager.RemoveEventListener("Event_OnDebugChanged", new Action<Dictionary<string, object>>(this.Event_OnDebugChanged));
+		base.OnDestroy();
+	}
+
+	// Token: 0x06000BE7 RID: 3047 RVA: 0x00038419 File Offset: 0x00036619
+	private void Event_OnDebugChanged(Dictionary<string, object> message)
+	{
+		if ((bool)message["value"])
+		{
+			this.uiMainMenu.ShowDebug();
+			return;
+		}
+		this.uiMainMenu.HideDebug();
+	}
+
+	// Token: 0x04000726 RID: 1830
 	private UIMainMenu uiMainMenu;
 }

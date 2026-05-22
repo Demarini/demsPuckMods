@@ -1,11 +1,11 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000159 RID: 345
+// Token: 0x020001EA RID: 490
 public class NetworkedInput<T>
 {
-	// Token: 0x1700012A RID: 298
-	// (get) Token: 0x06000C2B RID: 3115 RVA: 0x0000EFE9 File Offset: 0x0000D1E9
+	// Token: 0x17000129 RID: 297
+	// (get) Token: 0x06000E97 RID: 3735 RVA: 0x00044713 File Offset: 0x00042913
 	public bool HasChanged
 	{
 		get
@@ -14,8 +14,8 @@ public class NetworkedInput<T>
 		}
 	}
 
-	// Token: 0x1700012B RID: 299
-	// (get) Token: 0x06000C2C RID: 3116 RVA: 0x0000F002 File Offset: 0x0000D202
+	// Token: 0x1700012A RID: 298
+	// (get) Token: 0x06000E98 RID: 3736 RVA: 0x0004472C File Offset: 0x0004292C
 	public bool ShouldChange
 	{
 		get
@@ -24,7 +24,7 @@ public class NetworkedInput<T>
 		}
 	}
 
-	// Token: 0x06000C2D RID: 3117 RVA: 0x00041744 File Offset: 0x0003F944
+	// Token: 0x06000E99 RID: 3737 RVA: 0x0004474C File Offset: 0x0004294C
 	public NetworkedInput(T initialValue = default(T), NetworkedInput<T>.HasChangedDelegate hasChangedValidator = null, NetworkedInput<T>.ShouldChangeDelegate shouldChangeValidator = null)
 	{
 		this.ClientValue = initialValue;
@@ -46,49 +46,49 @@ public class NetworkedInput<T>
 		this.ShouldChangeValidator = ((T lastReceivedValue, double lastReceivedTime, T serverValue) => !this.ServerValue.Equals(this.LastReceivedValue));
 	}
 
-	// Token: 0x06000C2E RID: 3118 RVA: 0x0000F021 File Offset: 0x0000D221
+	// Token: 0x06000E9A RID: 3738 RVA: 0x000447B9 File Offset: 0x000429B9
 	public void ClientTick()
 	{
 		this.LastSentValue = this.ClientValue;
 		this.LastSentTime = Time.timeAsDouble;
 	}
 
-	// Token: 0x06000C2F RID: 3119 RVA: 0x0000F03A File Offset: 0x0000D23A
+	// Token: 0x06000E9B RID: 3739 RVA: 0x000447D2 File Offset: 0x000429D2
 	public void ServerTick()
 	{
 		this.LastReceivedValue = this.ServerValue;
 		this.LastReceivedTime = Time.timeAsDouble;
 	}
 
-	// Token: 0x04000704 RID: 1796
+	// Token: 0x040008EB RID: 2283
 	public T ClientValue;
 
-	// Token: 0x04000705 RID: 1797
+	// Token: 0x040008EC RID: 2284
 	public T ServerValue;
 
-	// Token: 0x04000706 RID: 1798
+	// Token: 0x040008ED RID: 2285
 	public T LastSentValue;
 
-	// Token: 0x04000707 RID: 1799
+	// Token: 0x040008EE RID: 2286
 	public double LastSentTime;
 
-	// Token: 0x04000708 RID: 1800
+	// Token: 0x040008EF RID: 2287
 	public T LastReceivedValue;
 
-	// Token: 0x04000709 RID: 1801
+	// Token: 0x040008F0 RID: 2288
 	public double LastReceivedTime;
 
-	// Token: 0x0400070A RID: 1802
+	// Token: 0x040008F1 RID: 2289
 	private NetworkedInput<T>.HasChangedDelegate HasChangedValidator;
 
-	// Token: 0x0400070B RID: 1803
+	// Token: 0x040008F2 RID: 2290
 	private NetworkedInput<T>.ShouldChangeDelegate ShouldChangeValidator;
 
-	// Token: 0x0200015A RID: 346
-	// (Invoke) Token: 0x06000C33 RID: 3123
+	// Token: 0x020001EB RID: 491
+	// (Invoke) Token: 0x06000E9F RID: 3743
 	public delegate bool HasChangedDelegate(T LastSentValue, T ClientValue);
 
-	// Token: 0x0200015B RID: 347
-	// (Invoke) Token: 0x06000C37 RID: 3127
+	// Token: 0x020001EC RID: 492
+	// (Invoke) Token: 0x06000EA3 RID: 3747
 	public delegate bool ShouldChangeDelegate(T LastSentValue, double lastReceivedTime, T ClientValue);
 }

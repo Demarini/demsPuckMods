@@ -2,30 +2,30 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 
-// Token: 0x0200015D RID: 349
+// Token: 0x020001ED RID: 493
 internal class ObservableList<T> : List<T> where T : INotifyPropertyChanged
 {
-	// Token: 0x14000007 RID: 7
-	// (add) Token: 0x06000C3B RID: 3131 RVA: 0x000417D8 File Offset: 0x0003F9D8
-	// (remove) Token: 0x06000C3C RID: 3132 RVA: 0x00041810 File Offset: 0x0003FA10
+	// Token: 0x14000002 RID: 2
+	// (add) Token: 0x06000EA6 RID: 3750 RVA: 0x00044830 File Offset: 0x00042A30
+	// (remove) Token: 0x06000EA7 RID: 3751 RVA: 0x00044868 File Offset: 0x00042A68
 	public event ObservableList<T>.OnAdd onAdd;
 
-	// Token: 0x14000008 RID: 8
-	// (add) Token: 0x06000C3D RID: 3133 RVA: 0x00041848 File Offset: 0x0003FA48
-	// (remove) Token: 0x06000C3E RID: 3134 RVA: 0x00041880 File Offset: 0x0003FA80
+	// Token: 0x14000003 RID: 3
+	// (add) Token: 0x06000EA8 RID: 3752 RVA: 0x000448A0 File Offset: 0x00042AA0
+	// (remove) Token: 0x06000EA9 RID: 3753 RVA: 0x000448D8 File Offset: 0x00042AD8
 	public event ObservableList<T>.OnRemove onRemove;
 
-	// Token: 0x14000009 RID: 9
-	// (add) Token: 0x06000C3F RID: 3135 RVA: 0x000418B8 File Offset: 0x0003FAB8
-	// (remove) Token: 0x06000C40 RID: 3136 RVA: 0x000418F0 File Offset: 0x0003FAF0
+	// Token: 0x14000004 RID: 4
+	// (add) Token: 0x06000EAA RID: 3754 RVA: 0x00044910 File Offset: 0x00042B10
+	// (remove) Token: 0x06000EAB RID: 3755 RVA: 0x00044948 File Offset: 0x00042B48
 	public event ObservableList<T>.OnClear onClear;
 
-	// Token: 0x1400000A RID: 10
-	// (add) Token: 0x06000C41 RID: 3137 RVA: 0x00041928 File Offset: 0x0003FB28
-	// (remove) Token: 0x06000C42 RID: 3138 RVA: 0x00041960 File Offset: 0x0003FB60
+	// Token: 0x14000005 RID: 5
+	// (add) Token: 0x06000EAC RID: 3756 RVA: 0x00044980 File Offset: 0x00042B80
+	// (remove) Token: 0x06000EAD RID: 3757 RVA: 0x000449B8 File Offset: 0x00042BB8
 	public event ObservableList<T>.OnModify onModify;
 
-	// Token: 0x06000C43 RID: 3139 RVA: 0x00041998 File Offset: 0x0003FB98
+	// Token: 0x06000EAE RID: 3758 RVA: 0x000449F0 File Offset: 0x00042BF0
 	public new void Add(T item)
 	{
 		base.Add(item);
@@ -45,7 +45,7 @@ internal class ObservableList<T> : List<T> where T : INotifyPropertyChanged
 		};
 	}
 
-	// Token: 0x06000C44 RID: 3140 RVA: 0x0000F095 File Offset: 0x0000D295
+	// Token: 0x06000EAF RID: 3759 RVA: 0x00044A51 File Offset: 0x00042C51
 	public new void Remove(T item)
 	{
 		base.Remove(item);
@@ -57,7 +57,7 @@ internal class ObservableList<T> : List<T> where T : INotifyPropertyChanged
 		onRemove(item);
 	}
 
-	// Token: 0x06000C45 RID: 3141 RVA: 0x0000F0B0 File Offset: 0x0000D2B0
+	// Token: 0x06000EB0 RID: 3760 RVA: 0x00044A6C File Offset: 0x00042C6C
 	public new void Clear()
 	{
 		base.Clear();
@@ -69,19 +69,19 @@ internal class ObservableList<T> : List<T> where T : INotifyPropertyChanged
 		onClear();
 	}
 
-	// Token: 0x0200015E RID: 350
-	// (Invoke) Token: 0x06000C48 RID: 3144
+	// Token: 0x020001EE RID: 494
+	// (Invoke) Token: 0x06000EB3 RID: 3763
 	public delegate void OnAdd(T item);
 
-	// Token: 0x0200015F RID: 351
-	// (Invoke) Token: 0x06000C4C RID: 3148
+	// Token: 0x020001EF RID: 495
+	// (Invoke) Token: 0x06000EB7 RID: 3767
 	public delegate void OnRemove(T item);
 
-	// Token: 0x02000160 RID: 352
-	// (Invoke) Token: 0x06000C50 RID: 3152
+	// Token: 0x020001F0 RID: 496
+	// (Invoke) Token: 0x06000EBB RID: 3771
 	public delegate void OnClear();
 
-	// Token: 0x02000161 RID: 353
-	// (Invoke) Token: 0x06000C54 RID: 3156
+	// Token: 0x020001F1 RID: 497
+	// (Invoke) Token: 0x06000EBF RID: 3775
 	public delegate void OnModify(T item, PropertyChangedEventArgs e);
 }

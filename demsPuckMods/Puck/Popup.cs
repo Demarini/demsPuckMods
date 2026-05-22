@@ -1,122 +1,119 @@
 ﻿using System;
 using System.Collections.Generic;
+using UI;
 using UnityEngine.UIElements;
 
-// Token: 0x02000126 RID: 294
+// Token: 0x020001B9 RID: 441
 public class Popup
 {
-	// Token: 0x06000A4F RID: 2639 RVA: 0x0003C0D8 File Offset: 0x0003A2D8
-	public Popup(TemplateContainer templateContainer, VisualElement visualElement, string name, string title, object content, bool showOkButton, bool showCloseButton)
+	// Token: 0x06000CEB RID: 3307 RVA: 0x0003C972 File Offset: 0x0003AB72
+	public Popup(VisualElement visualElement, string name, string title, BasePopupContent content, bool showOkButton, bool showCloseButton, object data = null)
 	{
-		this.TemplateContainer = templateContainer;
 		this.VisualElement = visualElement;
 		this.Name = name;
 		this.Title = title;
 		this.Content = content;
 		this.ShowOkButton = showOkButton;
 		this.ShowCloseButton = showCloseButton;
-		this.Initialize();
+		this.Data = data;
 	}
 
-	// Token: 0x06000A50 RID: 2640 RVA: 0x0003C128 File Offset: 0x0003A328
+	// Token: 0x06000CEC RID: 3308 RVA: 0x0003C9B0 File Offset: 0x0003ABB0
 	public void Initialize()
 	{
-		this.titleLabel = this.VisualElement.Query("TitleLabel", null);
+		this.header = this.VisualElement.Query("Header", null);
+		this.content = this.VisualElement.Query("Content", null);
+		this.footer = this.VisualElement.Query("Footer", null);
+		this.titleLabel = this.header.Query(null, null);
 		this.titleLabel.text = this.Title;
-		this.contentContainerVisualElement = this.VisualElement.Query("ContentContainer", null);
-		this.okButton = this.VisualElement.Query("OkButton", null);
-		this.closeButton = this.VisualElement.Query("CloseButton", null);
+		this.closeIconButton = this.header.Query("CloseIconButtonContainer", null).First().Query(null, null);
+		this.closeIconButton.clicked += this.OnClickClose;
+		this.okButton = this.footer.Query("OkButton", null);
 		this.okButton.clicked += this.OnClickOk;
-		this.closeButton.clicked += this.OnClickClose;
 		if (!this.ShowOkButton)
 		{
 			this.okButton.style.display = DisplayStyle.None;
 		}
 		if (!this.ShowCloseButton)
 		{
-			this.closeButton.style.display = DisplayStyle.None;
+			this.closeIconButton.style.display = DisplayStyle.None;
 		}
-		IPopupContent popupContent = this.Content as IPopupContent;
-		if (popupContent != null)
-		{
-			popupContent.Initialize(this.contentContainerVisualElement);
-		}
+		this.Content.Initialize();
+		this.content.Add(this.Content.VisualElement);
 	}
 
-	// Token: 0x06000A51 RID: 2641 RVA: 0x0003C23C File Offset: 0x0003A43C
+	// Token: 0x06000CED RID: 3309 RVA: 0x0003CB0C File Offset: 0x0003AD0C
 	public void Dispose()
 	{
+		this.closeIconButton.clicked -= this.OnClickClose;
 		this.okButton.clicked -= this.OnClickOk;
-		this.closeButton.clicked -= this.OnClickClose;
-		IPopupContent popupContent = this.Content as IPopupContent;
-		if (popupContent != null)
-		{
-			popupContent.Dispose(this.contentContainerVisualElement);
-		}
+		this.content.Remove(this.Content.VisualElement);
+		this.Content.Dispose();
 	}
 
-	// Token: 0x06000A52 RID: 2642 RVA: 0x0000D91F File Offset: 0x0000BB1F
-	private void OnClickOk()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPopupClickOk", new Dictionary<string, object>
-		{
-			{
-				"name",
-				this.Name
-			},
-			{
-				"content",
-				this.Content
-			}
-		});
-	}
-
-	// Token: 0x06000A53 RID: 2643 RVA: 0x0000D957 File Offset: 0x0000BB57
+	// Token: 0x06000CEE RID: 3310 RVA: 0x0003CB68 File Offset: 0x0003AD68
 	private void OnClickClose()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPopupClickClose", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnPopupClickClose", new Dictionary<string, object>
 		{
 			{
-				"name",
-				this.Name
-			},
-			{
-				"content",
-				this.Content
+				"popup",
+				this
 			}
 		});
 	}
 
-	// Token: 0x04000611 RID: 1553
+	// Token: 0x06000CEF RID: 3311 RVA: 0x0003CB85 File Offset: 0x0003AD85
+	private void OnClickOk()
+	{
+		EventManager.TriggerEvent("Event_OnPopupClickOk", new Dictionary<string, object>
+		{
+			{
+				"popup",
+				this
+			}
+		});
+	}
+
+	// Token: 0x040007BB RID: 1979
 	public TemplateContainer TemplateContainer;
 
-	// Token: 0x04000612 RID: 1554
+	// Token: 0x040007BC RID: 1980
 	public VisualElement VisualElement;
 
-	// Token: 0x04000613 RID: 1555
+	// Token: 0x040007BD RID: 1981
 	public string Name;
 
-	// Token: 0x04000614 RID: 1556
+	// Token: 0x040007BE RID: 1982
 	public string Title;
 
-	// Token: 0x04000615 RID: 1557
-	public object Content;
+	// Token: 0x040007BF RID: 1983
+	public BasePopupContent Content;
 
-	// Token: 0x04000616 RID: 1558
+	// Token: 0x040007C0 RID: 1984
 	public bool ShowOkButton;
 
-	// Token: 0x04000617 RID: 1559
+	// Token: 0x040007C1 RID: 1985
 	public bool ShowCloseButton;
 
-	// Token: 0x04000618 RID: 1560
+	// Token: 0x040007C2 RID: 1986
+	public object Data;
+
+	// Token: 0x040007C3 RID: 1987
+	private VisualElement header;
+
+	// Token: 0x040007C4 RID: 1988
+	private VisualElement content;
+
+	// Token: 0x040007C5 RID: 1989
+	private VisualElement footer;
+
+	// Token: 0x040007C6 RID: 1990
 	private Label titleLabel;
 
-	// Token: 0x04000619 RID: 1561
-	private VisualElement contentContainerVisualElement;
-
-	// Token: 0x0400061A RID: 1562
+	// Token: 0x040007C7 RID: 1991
 	private Button okButton;
 
-	// Token: 0x0400061B RID: 1563
-	private Button closeButton;
+	// Token: 0x040007C8 RID: 1992
+	private IconButton closeIconButton;
 }

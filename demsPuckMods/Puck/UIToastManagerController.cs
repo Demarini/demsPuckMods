@@ -1,234 +1,284 @@
 ﻿using System;
 using System.Collections.Generic;
-using SocketIOClient;
 using Unity.Netcode;
-using UnityEngine;
 
-// Token: 0x02000141 RID: 321
-public class UIToastManagerController : MonoBehaviour
+// Token: 0x020001D7 RID: 471
+public class UIToastManagerController : UIViewController<UIToastManager>
 {
-	// Token: 0x06000B5A RID: 2906 RVA: 0x0000E9B2 File Offset: 0x0000CBB2
-	private void Awake()
+	// Token: 0x06000E18 RID: 3608 RVA: 0x00042ACC File Offset: 0x00040CCC
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiToastManager = base.GetComponent<UIToastManager>();
+		EventManager.AddEventListener("Event_Everyone_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_Everyone_OnClientConnected));
+		EventManager.AddEventListener("Event_OnSteamInitializationStarted", new Action<Dictionary<string, object>>(this.Event_OnSteamInitializationStarted));
+		EventManager.AddEventListener("Event_OnSteamInitializationFailed", new Action<Dictionary<string, object>>(this.Event_OnSteamInitializationFailed));
+		EventManager.AddEventListener("Event_OnSteamInitialized", new Action<Dictionary<string, object>>(this.Event_OnSteamInitialized));
+		EventManager.AddEventListener("Event_OnSteamConnectionFailed", new Action<Dictionary<string, object>>(this.Event_OnSteamConnectionFailed));
+		EventManager.AddEventListener("Event_OnSteamConnected", new Action<Dictionary<string, object>>(this.Event_OnSteamConnected));
+		EventManager.AddEventListener("Event_OnSteamDisconnected", new Action<Dictionary<string, object>>(this.Event_OnSteamDisconnected));
+		EventManager.AddEventListener("Event_OnPlayerStateChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerStateChanged));
+		EventManager.AddEventListener("Event_OnTransportFailure", new Action<Dictionary<string, object>>(this.Event_OnTransportFailure));
+		EventManager.AddEventListener("Event_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_OnClientStarted));
+		EventManager.AddEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_OnClientStopped));
+		EventManager.AddEventListener("Event_OnConnectionRejected", new Action<Dictionary<string, object>>(this.Event_OnConnectionRejected));
+		EventManager.AddEventListener("Event_OnDisconnected", new Action<Dictionary<string, object>>(this.Event_OnDisconnected));
+		EventManager.AddEventListener("Event_OnPluginEnableFailed", new Action<Dictionary<string, object>>(this.Event_OnPluginEnableFailed));
+		EventManager.AddEventListener("Event_OnPluginDisableFailed", new Action<Dictionary<string, object>>(this.Event_OnPluginDisableFailed));
+		EventManager.AddEventListener("Event_OnModEnableFailed", new Action<Dictionary<string, object>>(this.Event_OnModEnableFailed));
+		EventManager.AddEventListener("Event_OnModDisableFailed", new Action<Dictionary<string, object>>(this.Event_OnModDisableFailed));
+		WebSocketManager.AddMessageListener("emit", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnEmit));
+		WebSocketManager.AddMessageListener("connecting", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnConnecting));
+		WebSocketManager.AddMessageListener("connected", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnConnected));
+		WebSocketManager.AddMessageListener("disconnected", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnDisconnected));
+		WebSocketManager.AddMessageListener("PlayerStartTransactionResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartTransactionResponse));
+		WebSocketManager.AddMessageListener("playerDeployServerResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerDeployServerResponse));
+		WebSocketManager.AddMessageListener("playerSetIdentityResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerSetIdentityResponse));
+		WebSocketManager.AddMessageListener("playerJoinPartyResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerJoinPartyResponse));
+		WebSocketManager.AddMessageListener("playerStartMatchmakingResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartMatchmakingResponse));
 	}
 
-	// Token: 0x06000B5B RID: 2907 RVA: 0x00040A74 File Offset: 0x0003EC74
-	private void Start()
+	// Token: 0x06000E19 RID: 3609 RVA: 0x00042D28 File Offset: 0x00040F28
+	public override void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_OnClientConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnGetAuthTicketForWebApi", new Action<Dictionary<string, object>>(this.Event_Client_OnGetAuthTicketForWebApi));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnGotAuthTicketForWebApi", new Action<Dictionary<string, object>>(this.Event_Client_OnGotAuthTicketForWebApi));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnServerStartFailed", new Action<Dictionary<string, object>>(this.Event_Client_OnServerStartFailed));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnConnectionRejected", new Action<Dictionary<string, object>>(this.Event_Client_OnConnectionRejected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnDisconnected", new Action<Dictionary<string, object>>(this.Event_Client_OnDisconnected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPendingModsReset", new Action<Dictionary<string, object>>(this.Event_Client_OnPendingModsReset));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("emit", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnEmit));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerAuthenticateResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerAuthenticateResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerStartPurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartPurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerCompletePurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerCompletePurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerLaunchServerResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerLaunchServerResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerSetIdentityResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerSetIdentityResponse));
+		EventManager.RemoveEventListener("Event_Everyone_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_Everyone_OnClientConnected));
+		EventManager.RemoveEventListener("Event_OnSteamInitializationStarted", new Action<Dictionary<string, object>>(this.Event_OnSteamInitializationStarted));
+		EventManager.RemoveEventListener("Event_OnSteamInitializationFailed", new Action<Dictionary<string, object>>(this.Event_OnSteamInitializationFailed));
+		EventManager.RemoveEventListener("Event_OnSteamInitialized", new Action<Dictionary<string, object>>(this.Event_OnSteamInitialized));
+		EventManager.RemoveEventListener("Event_OnSteamConnectionFailed", new Action<Dictionary<string, object>>(this.Event_OnSteamConnectionFailed));
+		EventManager.RemoveEventListener("Event_OnSteamConnected", new Action<Dictionary<string, object>>(this.Event_OnSteamConnected));
+		EventManager.RemoveEventListener("Event_OnSteamDisconnected", new Action<Dictionary<string, object>>(this.Event_OnSteamDisconnected));
+		EventManager.RemoveEventListener("Event_OnPlayerStateChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerStateChanged));
+		EventManager.RemoveEventListener("Event_OnTransportFailure", new Action<Dictionary<string, object>>(this.Event_OnTransportFailure));
+		EventManager.RemoveEventListener("Event_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_OnClientStarted));
+		EventManager.RemoveEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_OnClientStopped));
+		EventManager.RemoveEventListener("Event_OnConnectionRejected", new Action<Dictionary<string, object>>(this.Event_OnConnectionRejected));
+		EventManager.RemoveEventListener("Event_OnDisconnected", new Action<Dictionary<string, object>>(this.Event_OnDisconnected));
+		EventManager.RemoveEventListener("Event_OnPluginEnableFailed", new Action<Dictionary<string, object>>(this.Event_OnPluginEnableFailed));
+		EventManager.RemoveEventListener("Event_OnPluginDisableFailed", new Action<Dictionary<string, object>>(this.Event_OnPluginDisableFailed));
+		EventManager.RemoveEventListener("Event_OnModEnableFailed", new Action<Dictionary<string, object>>(this.Event_OnModEnableFailed));
+		EventManager.RemoveEventListener("Event_OnModDisableFailed", new Action<Dictionary<string, object>>(this.Event_OnModDisableFailed));
+		WebSocketManager.RemoveMessageListener("emit", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnEmit));
+		WebSocketManager.RemoveMessageListener("connecting", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnConnecting));
+		WebSocketManager.RemoveMessageListener("connected", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnConnected));
+		WebSocketManager.RemoveMessageListener("disconnected", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnDisconnected));
+		WebSocketManager.RemoveMessageListener("PlayerStartTransactionResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartTransactionResponse));
+		WebSocketManager.RemoveMessageListener("playerDeployServerResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerDeployServerResponse));
+		WebSocketManager.RemoveMessageListener("playerSetIdentityResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerSetIdentityResponse));
+		WebSocketManager.RemoveMessageListener("playerJoinPartyResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerJoinPartyResponse));
+		WebSocketManager.RemoveMessageListener("playerStartMatchmakingResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartMatchmakingResponse));
+		base.OnDestroy();
 	}
 
-	// Token: 0x06000B5C RID: 2908 RVA: 0x00040C18 File Offset: 0x0003EE18
-	private void OnDestroy()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_OnClientConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnGetAuthTicketForWebApi", new Action<Dictionary<string, object>>(this.Event_Client_OnGetAuthTicketForWebApi));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnGotAuthTicketForWebApi", new Action<Dictionary<string, object>>(this.Event_Client_OnGotAuthTicketForWebApi));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnServerStartFailed", new Action<Dictionary<string, object>>(this.Event_Client_OnServerStartFailed));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnClientStarted", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnConnectionRejected", new Action<Dictionary<string, object>>(this.Event_Client_OnConnectionRejected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnDisconnected", new Action<Dictionary<string, object>>(this.Event_Client_OnDisconnected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPendingModsReset", new Action<Dictionary<string, object>>(this.Event_Client_OnPendingModsReset));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("emit", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnEmit));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerAuthenticateResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerAuthenticateResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerStartPurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerStartPurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerCompletePurchaseResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerCompletePurchaseResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerLaunchServerResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerLaunchServerResponse));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerSetIdentityResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerSetIdentityResponse));
-	}
-
-	// Token: 0x06000B5D RID: 2909 RVA: 0x00040DBC File Offset: 0x0003EFBC
-	private void Event_OnClientConnected(Dictionary<string, object> message)
+	// Token: 0x06000E1A RID: 3610 RVA: 0x00042F78 File Offset: 0x00041178
+	private void Event_Everyone_OnClientConnected(Dictionary<string, object> message)
 	{
 		ulong num = (ulong)message["clientId"];
 		if (NetworkManager.Singleton.LocalClientId != num)
 		{
 			return;
 		}
-		this.uiToastManager.HideToast("connectingToServer");
+		this.uiToastManager.HideToast("serverConnection");
 	}
 
-	// Token: 0x06000B5E RID: 2910 RVA: 0x0000E9C0 File Offset: 0x0000CBC0
-	private void Event_Client_OnGetAuthTicketForWebApi(Dictionary<string, object> message)
+	// Token: 0x06000E1B RID: 3611 RVA: 0x00042FB4 File Offset: 0x000411B4
+	private void Event_OnSteamInitializationStarted(Dictionary<string, object> message)
 	{
-		this.uiToastManager.ShowToast("connectingToSteam", "Connecting to Steam...", float.PositiveInfinity);
+		this.uiToastManager.ShowToast("steamInitialization", "Initializing Steam...", float.PositiveInfinity);
 	}
 
-	// Token: 0x06000B5F RID: 2911 RVA: 0x0000E9DC File Offset: 0x0000CBDC
-	private void Event_Client_OnGotAuthTicketForWebApi(Dictionary<string, object> message)
+	// Token: 0x06000E1C RID: 3612 RVA: 0x00042FD0 File Offset: 0x000411D0
+	private void Event_OnSteamInitializationFailed(Dictionary<string, object> message)
 	{
-		this.uiToastManager.HideToast("connectingToSteam");
+		this.uiToastManager.ShowToast("steamInitialization", "Failed to initialize Steam, retrying...", float.PositiveInfinity);
 	}
 
-	// Token: 0x06000B60 RID: 2912 RVA: 0x00040DF8 File Offset: 0x0003EFF8
-	private void Event_Client_OnServerStartFailed(Dictionary<string, object> message)
+	// Token: 0x06000E1D RID: 3613 RVA: 0x00042FEC File Offset: 0x000411EC
+	private void Event_OnSteamInitialized(Dictionary<string, object> message)
 	{
-		bool flag = (bool)message["isHost"];
-		bool flag2 = (bool)message["isServer"];
-		if (flag)
+		this.uiToastManager.HideToast("steamInitialization");
+		this.uiToastManager.ShowToast("steamConnection", "Connecting to Steam...", float.PositiveInfinity);
+	}
+
+	// Token: 0x06000E1E RID: 3614 RVA: 0x00043018 File Offset: 0x00041218
+	private void Event_OnSteamConnectionFailed(Dictionary<string, object> message)
+	{
+		this.uiToastManager.ShowToast("steamConnection", "Failed to connect to Steam, retrying...", float.PositiveInfinity);
+	}
+
+	// Token: 0x06000E1F RID: 3615 RVA: 0x00043034 File Offset: 0x00041234
+	private void Event_OnSteamConnected(Dictionary<string, object> message)
+	{
+		this.uiToastManager.HideToast("steamConnection");
+	}
+
+	// Token: 0x06000E20 RID: 3616 RVA: 0x00043046 File Offset: 0x00041246
+	private void Event_OnSteamDisconnected(Dictionary<string, object> message)
+	{
+		this.uiToastManager.ShowToast("steamConnection", "Disconnected from Steam, reconnecting...", float.PositiveInfinity);
+	}
+
+	// Token: 0x06000E21 RID: 3617 RVA: 0x00043064 File Offset: 0x00041264
+	private void Event_OnPlayerStateChanged(Dictionary<string, object> message)
+	{
+		if (((PlayerState)message["newPlayerState"]).AuthenticationPhase == AuthenticationPhase.Authenticating)
 		{
-			this.uiToastManager.ShowToast("serverStartFailed", "Host start failure: Transport failure", 3f);
+			this.uiToastManager.ShowToast("playerAuthentication", "Authenticating...", float.PositiveInfinity);
 			return;
 		}
-		if (flag2)
-		{
-			this.uiToastManager.ShowToast("serverStartFailed", "Server start failure: Transport failure", 3f);
-		}
+		this.uiToastManager.HideToast("playerAuthentication");
 	}
 
-	// Token: 0x06000B61 RID: 2913 RVA: 0x0000E9EE File Offset: 0x0000CBEE
-	private void Event_Client_OnClientStarted(Dictionary<string, object> message)
+	// Token: 0x06000E22 RID: 3618 RVA: 0x000430B4 File Offset: 0x000412B4
+	private void Event_OnTransportFailure(Dictionary<string, object> message)
 	{
-		this.uiToastManager.ShowToast("connectingToServer", "Connecting to server...", float.PositiveInfinity);
+		this.uiToastManager.ShowToast("transportFailure", "Network transport failure", 3f);
 	}
 
-	// Token: 0x06000B62 RID: 2914 RVA: 0x0000EA0A File Offset: 0x0000CC0A
-	private void Event_Client_OnClientStopped(Dictionary<string, object> message)
+	// Token: 0x06000E23 RID: 3619 RVA: 0x000430D0 File Offset: 0x000412D0
+	private void Event_OnClientStarted(Dictionary<string, object> message)
 	{
-		this.uiToastManager.HideToast("connectingToServer");
+		this.uiToastManager.ShowToast("serverConnection", "Connecting to server...", float.PositiveInfinity);
 	}
 
-	// Token: 0x06000B63 RID: 2915 RVA: 0x00040E60 File Offset: 0x0003F060
-	private void Event_Client_OnConnectionRejected(Dictionary<string, object> message)
+	// Token: 0x06000E24 RID: 3620 RVA: 0x000430EC File Offset: 0x000412EC
+	private void Event_OnClientStopped(Dictionary<string, object> message)
+	{
+		this.uiToastManager.HideToast("serverConnection");
+	}
+
+	// Token: 0x06000E25 RID: 3621 RVA: 0x00043100 File Offset: 0x00041300
+	private void Event_OnConnectionRejected(Dictionary<string, object> message)
 	{
 		ConnectionRejection connectionRejection = (ConnectionRejection)message["connectionRejection"];
 		if (connectionRejection.code == ConnectionRejectionCode.MissingPassword || connectionRejection.code == ConnectionRejectionCode.MissingMods)
 		{
 			return;
 		}
-		this.uiToastManager.HideToast("connectingToServer");
-		this.uiToastManager.ShowToast("connectionRejection", "Connection failure: " + Utils.GetConnectionRejectionMessage(connectionRejection.code), 3f);
+		this.uiToastManager.ShowToast("connectionRejected", "Connection rejected: " + Utils.GetConnectionRejectionMessage(connectionRejection.code, connectionRejection.message), 3f);
 	}
 
-	// Token: 0x06000B64 RID: 2916 RVA: 0x00040ECC File Offset: 0x0003F0CC
-	private void Event_Client_OnDisconnected(Dictionary<string, object> message)
+	// Token: 0x06000E26 RID: 3622 RVA: 0x00043164 File Offset: 0x00041364
+	private void Event_OnDisconnected(Dictionary<string, object> message)
 	{
 		Disconnection disconnection = (Disconnection)message["disconnection"];
 		if (disconnection.code != DisconnectionCode.Disconnected)
 		{
-			this.uiToastManager.ShowToast("disconnection", "Disconnected: " + Utils.GetDisconnectionMessage(disconnection.code), 3f);
+			this.uiToastManager.ShowToast("disconnected", "Disconnected: " + Utils.GetDisconnectionMessage(disconnection.code, disconnection.message), 3f);
 		}
 	}
 
-	// Token: 0x06000B65 RID: 2917 RVA: 0x00040F1C File Offset: 0x0003F11C
-	private void Event_Client_OnPendingModsReset(Dictionary<string, object> message)
+	// Token: 0x06000E27 RID: 3623 RVA: 0x000431BC File Offset: 0x000413BC
+	private void Event_OnPluginEnableFailed(Dictionary<string, object> message)
 	{
-		string text = (string)message["reason"];
-		this.uiToastManager.ShowToast("pendingModsReset", text ?? "", 3f);
+		Plugin plugin = (Plugin)message["plugin"];
+		this.uiToastManager.ShowToast("pluginEnableFailed_" + plugin.Id, "Failed to enable plugin " + plugin.Id, 3f);
 	}
 
-	// Token: 0x06000B66 RID: 2918 RVA: 0x00040F5C File Offset: 0x0003F15C
+	// Token: 0x06000E28 RID: 3624 RVA: 0x0004320C File Offset: 0x0004140C
+	private void Event_OnPluginDisableFailed(Dictionary<string, object> message)
+	{
+		Plugin plugin = (Plugin)message["plugin"];
+		this.uiToastManager.ShowToast("pluginDisableFailed_" + plugin.Id, "Failed to disable plugin " + plugin.Id, 3f);
+	}
+
+	// Token: 0x06000E29 RID: 3625 RVA: 0x0004325C File Offset: 0x0004145C
+	private void Event_OnModEnableFailed(Dictionary<string, object> message)
+	{
+		Mod mod = (Mod)message["mod"];
+		SteamWorkshopItemDetails details = mod.SteamWorkshopItem.Details;
+		string str = ((details != null) ? details.Title : null) ?? mod.Id;
+		this.uiToastManager.ShowToast("modEnableFailed_" + mod.Id, "Failed to enable mod " + str, 3f);
+	}
+
+	// Token: 0x06000E2A RID: 3626 RVA: 0x000432C8 File Offset: 0x000414C8
+	private void Event_OnModDisableFailed(Dictionary<string, object> message)
+	{
+		Mod mod = (Mod)message["mod"];
+		SteamWorkshopItemDetails details = mod.SteamWorkshopItem.Details;
+		string str = ((details != null) ? details.Title : null) ?? mod.Id;
+		this.uiToastManager.ShowToast("modDisableFailed_" + mod.Id, "Failed to disable mod " + str, 3f);
+	}
+
+	// Token: 0x06000E2B RID: 3627 RVA: 0x00043333 File Offset: 0x00041533
 	private void WebSocket_Event_OnEmit(Dictionary<string, object> message)
 	{
-		string a = (string)message["messageName"];
-		if (a == "playerAuthenticateRequest")
+		if ((string)message["messageName"] == "playerDeployServerRequest")
 		{
-			this.uiToastManager.ShowToast("playerAuthenticate", "Authenticating with Puck...", float.PositiveInfinity);
-			return;
+			this.uiToastManager.ShowToast("playerDeployServer", "Deploying server...", float.PositiveInfinity);
 		}
-		if (a == "playerStartPurchaseRequest")
-		{
-			this.uiToastManager.ShowToast("playerStartPurchase", "Starting transaction...", float.PositiveInfinity);
-			return;
-		}
-		if (a == "playerCompletePurchaseRequest")
-		{
-			this.uiToastManager.ShowToast("playerCompletePurchase", "Completing transaction...", float.PositiveInfinity);
-			return;
-		}
-		if (a == "playerCancelPurchaseRequest")
-		{
-			this.uiToastManager.ShowToast("playerCancelPurchase", "Transaction cancelled.", 3f);
-			return;
-		}
-		if (a == "playerLaunchServerRequest")
-		{
-			this.uiToastManager.ShowToast("playerLaunchServer", "Launching server...", float.PositiveInfinity);
-			return;
-		}
-		if (!(a == "playerSetIdentityRequest"))
-		{
-			return;
-		}
-		this.uiToastManager.ShowToast("playerSetIdentity", "Setting identity...", float.PositiveInfinity);
 	}
 
-	// Token: 0x06000B67 RID: 2919 RVA: 0x00041070 File Offset: 0x0003F270
-	private void WebSocket_Event_OnPlayerAuthenticateResponse(Dictionary<string, object> message)
+	// Token: 0x06000E2C RID: 3628 RVA: 0x0004336B File Offset: 0x0004156B
+	private void WebSocket_Event_OnConnecting(Dictionary<string, object> message)
 	{
-		PlayerAuthenticateResponse value = ((SocketIOResponse)message["response"]).GetValue<PlayerAuthenticateResponse>(0);
-		if (value.success)
-		{
-			this.uiToastManager.HideToast("playerAuthenticate");
-			return;
-		}
-		this.uiToastManager.ShowToast("playerAuthenticate", "Authentication failure: " + value.error, 3f);
+		this.uiToastManager.ShowToast("webSocketConnection", "Connecting to Puck backend...", float.PositiveInfinity);
 	}
 
-	// Token: 0x06000B68 RID: 2920 RVA: 0x000410D4 File Offset: 0x0003F2D4
-	private void WebSocket_Event_OnPlayerStartPurchaseResponse(Dictionary<string, object> message)
+	// Token: 0x06000E2D RID: 3629 RVA: 0x00043387 File Offset: 0x00041587
+	private void WebSocket_Event_OnConnected(Dictionary<string, object> message)
 	{
-		PlayerStartPurchaseResponse value = ((SocketIOResponse)message["response"]).GetValue<PlayerStartPurchaseResponse>(0);
-		if (value.success)
-		{
-			this.uiToastManager.HideToast("playerStartPurchase");
-			return;
-		}
-		this.uiToastManager.ShowToast("playerStartPurchase", "Transaction failure: " + value.error, 3f);
+		this.uiToastManager.HideToast("webSocketConnection");
 	}
 
-	// Token: 0x06000B69 RID: 2921 RVA: 0x00041138 File Offset: 0x0003F338
-	private void WebSocket_Event_OnPlayerCompletePurchaseResponse(Dictionary<string, object> message)
+	// Token: 0x06000E2E RID: 3630 RVA: 0x00043399 File Offset: 0x00041599
+	private void WebSocket_Event_OnDisconnected(Dictionary<string, object> message)
 	{
-		PlayerCompletePurchaseResponse value = ((SocketIOResponse)message["response"]).GetValue<PlayerCompletePurchaseResponse>(0);
-		if (value.success)
-		{
-			this.uiToastManager.HideToast("playerCompletePurchase");
-			return;
-		}
-		this.uiToastManager.ShowToast("playerCompletePurchase", "Transaction failure: " + value.error, 3f);
+		this.uiToastManager.ShowToast("webSocketConnection", "Disconnected from Puck backend, reconnecting...", float.PositiveInfinity);
 	}
 
-	// Token: 0x06000B6A RID: 2922 RVA: 0x0004119C File Offset: 0x0003F39C
-	private void WebSocket_Event_OnPlayerLaunchServerResponse(Dictionary<string, object> message)
+	// Token: 0x06000E2F RID: 3631 RVA: 0x000433B8 File Offset: 0x000415B8
+	private void WebSocket_Event_OnPlayerStartTransactionResponse(Dictionary<string, object> message)
 	{
-		PlayerLaunchServerResponse value = ((SocketIOResponse)message["response"]).GetValue<PlayerLaunchServerResponse>(0);
-		if (value.success)
+		PlayerStartTransactionResponse data = ((InMessage)message["inMessage"]).GetData<PlayerStartTransactionResponse>();
+		if (!data.success)
 		{
-			this.uiToastManager.ShowToast("playerLaunchServer", "Server launched!", 3f);
-			return;
+			this.uiToastManager.ShowToast("playerStartTransaction", "Failed to start transaction: " + data.errorData.message, 3f);
 		}
-		this.uiToastManager.ShowToast("playerLaunchServer", "Server launch failure: " + value.error, 3f);
 	}
 
-	// Token: 0x06000B6B RID: 2923 RVA: 0x00041208 File Offset: 0x0003F408
+	// Token: 0x06000E30 RID: 3632 RVA: 0x00043410 File Offset: 0x00041610
+	private void WebSocket_Event_OnPlayerDeployServerResponse(Dictionary<string, object> message)
+	{
+		PlayerDeployServerResponse data = ((InMessage)message["inMessage"]).GetData<PlayerDeployServerResponse>();
+		if (data.success)
+		{
+			this.uiToastManager.ShowToast("playerDeployServer", "Server deployed!", 3f);
+			return;
+		}
+		this.uiToastManager.ShowToast("playerDeployServer", "Failed to deploy server: " + data.errorData.message, 3f);
+	}
+
+	// Token: 0x06000E31 RID: 3633 RVA: 0x00043480 File Offset: 0x00041680
 	private void WebSocket_Event_OnPlayerSetIdentityResponse(Dictionary<string, object> message)
 	{
-		PlayerSetIdentityResponse value = ((SocketIOResponse)message["response"]).GetValue<PlayerSetIdentityResponse>(0);
-		if (value.success)
+		PlayerSetIdentityResponse data = ((InMessage)message["inMessage"]).GetData<PlayerSetIdentityResponse>();
+		if (!data.success)
 		{
-			this.uiToastManager.ShowToast("playerSetIdentity", "Identity set!", 3f);
-			return;
+			this.uiToastManager.ShowToast("playerSetIdentity", "Failed to set identity: " + data.errorData.message, 3f);
 		}
-		this.uiToastManager.ShowToast("playerSetIdentity", "Identity set failure: " + value.error, 3f);
 	}
 
-	// Token: 0x040006B2 RID: 1714
+	// Token: 0x06000E32 RID: 3634 RVA: 0x000434D8 File Offset: 0x000416D8
+	private void WebSocket_Event_OnPlayerJoinPartyResponse(Dictionary<string, object> message)
+	{
+		PlayerJoinPartyResponse data = ((InMessage)message["inMessage"]).GetData<PlayerJoinPartyResponse>();
+		if (!data.success)
+		{
+			this.uiToastManager.ShowToast("playerJoinParty", "Failed to join party: " + data.errorData.message, 3f);
+		}
+	}
+
+	// Token: 0x06000E33 RID: 3635 RVA: 0x00043530 File Offset: 0x00041730
+	private void WebSocket_Event_OnPlayerStartMatchmakingResponse(Dictionary<string, object> message)
+	{
+		PlayerStartMatchmakingResponse data = ((InMessage)message["inMessage"]).GetData<PlayerStartMatchmakingResponse>();
+		if (!data.success)
+		{
+			this.uiToastManager.ShowToast("playerStartMatchmaking", "Failed to start matchmaking: " + data.errorData.message, 3f);
+		}
+	}
+
+	// Token: 0x04000863 RID: 2147
 	private UIToastManager uiToastManager;
 }

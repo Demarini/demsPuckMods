@@ -1,439 +1,572 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-// Token: 0x020000C0 RID: 192
-public class UIManager : NetworkBehaviourSingleton<UIManager>
+// Token: 0x02000151 RID: 337
+public class UIManager : MonoBehaviourSingleton<UIManager>
 {
-	// Token: 0x060005A9 RID: 1449 RVA: 0x000233A0 File Offset: 0x000215A0
+	// Token: 0x17000105 RID: 261
+	// (get) Token: 0x06000A18 RID: 2584 RVA: 0x000300F7 File Offset: 0x0002E2F7
+	[HideInInspector]
+	public PanelSettings PanelSettings
+	{
+		get
+		{
+			return this.UIDocument.panelSettings;
+		}
+	}
+
+	// Token: 0x17000106 RID: 262
+	// (get) Token: 0x06000A19 RID: 2585 RVA: 0x00030104 File Offset: 0x0002E304
+	[HideInInspector]
+	public VisualElement RootVisualElement
+	{
+		get
+		{
+			return this.UIDocument.rootVisualElement;
+		}
+	}
+
+	// Token: 0x06000A1A RID: 2586 RVA: 0x00030114 File Offset: 0x0002E314
 	public override void Awake()
 	{
 		base.Awake();
-		this.AudioSource = base.gameObject.GetComponent<AudioSource>();
-		this.UiDocument = base.GetComponent<UIDocument>();
-		this.PanelSettings = this.UiDocument.panelSettings;
-		this.RootVisualElement = this.UiDocument.rootVisualElement;
-		this.RootVisualElement.RegisterCallback<MouseEnterEvent>(delegate(MouseEnterEvent e)
+		this.UIDocument = base.GetComponent<UIDocument>();
+		this.AudioSource = base.GetComponent<AudioSource>();
+		this.RootVisualElement.style.display = (ApplicationManager.IsDedicatedGameServer ? DisplayStyle.None : DisplayStyle.Flex);
+		this.RootVisualElement.RegisterCallback<PointerEnterEvent>(delegate(PointerEnterEvent e)
 		{
 			VisualElement visualElement = e.target as VisualElement;
-			bool flag = visualElement != null && visualElement is Button;
+			bool flag = visualElement != null && visualElement is Button && visualElement.enabledInHierarchy;
 			bool flag2 = visualElement != null && visualElement.name == "unity-tab__header";
 			if (flag || flag2)
 			{
-				this.PlayerSelectSound();
+				this.PlaySelectSound();
 			}
 		}, TrickleDown.TrickleDown);
-		this.RootVisualElement.RegisterCallback<MouseDownEvent>(delegate(MouseDownEvent e)
+		this.RootVisualElement.RegisterCallback<PointerCaptureOutEvent>(delegate(PointerCaptureOutEvent e)
 		{
 			VisualElement visualElement = e.target as VisualElement;
-			bool flag = visualElement != null && visualElement is Button;
-			bool flag2 = visualElement != null && visualElement.name.Contains("unity-tab__header");
-			if (flag || flag2)
+			if (visualElement != null && visualElement is Button && visualElement.enabledInHierarchy)
 			{
-				this.PlayerClickSound();
+				this.PlayClickSound();
+			}
+		}, TrickleDown.TrickleDown);
+		this.RootVisualElement.RegisterCallback<PointerDownEvent>(delegate(PointerDownEvent e)
+		{
+			VisualElement visualElement = e.target as VisualElement;
+			if (visualElement != null && visualElement.name.Contains("unity-tab__header"))
+			{
+				this.PlayClickSound();
 			}
 		}, TrickleDown.TrickleDown);
 		this.MainMenu = base.gameObject.GetComponent<UIMainMenu>();
 		this.MainMenu.Initialize(this.RootVisualElement);
-		this.components.Add(this.MainMenu);
+		this.views.Add(this.MainMenu);
 		this.PauseMenu = base.gameObject.GetComponent<UIPauseMenu>();
 		this.PauseMenu.Initialize(this.RootVisualElement);
-		this.components.Add(this.PauseMenu);
+		this.views.Add(this.PauseMenu);
 		this.ServerBrowser = base.gameObject.GetComponent<UIServerBrowser>();
 		this.ServerBrowser.Initialize(this.RootVisualElement);
-		this.components.Add(this.ServerBrowser);
+		this.views.Add(this.ServerBrowser);
 		this.GameState = base.gameObject.GetComponent<UIGameState>();
 		this.GameState.Initialize(this.RootVisualElement);
-		this.components.Add(this.GameState);
+		this.views.Add(this.GameState);
 		this.Chat = base.gameObject.GetComponent<UIChat>();
 		this.Chat.Initialize(this.RootVisualElement);
-		this.components.Add(this.Chat);
+		this.views.Add(this.Chat);
 		this.TeamSelect = base.gameObject.GetComponent<UITeamSelect>();
 		this.TeamSelect.Initialize(this.RootVisualElement);
-		this.components.Add(this.TeamSelect);
+		this.views.Add(this.TeamSelect);
 		this.PositionSelect = base.gameObject.GetComponent<UIPositionSelect>();
 		this.PositionSelect.Initialize(this.RootVisualElement);
-		this.components.Add(this.PositionSelect);
+		this.views.Add(this.PositionSelect);
 		this.Scoreboard = base.gameObject.GetComponent<UIScoreboard>();
 		this.Scoreboard.Initialize(this.RootVisualElement);
-		this.components.Add(this.Scoreboard);
+		this.views.Add(this.Scoreboard);
 		this.Settings = base.gameObject.GetComponent<UISettings>();
 		this.Settings.Initialize(this.RootVisualElement);
-		this.components.Add(this.Settings);
+		this.views.Add(this.Settings);
 		this.Hud = base.gameObject.GetComponent<UIHUD>();
 		this.Hud.Initialize(this.RootVisualElement);
-		this.components.Add(this.Hud);
-		this.Announcement = base.gameObject.GetComponent<UIAnnouncement>();
-		this.Announcement.Initialize(this.RootVisualElement);
-		this.components.Add(this.Announcement);
+		this.views.Add(this.Hud);
+		this.Announcements = base.gameObject.GetComponent<UIAnnouncements>();
+		this.Announcements.Initialize(this.RootVisualElement);
+		this.views.Add(this.Announcements);
 		this.Minimap = base.gameObject.GetComponent<UIMinimap>();
 		this.Minimap.Initialize(this.RootVisualElement);
-		this.components.Add(this.Minimap);
-		this.ServerLauncher = base.gameObject.GetComponent<UIServerLauncher>();
-		this.ServerLauncher.Initialize(this.RootVisualElement);
-		this.components.Add(this.ServerLauncher);
+		this.views.Add(this.Minimap);
+		this.NewServer = base.gameObject.GetComponent<UINewServer>();
+		this.NewServer.Initialize(this.RootVisualElement);
+		this.views.Add(this.NewServer);
 		this.ToastManager = base.gameObject.GetComponent<UIToastManager>();
 		this.ToastManager.Initialize(this.RootVisualElement);
-		this.components.Add(this.ToastManager);
+		this.views.Add(this.ToastManager);
 		this.OverlayManager = base.gameObject.GetComponent<UIOverlayManager>();
 		this.OverlayManager.Initialize(this.RootVisualElement);
-		this.components.Add(this.OverlayManager);
+		this.views.Add(this.OverlayManager);
 		this.PlayerMenu = base.gameObject.GetComponent<UIPlayerMenu>();
 		this.PlayerMenu.Initialize(this.RootVisualElement);
-		this.components.Add(this.PlayerMenu);
+		this.views.Add(this.PlayerMenu);
 		this.Identity = base.gameObject.GetComponent<UIIdentity>();
 		this.Identity.Initialize(this.RootVisualElement);
-		this.components.Add(this.Identity);
+		this.views.Add(this.Identity);
 		this.Appearance = base.gameObject.GetComponent<UIAppearance>();
 		this.Appearance.Initialize(this.RootVisualElement);
-		this.components.Add(this.Appearance);
+		this.views.Add(this.Appearance);
 		this.PopupManager = base.gameObject.GetComponent<UIPopupManager>();
 		this.PopupManager.Initialize(this.RootVisualElement);
-		this.components.Add(this.PopupManager);
-		this.PlayerUsernames = base.gameObject.GetComponent<UIPlayerUsernames>();
-		this.PlayerUsernames.Initialize(this.RootVisualElement);
-		this.components.Add(this.PlayerUsernames);
+		this.views.Add(this.PopupManager);
+		this.Usernames = base.gameObject.GetComponent<UIUsernames>();
+		this.Usernames.Initialize(this.RootVisualElement);
+		this.views.Add(this.Usernames);
 		this.Debug = base.gameObject.GetComponent<UIDebug>();
 		this.Debug.Initialize(this.RootVisualElement);
-		this.components.Add(this.Debug);
+		this.views.Add(this.Debug);
 		this.Mods = base.gameObject.GetComponent<UIMods>();
 		this.Mods.Initialize(this.RootVisualElement);
-		this.components.Add(this.Mods);
-	}
-
-	// Token: 0x060005AA RID: 1450 RVA: 0x0000A7DE File Offset: 0x000089DE
-	private void Start()
-	{
-		this.AddComponentCallbacks();
-	}
-
-	// Token: 0x060005AB RID: 1451 RVA: 0x0000A7E6 File Offset: 0x000089E6
-	public override void OnDestroy()
-	{
-		this.RemoveComponentCallbacks();
-		base.OnDestroy();
-	}
-
-	// Token: 0x060005AC RID: 1452 RVA: 0x00023884 File Offset: 0x00021A84
-	public void HideAllComponents()
-	{
-		foreach (UIComponent uicomponent in this.components)
+		this.views.Add(this.Mods);
+		this.Footer = base.gameObject.GetComponent<UIFooter>();
+		this.Footer.Initialize(this.RootVisualElement);
+		this.views.Add(this.Footer);
+		this.Friends = base.gameObject.GetComponent<UIFriends>();
+		this.Friends.Initialize(this.RootVisualElement);
+		this.views.Add(this.Friends);
+		this.Play = base.gameObject.GetComponent<UIPlay>();
+		this.Play.Initialize(this.RootVisualElement);
+		this.views.Add(this.Play);
+		this.Matchmaking = base.gameObject.GetComponent<UIMatchmaking>();
+		this.Matchmaking.Initialize(this.RootVisualElement);
+		this.views.Add(this.Matchmaking);
+		foreach (UIView uiview in this.views)
 		{
-			uicomponent.Hide(false);
+			uiview.OnVisibility = (Action<UIView>)Delegate.Combine(uiview.OnVisibility, new Action<UIView>(this.OnViewVisibilityChanged));
+			uiview.OnFocus = (Action<UIView>)Delegate.Combine(uiview.OnFocus, new Action<UIView>(this.OnViewFocusChanged));
+		}
+		InputManager.PauseAction.performed += this.OnPauseActionPerformed;
+		InputManager.AllChatAction.canceled += this.OnAllChatActionPerformed;
+		InputManager.TeamChatAction.canceled += this.OnTeamChatActionPerformed;
+		InputManager.ScoreboardAction.started += this.OnScoreboardActionStarted;
+		InputManager.ScoreboardAction.canceled += this.OnScoreboardActionCanceled;
+	}
+
+	// Token: 0x06000A1B RID: 2587 RVA: 0x000307C4 File Offset: 0x0002E9C4
+	private void OnDestroy()
+	{
+		foreach (UIView uiview in this.views)
+		{
+			uiview.OnVisibility = (Action<UIView>)Delegate.Remove(uiview.OnVisibility, new Action<UIView>(this.OnViewVisibilityChanged));
+			uiview.OnFocus = (Action<UIView>)Delegate.Remove(uiview.OnFocus, new Action<UIView>(this.OnViewFocusChanged));
+		}
+		InputManager.PauseAction.performed -= this.OnPauseActionPerformed;
+		InputManager.AllChatAction.canceled -= this.OnAllChatActionPerformed;
+		InputManager.TeamChatAction.canceled -= this.OnTeamChatActionPerformed;
+		InputManager.ScoreboardAction.started -= this.OnScoreboardActionStarted;
+		InputManager.ScoreboardAction.canceled -= this.OnScoreboardActionCanceled;
+	}
+
+	// Token: 0x06000A1C RID: 2588 RVA: 0x000308C0 File Offset: 0x0002EAC0
+	private void Update()
+	{
+		if (!ApplicationManager.IsDedicatedGameServer && GlobalStateManager.UIState.IsMouseRequired)
+		{
+			this.CheckMouseOverUI();
 		}
 	}
 
-	// Token: 0x060005AD RID: 1453 RVA: 0x0000A7F4 File Offset: 0x000089F4
-	public void ShowMainMenuComponents()
+	// Token: 0x06000A1D RID: 2589 RVA: 0x000308DC File Offset: 0x0002EADC
+	private void HideAllViews()
 	{
-		this.MainMenu.Show();
-		this.Chat.Show();
-	}
-
-	// Token: 0x060005AE RID: 1454 RVA: 0x0000A80C File Offset: 0x00008A0C
-	public void HideMainMenuComponents()
-	{
-		this.MainMenu.Hide(false);
-		this.Chat.Hide(false);
-	}
-
-	// Token: 0x060005AF RID: 1455 RVA: 0x0000A826 File Offset: 0x00008A26
-	public void ShowGameComponents()
-	{
-		this.GameState.Show();
-		this.Chat.Show();
-		this.Minimap.Show();
-	}
-
-	// Token: 0x060005B0 RID: 1456 RVA: 0x0000A849 File Offset: 0x00008A49
-	public void HideGameComponents()
-	{
-		this.GameState.Hide(false);
-		this.Chat.Hide(false);
-		this.Minimap.Hide(false);
-	}
-
-	// Token: 0x060005B1 RID: 1457 RVA: 0x0000A86F File Offset: 0x00008A6F
-	private void ShowMouse()
-	{
-		this.isMouseActive = true;
-		UnityEngine.Cursor.lockState = CursorLockMode.None;
-		UnityEngine.Cursor.visible = true;
-	}
-
-	// Token: 0x060005B2 RID: 1458 RVA: 0x0000A884 File Offset: 0x00008A84
-	private void HideMouse()
-	{
-		this.isMouseActive = false;
-		UnityEngine.Cursor.lockState = CursorLockMode.Locked;
-		UnityEngine.Cursor.visible = false;
-	}
-
-	// Token: 0x060005B3 RID: 1459 RVA: 0x000238D8 File Offset: 0x00021AD8
-	private void AddComponentCallbacks()
-	{
-		foreach (UIComponent uicomponent in this.components)
+		foreach (UIView uiview in this.views)
 		{
-			uicomponent.OnVisibilityChanged += this.OnMouseRequiredComponentChangedVisibility;
-			uicomponent.OnFocusChanged += this.OnMouseRequiredComponentChangedFocus;
+			uiview.Hide();
 		}
 	}
 
-	// Token: 0x060005B4 RID: 1460 RVA: 0x000238D8 File Offset: 0x00021AD8
-	private void RemoveComponentCallbacks()
+	// Token: 0x06000A1E RID: 2590 RVA: 0x00030930 File Offset: 0x0002EB30
+	public void ShowPhaseViews(UIPhase phase)
 	{
-		foreach (UIComponent uicomponent in this.components)
+		this.HideAllViews();
+		switch (phase)
 		{
-			uicomponent.OnVisibilityChanged += this.OnMouseRequiredComponentChangedVisibility;
-			uicomponent.OnFocusChanged += this.OnMouseRequiredComponentChangedFocus;
-		}
-	}
-
-	// Token: 0x060005B5 RID: 1461 RVA: 0x00023948 File Offset: 0x00021B48
-	public void SetUiState(UIState state)
-	{
-		this.UIState = state;
-		UIState uistate = this.UIState;
-		if (uistate == UIState.MainMenu)
-		{
-			this.HideAllComponents();
-			this.ShowMainMenuComponents();
+		case UIPhase.None:
+			break;
+		case UIPhase.LockerRoom:
+			this.Chat.Show();
+			this.MainMenu.Show();
+			this.Footer.Show();
+			return;
+		case UIPhase.Playing:
+			this.Chat.Show();
+			this.GameState.Show();
+			this.Announcements.Show();
+			this.Usernames.Show();
+			break;
+		default:
 			return;
 		}
-		if (uistate != UIState.Play)
-		{
-			return;
-		}
-		this.HideAllComponents();
-		this.ShowGameComponents();
 	}
 
-	// Token: 0x060005B6 RID: 1462 RVA: 0x0000A899 File Offset: 0x00008A99
-	public void SetUiScale(float value)
+	// Token: 0x06000A1F RID: 2591 RVA: 0x000309AB File Offset: 0x0002EBAB
+	public void SetUIScale(float value)
 	{
 		this.PanelSettings.scale = value;
 	}
 
-	// Token: 0x060005B7 RID: 1463 RVA: 0x0000A8A7 File Offset: 0x00008AA7
-	private void OnMouseRequiredComponentChangedVisibility(object sender, EventArgs args)
+	// Token: 0x06000A20 RID: 2592 RVA: 0x000309B9 File Offset: 0x0002EBB9
+	public void PlaySelectSound()
 	{
-		this.UpdateMouseVisibility();
-	}
-
-	// Token: 0x060005B8 RID: 1464 RVA: 0x0000A8A7 File Offset: 0x00008AA7
-	private void OnMouseRequiredComponentChangedFocus(object sender, EventArgs args)
-	{
-		this.UpdateMouseVisibility();
-	}
-
-	// Token: 0x060005B9 RID: 1465 RVA: 0x00023984 File Offset: 0x00021B84
-	private void UpdateMouseVisibility()
-	{
-		foreach (UIComponent uicomponent in this.components)
-		{
-			if ((uicomponent.IsVisible && uicomponent.VisibilityRequiresMouse) || (uicomponent.IsFocused && uicomponent.FocusRequiresMouse))
-			{
-				this.ShowMouse();
-				return;
-			}
-		}
-		this.HideMouse();
-	}
-
-	// Token: 0x060005BA RID: 1466 RVA: 0x00023A00 File Offset: 0x00021C00
-	public void PlayerSelectSound()
-	{
-		if (Time.time - this.lastSelectSoundTime < this.selectAudioClip.length)
-		{
-			return;
-		}
 		if (this.selectAudioClip != null)
 		{
-			this.lastSelectSoundTime = Time.time;
 			this.AudioSource.PlayOneShot(this.selectAudioClip);
 		}
 	}
 
-	// Token: 0x060005BB RID: 1467 RVA: 0x00023A54 File Offset: 0x00021C54
-	public void PlayerClickSound()
+	// Token: 0x06000A21 RID: 2593 RVA: 0x000309DA File Offset: 0x0002EBDA
+	public void PlayClickSound()
 	{
-		if (Time.time - this.lastClickSoundTime < this.clickAudioClip.length)
-		{
-			return;
-		}
 		if (this.clickAudioClip != null)
 		{
-			this.lastClickSoundTime = Time.time;
 			this.AudioSource.PlayOneShot(this.clickAudioClip);
 		}
 	}
 
-	// Token: 0x060005BC RID: 1468 RVA: 0x00023AA8 File Offset: 0x00021CA8
-	public void PlayerNotificationSound()
+	// Token: 0x06000A22 RID: 2594 RVA: 0x000309FB File Offset: 0x0002EBFB
+	public void PlayNotificationSound()
 	{
-		if (Time.time - this.lastNotificationSoundTime < this.notificationAudioClip.length)
-		{
-			return;
-		}
 		if (this.notificationAudioClip != null)
 		{
-			this.lastNotificationSoundTime = Time.time;
 			this.AudioSource.PlayOneShot(this.notificationAudioClip);
 		}
 	}
 
-	// Token: 0x060005C0 RID: 1472 RVA: 0x00023B94 File Offset: 0x00021D94
-	protected override void __initializeVariables()
+	// Token: 0x06000A23 RID: 2595 RVA: 0x00030A1C File Offset: 0x0002EC1C
+	public void PlayWhooshSound()
 	{
-		base.__initializeVariables();
+		if (this.whooshAudioClip != null)
+		{
+			this.AudioSource.PlayOneShot(this.whooshAudioClip);
+		}
 	}
 
-	// Token: 0x060005C1 RID: 1473 RVA: 0x0000A8C2 File Offset: 0x00008AC2
-	protected override void __initializeRpcs()
+	// Token: 0x06000A24 RID: 2596 RVA: 0x00030A3D File Offset: 0x0002EC3D
+	public void PlayTickSound()
 	{
-		base.__initializeRpcs();
+		if (this.tickAudioClip != null)
+		{
+			this.AudioSource.PlayOneShot(this.tickAudioClip);
+		}
 	}
 
-	// Token: 0x060005C2 RID: 1474 RVA: 0x0000A8CC File Offset: 0x00008ACC
-	protected internal override string __getTypeName()
+	// Token: 0x06000A25 RID: 2597 RVA: 0x00030A60 File Offset: 0x0002EC60
+	private void CheckMouseRequirement()
 	{
-		return "UIManager";
+		foreach (UIView uiview in this.views)
+		{
+			if ((uiview.VisibilityRequiresMouse && uiview.IsVisible) || (uiview.FocusRequiresMouse && uiview.IsFocused))
+			{
+				GlobalStateManager.SetUIState(new Dictionary<string, object>
+				{
+					{
+						"isMouseRequired",
+						true
+					}
+				});
+				return;
+			}
+		}
+		GlobalStateManager.SetUIState(new Dictionary<string, object>
+		{
+			{
+				"isMouseRequired",
+				false
+			}
+		});
 	}
 
-	// Token: 0x04000315 RID: 789
+	// Token: 0x06000A26 RID: 2598 RVA: 0x00030B04 File Offset: 0x0002ED04
+	private void CheckInteraction()
+	{
+		List<UIView> list = new List<UIView>();
+		foreach (UIView uiview in this.views)
+		{
+			if ((uiview.VisibilityIsInteractive && uiview.IsVisible) || (uiview.FocusIsInteractive && uiview.IsFocused))
+			{
+				list.Add(uiview);
+			}
+		}
+		GlobalStateManager.SetUIState(new Dictionary<string, object>
+		{
+			{
+				"interactingViews",
+				list
+			}
+		});
+	}
+
+	// Token: 0x06000A27 RID: 2599 RVA: 0x00030B94 File Offset: 0x0002ED94
+	private void CheckMouseOverUI()
+	{
+		if (this.RootVisualElement == null)
+		{
+			return;
+		}
+		IPanel panel = this.RootVisualElement.panel;
+		if (panel == null)
+		{
+			return;
+		}
+		Vector2 vector = InputManager.PointAction.ReadValue<Vector2>();
+		vector.y = (float)Screen.height - vector.y;
+		if (vector == this.lastPointerPosition)
+		{
+			return;
+		}
+		this.lastPointerPosition = vector;
+		Vector2 point = RuntimePanelUtils.ScreenToPanel(panel, vector);
+		bool flag = panel.Pick(point) != null;
+		if (flag != GlobalStateManager.UIState.IsMouseOverUI)
+		{
+			GlobalStateManager.SetUIState(new Dictionary<string, object>
+			{
+				{
+					"isMouseOverUI",
+					flag
+				}
+			});
+		}
+	}
+
+	// Token: 0x06000A28 RID: 2600 RVA: 0x00030C2A File Offset: 0x0002EE2A
+	private void OnViewVisibilityChanged(UIView uiView)
+	{
+		if (uiView.VisibilityRequiresMouse)
+		{
+			this.CheckMouseRequirement();
+		}
+		if (uiView.VisibilityIsInteractive)
+		{
+			this.CheckInteraction();
+		}
+	}
+
+	// Token: 0x06000A29 RID: 2601 RVA: 0x00030C48 File Offset: 0x0002EE48
+	private void OnViewFocusChanged(UIView uiView)
+	{
+		if (uiView.FocusRequiresMouse)
+		{
+			this.CheckMouseRequirement();
+		}
+		if (uiView.FocusIsInteractive)
+		{
+			this.CheckInteraction();
+		}
+	}
+
+	// Token: 0x06000A2A RID: 2602 RVA: 0x00030C68 File Offset: 0x0002EE68
+	private void OnPauseActionPerformed(InputAction.CallbackContext context)
+	{
+		if (GlobalStateManager.UIState.Phase != UIPhase.Playing)
+		{
+			return;
+		}
+		if (this.PauseMenu.IsVisible && GlobalStateManager.UIState.IsViewTopmostInteracting<UIPauseMenu>())
+		{
+			this.PauseMenu.Hide();
+			return;
+		}
+		if (!this.PauseMenu.IsVisible)
+		{
+			this.PauseMenu.Show();
+		}
+	}
+
+	// Token: 0x06000A2B RID: 2603 RVA: 0x00030CC8 File Offset: 0x0002EEC8
+	private void OnAllChatActionPerformed(InputAction.CallbackContext context)
+	{
+		if (GlobalStateManager.UIState.Phase != UIPhase.Playing)
+		{
+			return;
+		}
+		if (GlobalStateManager.UIState.IsInteracting)
+		{
+			return;
+		}
+		this.Chat.StartInput(false);
+	}
+
+	// Token: 0x06000A2C RID: 2604 RVA: 0x00030D00 File Offset: 0x0002EF00
+	private void OnTeamChatActionPerformed(InputAction.CallbackContext context)
+	{
+		if (GlobalStateManager.UIState.Phase != UIPhase.Playing)
+		{
+			return;
+		}
+		if (GlobalStateManager.UIState.IsInteracting)
+		{
+			return;
+		}
+		this.Chat.StartInput(true);
+	}
+
+	// Token: 0x06000A2D RID: 2605 RVA: 0x00030D38 File Offset: 0x0002EF38
+	private void OnScoreboardActionStarted(InputAction.CallbackContext context)
+	{
+		if (GlobalStateManager.UIState.Phase != UIPhase.Playing)
+		{
+			return;
+		}
+		if (GlobalStateManager.UIState.IsInteracting)
+		{
+			return;
+		}
+		this.Scoreboard.Show();
+	}
+
+	// Token: 0x06000A2E RID: 2606 RVA: 0x00030D6F File Offset: 0x0002EF6F
+	private void OnScoreboardActionCanceled(InputAction.CallbackContext context)
+	{
+		this.Scoreboard.Hide();
+	}
+
+	// Token: 0x040005E1 RID: 1505
 	[Header("References")]
 	[SerializeField]
 	private AudioClip selectAudioClip;
 
-	// Token: 0x04000316 RID: 790
+	// Token: 0x040005E2 RID: 1506
 	[SerializeField]
 	private AudioClip clickAudioClip;
 
-	// Token: 0x04000317 RID: 791
+	// Token: 0x040005E3 RID: 1507
 	[SerializeField]
 	private AudioClip notificationAudioClip;
 
-	// Token: 0x04000318 RID: 792
+	// Token: 0x040005E4 RID: 1508
+	[SerializeField]
+	private AudioClip whooshAudioClip;
+
+	// Token: 0x040005E5 RID: 1509
+	[SerializeField]
+	private AudioClip tickAudioClip;
+
+	// Token: 0x040005E6 RID: 1510
+	[HideInInspector]
+	public UIDocument UIDocument;
+
+	// Token: 0x040005E7 RID: 1511
+	[HideInInspector]
 	public AudioSource AudioSource;
 
-	// Token: 0x04000319 RID: 793
+	// Token: 0x040005E8 RID: 1512
 	[HideInInspector]
 	public UIMainMenu MainMenu;
 
-	// Token: 0x0400031A RID: 794
+	// Token: 0x040005E9 RID: 1513
 	[HideInInspector]
 	public UIPauseMenu PauseMenu;
 
-	// Token: 0x0400031B RID: 795
+	// Token: 0x040005EA RID: 1514
 	[HideInInspector]
 	public UIServerBrowser ServerBrowser;
 
-	// Token: 0x0400031C RID: 796
+	// Token: 0x040005EB RID: 1515
 	[HideInInspector]
 	public UIGameState GameState;
 
-	// Token: 0x0400031D RID: 797
+	// Token: 0x040005EC RID: 1516
 	[HideInInspector]
 	public UIChat Chat;
 
-	// Token: 0x0400031E RID: 798
+	// Token: 0x040005ED RID: 1517
 	[HideInInspector]
 	public UITeamSelect TeamSelect;
 
-	// Token: 0x0400031F RID: 799
+	// Token: 0x040005EE RID: 1518
 	[HideInInspector]
 	public UIPositionSelect PositionSelect;
 
-	// Token: 0x04000320 RID: 800
+	// Token: 0x040005EF RID: 1519
 	[HideInInspector]
 	public UIScoreboard Scoreboard;
 
-	// Token: 0x04000321 RID: 801
+	// Token: 0x040005F0 RID: 1520
 	[HideInInspector]
 	public UISettings Settings;
 
-	// Token: 0x04000322 RID: 802
+	// Token: 0x040005F1 RID: 1521
 	[HideInInspector]
 	public UIHUD Hud;
 
-	// Token: 0x04000323 RID: 803
+	// Token: 0x040005F2 RID: 1522
 	[HideInInspector]
-	public UIAnnouncement Announcement;
+	public UIAnnouncements Announcements;
 
-	// Token: 0x04000324 RID: 804
+	// Token: 0x040005F3 RID: 1523
 	[HideInInspector]
 	public UIMinimap Minimap;
 
-	// Token: 0x04000325 RID: 805
+	// Token: 0x040005F4 RID: 1524
 	[HideInInspector]
-	public UIServerLauncher ServerLauncher;
+	public UINewServer NewServer;
 
-	// Token: 0x04000326 RID: 806
+	// Token: 0x040005F5 RID: 1525
 	[HideInInspector]
 	public UIToastManager ToastManager;
 
-	// Token: 0x04000327 RID: 807
+	// Token: 0x040005F6 RID: 1526
 	[HideInInspector]
 	public UIOverlayManager OverlayManager;
 
-	// Token: 0x04000328 RID: 808
+	// Token: 0x040005F7 RID: 1527
 	[HideInInspector]
 	public UIPlayerMenu PlayerMenu;
 
-	// Token: 0x04000329 RID: 809
+	// Token: 0x040005F8 RID: 1528
 	[HideInInspector]
 	public UIIdentity Identity;
 
-	// Token: 0x0400032A RID: 810
+	// Token: 0x040005F9 RID: 1529
 	[HideInInspector]
 	public UIAppearance Appearance;
 
-	// Token: 0x0400032B RID: 811
+	// Token: 0x040005FA RID: 1530
 	[HideInInspector]
 	public UIPopupManager PopupManager;
 
-	// Token: 0x0400032C RID: 812
+	// Token: 0x040005FB RID: 1531
 	[HideInInspector]
-	public UIPlayerUsernames PlayerUsernames;
+	public UIUsernames Usernames;
 
-	// Token: 0x0400032D RID: 813
+	// Token: 0x040005FC RID: 1532
 	[HideInInspector]
 	public UIDebug Debug;
 
-	// Token: 0x0400032E RID: 814
+	// Token: 0x040005FD RID: 1533
 	[HideInInspector]
 	public UIMods Mods;
 
-	// Token: 0x0400032F RID: 815
+	// Token: 0x040005FE RID: 1534
 	[HideInInspector]
-	public bool isMouseActive;
+	public UIFooter Footer;
 
-	// Token: 0x04000330 RID: 816
+	// Token: 0x040005FF RID: 1535
 	[HideInInspector]
-	public UIState UIState;
+	public UIFriends Friends;
 
-	// Token: 0x04000331 RID: 817
+	// Token: 0x04000600 RID: 1536
 	[HideInInspector]
-	public UIDocument UiDocument;
+	public UIPlay Play;
 
-	// Token: 0x04000332 RID: 818
+	// Token: 0x04000601 RID: 1537
 	[HideInInspector]
-	public PanelSettings PanelSettings;
+	public UIMatchmaking Matchmaking;
 
-	// Token: 0x04000333 RID: 819
-	[HideInInspector]
-	public VisualElement RootVisualElement;
+	// Token: 0x04000602 RID: 1538
+	private List<UIView> views = new List<UIView>();
 
-	// Token: 0x04000334 RID: 820
-	private List<UIComponent> components = new List<UIComponent>();
-
-	// Token: 0x04000335 RID: 821
-	private float lastSelectSoundTime;
-
-	// Token: 0x04000336 RID: 822
-	private float lastClickSoundTime;
-
-	// Token: 0x04000337 RID: 823
-	private float lastNotificationSoundTime;
+	// Token: 0x04000603 RID: 1539
+	private Vector2 lastPointerPosition = Vector2.zero;
 }

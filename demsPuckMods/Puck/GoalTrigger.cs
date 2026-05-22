@@ -1,10 +1,10 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000010 RID: 16
+// Token: 0x0200000F RID: 15
 public class GoalTrigger : MonoBehaviour
 {
-	// Token: 0x06000083 RID: 131 RVA: 0x00010B50 File Offset: 0x0000ED50
+	// Token: 0x0600003D RID: 61 RVA: 0x00002A60 File Offset: 0x00000C60
 	private void OnTriggerEnter(Collider collider)
 	{
 		Puck componentInParent = collider.GetComponentInParent<Puck>();
@@ -15,7 +15,7 @@ public class GoalTrigger : MonoBehaviour
 		this.goal.Server_OnPuckEnterGoal(componentInParent);
 	}
 
-	// Token: 0x0400003A RID: 58
+	// Token: 0x04000021 RID: 33
 	[Header("References")]
 	[SerializeField]
 	private Goal goal;

@@ -1,109 +1,80 @@
 # Goalie (New) — Handoff
 
 > **READ FIRST.** Before changing code, ask the user:
-> 1. After the most recent iteration (PostX=1.5, AnchorDepth=0.7, AnchorFacingAngle=60°, AnchorDashAlignmentThreshold=0.9, Positioning lock-in via velSettled, anchor-too-deep lockout) — did the anchor pose look right visually? Did anchor-to-anchor transitions improve at all, get worse, or no change?
-> 2. What scenario should we reproduce first? (Default candidate: `/puckTo cornerBR` then `/puckTo cornerBL` to force a behind-net side flip.)
+> 1. After the most recent iteration (AnchorDepth=1.0m, AnchorFacingAngle=70°, AnchorTransitDepthAngleScale=18°/m, AnchorTransitDepthTrigger=100m effectively disabling Positioning during diagonal dash, StickSideAngleCap=65° on left post for righty default, Emergency counter in Defending) — does the goalie feel like it gets into position cleanly when puck moves behind net? Does the stick still collide with the net frame disastrously?
+> 2. Did the "rotate + diagonal dash to anchor" flow replace the prior "back-skate to center then dash over" behavior?
+> 3. Are post-to-post transitions smooth? Any overshoot leaving a visible gap that the angle boost doesn't cover?
 >
-> The deadlock described in the OPEN section below is the dominant unresolved failure. Don't redesign anything else until that's addressed.
+> Don't change code before knowing the answers to those — several iterations have layered behavior that interacts.
 
-## OPEN: Anchor-to-anchor deadlock
+## Status (2026-05-20)
 
-**Reported symptom (user, 2026-05-16):** "If the puck wraps quickly, they dash before they get in position to do so, they get pushed out a bit, try to back up into place, end up in the center of the net with a message 'body misaligned' and no course of action to rectify it."
-
-**Root cause (analysis, unverified — confirm by reproducing):**
-
-The anchor pose and the dash gate have incompatible requirements:
-
-| Quantity | Anchor pose | Dash gate (when `ShouldAnchorToPost`) |
-|---|---|---|
-| Body facing target | ±AnchorFacingAngle (60°) off InRinkDirection | Within cos⁻¹(AnchorDashAlignmentThreshold) = 26° of InRinkDirection |
-| `body.right.x` at steady state | ≈ 0.5 | ≥ 0.9 |
-
-Settled at one anchor, the body has `|body.right.x| ≈ 0.5`. The dash gate (`bodyAligned`) demands `≥ 0.9`. So at the settled anchor pose, **a dash cannot fire**. The thought line is `Want dash (Δm) — body misaligned`.
-
-**The half-rotation problem.** On an anchor-to-anchor side flip, the facing target snaps from +60° to −60° (180° apart in our parameterization, ~120° of actual body rotation since both poses are on the in-rink side of the goal line). The body rotates through InRinkDirection (`body.right.x = 1.0`), passing the alignment window for ~0.5s. **One dash** fires during this window (covering ~1.5m of the 3m gap). The body lands at X ≈ 0 (center of net). By the time it arrives, rotation has carried facing past the alignment window — no second dash possible. Body sits at center, facing the destination side, `body.right.x ≈ 0.5`, dash blocked. Deadlock.
-
-**Why "tried to back up into place" then center-stuck:**
-
-The first dash mid-rotation has a real Z component because `body.right` isn't aligned with X at that moment — the impulse pushes the body partly along Z. Saving doesn't correct Z. If Positioning fires, it back-skates to fix depth, but doesn't help with the lateral half-distance. Anchor-too-deep lockout (added this iteration) may also leave the body parked deep with no plan to close the lateral gap.
-
-### Options for next iteration (haven't tried any yet)
-
-Pick one to discuss with user before implementing.
-
-1. **Transit/Set sub-states.** Split anchor into two: `Transit` (face InRinkDirection, dash cleanly laterally toward the post X) and `Set` (face ±AnchorFacingAngle outward, locked at the post). Hysteresis: transition out of Set into Transit when `|goalieX − targetPostX| > AnchorTransitTrigger` (e.g., 0.5m). Body re-orients to forward, does as many clean X-dashes as needed, then rotates outward once at the post. *Probably the cleanest design — body never tries to dash from the outward pose.*
-
-2. **Lower AnchorDashAlignmentThreshold back to 0.7 (or remove it).** Accept the Z component in dashes from the outward pose. Each dash drifts the body a bit in Z; Positioning's lock-in brake plus the anchor-too-deep lockout absorb the drift. Trade-off: dashes are less efficient (partial X coverage) and may scrape against the net frame.
-
-3. **Sprint-mode anchor transit.** Lower `SprintTriggerDistance` from 5m for the anchor case, OR add an `AnchorSprintTrigger` (e.g., 2m). When in anchor mode AND `|goalieX − targetPostX| > AnchorSprintTrigger`, Sprint fires: stand up, face the target X, forward-skate. Cost: standing exposes net during transit. Mitigation: only allow when puck is behind net (no immediate shot threat).
-
-4. **Hybrid (B+C).** Use Sprint for anchor-to-anchor (covers the X gap cleanly via standing skate), but keep current anchor facing for the steady-state Set pose. Sprint exits to Saving at the new post, body sits down into anchor facing.
-
-### Other things broken or rough (lower priority than the deadlock)
-
-- **"Body misaligned" thought is a dead end.** When the user sees this and the body isn't rotating (because facing target is already met), there's no recovery path. Solution likely falls out of fixing the deadlock above. Tactical mitigation: when `Want dash — body misaligned` persists for > 1s, force a facing override or mode escalation.
-- **Drift-into-net depth.** User noted that if the body gets pushed deeper than `AnchorDepth`, we now correctly DON'T try to compensate. But there's no upper bound — if drift continues, the body could end up clipping into the net. Possibly fine because BotTopplePreventer + the goalie sit pose should keep them stable, but worth verifying.
-- **Stick-to-puck saves not implemented.** Stick stays where the game's PID puts it. No predictive aim. Lowest priority — positioning has to be reliable first.
-
-## Status (2026-05-16, late iteration)
-
-`/goalieNew blue|red|both` spawns a fully physics-driven goalie bot on the named team(s) at depth 1m off the goal line, facing the rink. The bot holds butterfly continuously, tracks the puck with continuous rotation, fires real `DashLeft`/`DashRight` impulses to reposition laterally, and stands briefly to brake between dashes. It switches to a post-hugging Wraparound posture when the puck crosses behind the goal line.
+`/goalieNew blue|red|both` spawns a fully physics-driven goalie bot on the named team(s) at depth 2m off the goal line, facing the rink. The bot holds butterfly continuously, tracks the puck with continuous rotation, fires real `DashLeft`/`DashRight` impulses (server-side, bypassing the event-driven RPC dash path), chains dashes during post-to-post transitions, and rotates to outward sealing poses when at the post.
 
 **Three-tier mode arbitration** runs every frame before dispatch:
-- **Sprinting** (top priority) — emergency recovery for displacement > `SprintTriggerDistance` (5m). Stands, faces the target (not the puck), forward-skates at top speed (~5 m/s). Exits to Saving below `SprintExitDistance` (2.5m). Locks out depth arbitration while active.
-- **Positioning** — depth recovery via back-skate. Triggered when `|depthError| > DepthRepositionTrigger` (0.6m) **AND puck is farther than `CloseStandupRangeM` (15m)**. Exits when below `DepthDefendTolerance` (0.2m) **OR puck closes in**. Close-puck override exists because standing up to fix depth would expose the net during a shot window — better to sit slightly off depth (stick covers it) than to stand up at the wrong moment.
-- **Saving** — default. Four-phase Defending → Sliding → (Stopping | ButterflyBrake) cycle. Stopping (stand to brake) only entered for far-puck; ButterflyBrake (slide + StopInput) for close-puck.
+- **Sprinting** (top priority) — emergency recovery for displacement > `SprintTriggerDistance` (5m). Stands, faces the target (not the puck), forward-skates at top speed (~5 m/s). Exits at `SprintExitDistance` (1.0m) — long hysteresis so Sprint covers basically the whole distance instead of handing off to lateral dashes at 2.5m. Locks out depth arbitration while active.
+- **Positioning** — depth recovery via back-skate. Triggered when `|depthError| > DepthRepositionTrigger` (0.6m) **AND puck is farther than `CloseStandupRangeM` (15m)** (or in anchor mode). Suppressed during anchor + Transit + lateral dash needed (effectively-infinite trigger).
+- **Saving** — default. Four-phase Defending → Sliding → (Stopping | ButterflyBrake) cycle, with chained dashes from Sliding for anchor Transit.
 
-**Diagnostic overlay**: a floating text line above the stamina bar shows the goalie's current "thought" (intent + reason). Same string is logged on change via `SetThought`. Oscillation detection counts dashes that sign-flip within 1.5s and includes the streak in the dash thought (`[oscillating x3]`) so back-and-forth pinging is visible at a glance.
+**Two anchor sub-phases** within Saving:
+- **AnchorTransit** — body angled outward at `AnchorTransitFacingAngle` (10°) + depth-driven boost (`+depthError × 18°/m`, capped at 45°). Dashes fire diagonally so each dash gains both lateral X and depth Z.
+- **AnchorSet** — body at outward seal pose `AnchorFacingAngle = 70°` + overshoot/undershoot boost (`+|signedGap| × 50°/m`, capped at 85° general / 65° on stick-side post).
 
-A measurement harness (`/goalieMeasure <test>`) drives scripted tests at center ice to calibrate body physics: butterfly/stand turn rates, dash + super-slide travel, backwards skating, and chain-dash limits. Used to derive the tuning constants in Positioning mode. See "Measured constants" below.
+**Top-of-frame emergency counter** detects when the body is at rest in Defending and getting pushed away from the target by >2 m/s. Overrides input to stand up + StopInput + counter-direction MoveInput.y to brake the impulse. Tightly scoped to no-recent-dash (1s lockout) and Defending phase only so legitimate dash coast isn't interrupted.
 
-The legacy `AI/GoalieAI.cs` and `BotSpawning.SpawnFakePlayer` path are still in the tree but disabled at runtime (`BotSpawning.SuppressAutoGoalieSpawn = true` in `InitializePuckAI.OnEnable`). They can be deleted once the new path is verified in real games.
+**Diagnostic overlay**: a floating text line above the stamina bar shows the goalie's current "thought" (intent + reason). Same string is logged on change via `SetThought`. Oscillation detection counts dashes that sign-flip within 1.5s and includes the streak in the dash thought (`[oscillating x3]`). Sub-phase transitions emit "Anchor transit (side) — Xm to post", "Anchor set — at post" / "overshoot Xm" / "undershoot Xm, sealing", and emergency counter emits "Emergency counter — v Xm/s away, forward-skating".
+
+A measurement harness (`/goalieMeasure <test>`) drives scripted tests at center ice to calibrate body physics. See "Measured constants" below.
 
 Branch: `tm/defenderBot`. Built and deployed locally; not pushed.
 
+## OPEN — known rough edges
+
+1. **Stick-net collision still occasionally launches the body.** The `StickSideAngleCap = 65°` on the left post (for default righty goalies) reduces the angle that can swing the stick into the net frame, but doesn't fully prevent the issue when the body is mid-rotation. A proper fix would track angular velocity and counter-rotate when the body is rotating toward a known-bad angle. Deferred.
+2. **Course-correction sometimes routes via opposite post.** User reported this happens occasionally. Probable causes: `_lastPostSide` flipping due to puck wobble across centerline behind the net (PostSideHysteresis = 0.3m may be too tight), OR chain-dash overshoot triggering sub-phase oscillation. Hasn't been definitively reproduced in logs.
+3. **Anchor undershoot leaves a wraparound gap.** Dashes are 1.54m exactly — no fine adjustment possible. After a dash, body may land 0.2-0.5m short of post. Angle boost partially compensates, but geometrically the pad can't reach a goal-line wraparound puck at z=40.23 when body is at 1m depth (z=39.23). Trade-off accepted by user.
+4. **Sliding-phase emergency counter not implemented.** Current counter only runs in Defending. Body can't recover from a stick-collision push that happens during Sliding (legitimate dash coast and bad push look the same mid-slide). Would need angular velocity tracking or velocity-direction analysis to distinguish.
+5. **Stick-to-puck saves not implemented.** Stick stays where the game's PID puts it. No predictive aim. Lowest priority — positioning has to be reliable first.
+
 ## What works
 
-- Spawn at `DefaultDepth = 2m` off the goal line (matches spawner hardcoded value). `BotSpawnSettler` prevents launch-on-spawn (kinematic + AI disabled for 0.2s post-spawn).
-- Continuous butterfly + face-the-puck rotation. `MoveInput.x` turns the body at `slideTurnMultiplier` rate (faster than standing).
-- Lateral dashes via direct `body.DashLeft()`/`body.DashRight()` calls (bypass the event-driven input system, which only fires on client RPCs).
-- Four-phase Saving cycle: Defending → Sliding → (Stopping | ButterflyBrake) → Defending. Close-puck route through ButterflyBrake (slide + StopInput) avoids standing-net-exposure during shot windows; far-puck still uses Stopping.
-- Three-tier mode arbitration: Sprinting (top priority, distance > 5m), Positioning (depth correction, gated on puck distance + anchor state), Saving (default). Hysteresis on every transition.
-- Positioning v1 lock-in: exits only when both depth-in-tolerance AND velocity-settled, so the body doesn't drift after handoff. Anchor-too-deep lockout: when anchoring, only `depthError > +trigger` triggers entry — never skate forward into the net frame.
-- Pose targets: Normal save (puck-to-net line at DefaultDepth) and Anchor (post X ±`PostX` at AnchorDepth). Anchor activates when puck is behind goal line OR at shallow angle (`atan2(puckDepth, |puckLateral|) < AnchorAngleThreshold`).
-- Anchor facing: `AnchorFacingAngle = 60°` clamp so body turns outward more aggressively than Normal save (`MaxFacingAngle = 30°`).
+- Spawn at `DefaultDepth = 2m`. `BotSpawnSettler` prevents launch-on-spawn.
+- Continuous butterfly + face-the-puck/post rotation. `MoveInput.x` turns the body at `slideTurnMultiplier` rate.
+- Lateral dashes via direct `body.DashLeft()`/`body.DashRight()` (bypass the event-driven input dash, which only fires on client RPCs).
+- Four-phase Saving cycle: Defending → Sliding → (Stopping | ButterflyBrake) → Defending.
+- Chain-dash from Sliding when in anchor Transit + lateral speed has decayed under 1.5 m/s — collapses the ~1.5s normal Sliding+Brake gap between dashes to ~0.3s. Saves ~1s on post-to-post.
+- Three-tier mode arbitration with hysteresis on all transitions.
+- **Anchor Transit/Set sub-phase design** with signed-gap hysteresis (Set→Transit at >1.0m short of post, Transit→Set at within 0.7m incl. overshoot). Set transition happens mid-slide so the outward rotation runs *in parallel* with the brake.
+- **Diagonal dash for anchor entry**: depth-scaled Transit angle (10° + depthError × 18°/m, capped 45°) so dashes from `DefaultDepth` cover both lateral and depth in one motion. Positioning fully suppressed during the lateral dash phase.
+- **Set angle boost** for both overshoot AND undershoot (`|signedGap| × 50°/m`, capped 85° general, 65° on stick-side post) — body rotates further outward when off-post to maximize wraparound coverage.
+- **Emergency push counter** at top of Update detects unexpected velocity away from saving target (in Defending only, with 1s post-dash lockout) and overrides input to stand + brake + counter-direction skate.
 - Post-side hysteresis (`PostSideHysteresis = 0.3m`) prevents anchor target flicker around X = 0.
-- Sprint mode: for displacements > 5m, stands, faces TARGET (not puck), forward-skates at top speed (~5 m/s, confirmed by `/goalieMeasure backSkate`).
-- Lateral dash trigger 1.0m (≈ 65% measured slide length 1.54m). Built-in drift margin prevents the dash-then-reverse-dash oscillation that 0.75m had.
-- Diagnostic overlay: floating `TextMesh` above stamina bar shows current "thought" (intent + reason). `SetThought` dedups + logs on change. Oscillation detection counts sign-flipped dashes within 1.5s.
+- Sprint mode: for displacements > 5m, stands, faces TARGET (not puck), forward-skates at top speed. Exit at 1m (was 2.5m) — Sprint covers basically the whole recovery.
+- Diagnostic overlay: floating `TextMesh` shows current "thought" + stamina bar above goalie's head.
 - Debug visualization: cyan line (net→puck), green pole (target), stamina bar.
-- `/puckTo <preset>` teleport command for scripted scenarios (slot, behindNet, corners, blueline, center, shallowR/L). Zeros puck velocity on teleport.
-- Bot customization, robot look (`BotRobotLookPatch` range widened to 10M-11M clientIds), permanent topple immunity (`BotTopplePreventer`).
+- `/puckTo <preset>` teleport command for scripted scenarios.
+- Bot customization, robot look (`BotRobotLookPatch` range widened), permanent topple immunity (`BotTopplePreventer`).
 
 ## What's NOT built yet
 
-- **Anchor-to-anchor transit.** Documented in OPEN section above — this is the priority.
-- **Active save behavior.** Stick stays where the game's PID puts it. No predictive shot-blocking, no poke check, no glove/blocker positioning. Save for after positioning is reliable.
-- **Multi-puck handling.** Targets closest puck to own net.
-- **Replay compatibility.** `ReplayRecorderPatch` doesn't cover the goalie clientId range (10M+).
-- **Chain-dash gate clarification.** `/goalieMeasure chainDash` got 5 dashes from full stamina, not the theoretical 8. Some other gate fires beyond `Stamina < dashStaminaDrain` (likely `canDash` interaction with `dashDragTime`). Worth investigating before any recovery design leans on chain bursts.
+- Active save behavior (stick-to-puck aim, glove/blocker positioning).
+- Multi-puck handling (targets closest puck to own net).
+- Replay compatibility (`ReplayRecorderPatch` doesn't cover goalie clientId range 10M+).
+- Sliding-phase emergency counter.
+- Angular-velocity counter (anti-over-rotation for stick collision).
+- Chain-dash gate investigation. `/goalieMeasure chainDash` got 5 dashes from full stamina, not theoretical 8. Worth investigating before leaning on chain bursts.
 
-## Chat commands
+## Iteration log
 
-| Command | Effect |
-|---|---|
-| `/goalieNew blue` | Spawn goalie on Blue (case-insensitive). |
-| `/goalieNew red` | Spawn goalie on Red. |
-| `/goalieNew both` | Spawn one goalie on each team. |
-| `/goalieNew clear` | Despawn all new goalies. |
-| `/goalieNew clear blue` | Despawn just the Blue goalie. |
-| `/goalieNew clear red` | Despawn just the Red goalie. |
-| `/goalieMeasure <test>` | Spawn a measurement bot at center ice. Tests: `butterflyTurn`, `standTurn`, `backSkate`, `dash`, `superSlide`, `chainDash`. Logs to `Puck.log`. |
-| `/goalieMeasure clear` | Despawn measurement bot. |
-| `/puckTo <preset>` | Teleport first live puck to a scenario position. Presets: `slot`, `topSlot`, `blueLineL`, `blueLineR`, `cornerFR`, `cornerFL`, `cornerBR`, `cornerBL`, `behindNet`, `shallowR`, `shallowL`, `center`. Coordinates are for Blue end — use `/puckTo x z` with negated Z for Red end. |
-| `/puckTo x z` | Teleport puck to explicit (x, z). Y defaults to ice level. Velocity zeroed. |
+**2026-05-20 (latest):** AnchorDepth 0.7 → 1.0m (more clearance from net frame). AnchorFacingAngle 60° → 70°. AnchorTransitDepthAngleScale 12 → 18°/m. AnchorTransitFacingAngleMax 40° → 45°. AnchorOvershootAngleMax 80° → 85°. AnchorTransitDepthTrigger 1.5m → 100m (effectively disables Positioning during anchor + Transit + needsLateralDash). Added `StickSideAngleCap = 65°` on stick-hand-side post (left for righties, controlled by `IsRightHandedGoalie = true`). Added top-of-frame `TryEmergencyCounter` in Defending phase to brake unexpected impulse-push velocities.
 
-Host-only (sender must equal `NetworkManager.Singleton.LocalClientId`). Practice-mode gate intentionally removed (works in any session, matches chaser/defender).
+**2026-05-19:** Sub-phase hysteresis changed from unsigned `|lateralGap|` to signed `signedGap`. AnchorSetThreshold raised 0.2 → 0.7m and AnchorTransitTrigger 0.5 → 1.0m so the body drops into Set earlier — pre-rotation to outward Set angle happens *during* the post-dash coast instead of waiting for full brake. Set-angle boost extended to undershoot (not just overshoot). SprintExitDistance 2.5 → 1.0m so Sprint covers more of the recovery.
+
+**2026-05-18:** Added depth-driven Transit angle scaling (`AnchorTransitDepthAngleScale = 12°/m`) and `AnchorTransitFacingAngleMax = 40°` so anchor entry from `DefaultDepth` does a diagonal dash combining lateral + depth motion instead of a back-skate-then-dash sequence. Added `PositioningPushVelocityThreshold = 1.0m/s` so Positioning brakes unwanted outward velocity with StopInput. Added `AnchorOvershootAngleScale = 50°/m` to seal the wraparound gap when dashes overshoot the post. Added "anchor transit/set" thoughts.
+
+**2026-05-17:** Chain-dash from Sliding (`AnchorTransitChainSpeedThreshold = 1.5m/s`) — dash 2 fires directly from Sliding when lateral velocity has decayed, instead of going Sliding→Brake→Defending→dash. Saves ~1s on post-to-post.
+
+**2026-05-16:** Transit/Set sub-phase design. Added `AnchorSubPhase` enum, `AnchorTransitTrigger`/`AnchorSetThreshold` hysteresis, `AnchorTransitFacingAngle = 10°` (then 25°, now 10° with depth boost). Removed deadlock-causing `AnchorDashAlignmentThreshold` field. Added `AnchorDashAngleTolerance = 8°` "wait for rotation" gate so dashes fire only after body has reached Transit pose. Added detailed thought messages in Defending phase.
 
 ## File layout
 
@@ -111,76 +82,103 @@ All under `demsPuckMods/PuckAIPractice/GoalieNew/`:
 
 | File | Role |
 |---|---|
-| `GoalieRegistryNew.cs` | Parallel registry, clientId base **10_000_000+** to stay clear of chaser (8M+), defender (9M+), legacy goalie (7777777/8), and replay-copy offset (real id + 1337). |
-| `GoalieSpawnerNew.cs` | Server-side spawn/despawn. Computes explicit spawn pose, calls `Server_SpawnCharacter` + `Server_Teleport`, attaches `GoalieAINew` + `BotTopplePreventer` + `BotSpawnSettler`. Also hosts `SpawnForMeasurement(testName)` which spawns a `GoalieMeasure` bot at center ice. |
-| `GoalieAINew.cs` | The brain. Mode enum (Saving / Positioning), Saving's three-phase state machine, Positioning's depth-recovery loop, mode arbitration with hysteresis, pose calc (Normal + Wraparound), debug visualization. |
-| `GoalieCommandPatchNew.cs` | Harmony prefix on `VoteManagerController.Event_Server_OnChatCommand` parsing both `/goalieNew` and `/goalieMeasure`. |
-| `GoalieMeasure.cs` | Scripted measurement harness. Drives one test at a time (butterflyTurn, standTurn, backSkate, dash, superSlide, chainDash), logs samples + final summary line. Used to calibrate Positioning constants. |
+| `GoalieRegistryNew.cs` | Parallel registry, clientId base **10_000_000+** to stay clear of chaser (8M+), defender (9M+), legacy goalie (7777777/8). |
+| `GoalieSpawnerNew.cs` | Server-side spawn/despawn. Computes explicit spawn pose, attaches `GoalieAINew` + `BotTopplePreventer` + `BotSpawnSettler`. |
+| `GoalieAINew.cs` | The brain. Mode enum, AnchorSubPhase enum, Saving's state machine, Positioning, Sprinting, mode arbitration, pose calc (Transit + Set + Normal), emergency counter, debug visualization. |
+| `GoalieCommandPatchNew.cs` | Harmony prefix on `VoteManagerController.Event_Server_OnChatCommand` parsing `/goalieNew` and `/goalieMeasure`. |
+| `GoalieMeasure.cs` | Scripted measurement harness. |
+| `PuckTeleportCommandPatch.cs` | `/puckTo` chat command. |
 
 Other touched files:
-- `InitializePuckAI.cs` — sets `BotSpawning.SuppressAutoGoalieSpawn = true` to disable the legacy goalie auto-spawn loop.
-- `Patches/BotRobotLookPatch.cs` — upper bound `10_000_000UL` → `11_000_000UL` to include the new goalie range in the robot-look postfix.
-- `Utilities/BotSpawnSettler.cs` — new utility, also used by `ChaserSpawner` (both `Spawn` and `SpawnAtWorld`) and `DefenderSpawner`. Kinematic + AI disabled for 0.2s post-spawn so PhysX can't react to spawn-frame collider overlap with the net frame.
-- `Chaser/ChaserSpawner.cs` and `Defender/DefenderSpawner.cs` — both now call `Server_Teleport` + attach `BotSpawnSettler` after `Server_SpawnCharacter`. Same launch-on-spawn protection.
+- `InitializePuckAI.cs` — `BotSpawning.SuppressAutoGoalieSpawn = true`.
+- `Patches/BotRobotLookPatch.cs` — upper bound widened to 11M.
+- `Utilities/BotSpawnSettler.cs` — kinematic + AI disabled for 0.2s post-spawn.
 
 ## Architecture
 
 ### Separate registry — `GoalieRegistryNew`
 
-ClientId base 10M+, distinct from chaser (8M+), defender (9M+), legacy goalie (7777777/8). Same reasoning as the chaser/defender registries: new goalies need *real physics* and to appear in `PlayerManager.GetPlayers`, so they must NOT register in `FakePlayerRegistry` (which the `BotInputPatch.*` patches and the `ExcludeFakePlayersFromGetPlayers` filter both target).
+ClientId base 10M+. New goalies use *real physics* and appear in `PlayerManager.GetPlayers`, so they must NOT register in `FakePlayerRegistry`.
 
 ### Dashes go through the body method, not the input system
 
-This was a critical discovery. `DashLeftInput` and `DashRightInput` are `NetworkedInput<byte>`. The dash event ONLY fires when the body sees an RPC from the client (`Client_DashLeftInputRpc` → `Event_Server_OnPlayerDashLeftInput` → `playerBody.DashLeft()`) AND `DashLeftInput.ShouldChange` is true (which compares ClientValue vs ServerValue). Setting `DashLeftInput.ServerValue` directly from server code does nothing — no event fires, body never moves.
-
-We bypass this entirely by calling `body.DashLeft()` / `body.DashRight()` directly. Both methods have a `if (!NetworkManager.Singleton.IsServer) return` guard, so they're safe to call from our server-side AI.
+`body.DashLeft()` / `body.DashRight()` called directly. The input-driven dash path (`DashLeftInput.ServerValue = true`) does nothing on server — the dash event only fires on RPC from a real client.
 
 ### Mode enum
 
 ```csharp
-public enum GoalieMode { Saving, Positioning }
+public enum GoalieMode { Saving, Positioning, Sprinting }
 ```
 
-Currently only Saving is implemented; Positioning falls through to Saving so the brain still defends. Switch happens in `UpdateSaving` dispatch.
-
-### State machine (Saving mode)
+### Saving state machine
 
 ```
 Defending → fire dash → Sliding → brake on approach/overshoot →
-Stopping → settled → Defending → ...
+(close-puck) ButterflyBrake | (far-puck) Stopping → Defending → …
 ```
 
-- **Defending**: butterfly held (`SlideInput=true`), turn toward facing target, monitor dash gates.
-- **Sliding**: butterfly held, dash impulse coasting under decaying `dashDrag`. Exit on `|offset| < ApproachThreshold`, sign-flip in offset (overshoot), or `SlidingMaxDuration` safety timeout.
-- **Stopping** (far-puck brake): `SlideInput=false` + `StopInput=true` → `CancelDash` fires from `OnIsSlidingChanged` and `IsStopping` engages `stopDrag=2.5`. Held for at least `StoppingMinDuration` (0.25s) AND until `|linearVelocity.x| < SettleSpeedThreshold`. Standing exposes the net briefly, which is fine when the puck is far enough that no shot is incoming.
-- **ButterflyBrake** (close-puck brake): `SlideInput=true` + `StopInput=true`. Stays in butterfly visually (no net exposure) while engaging `stopDrag=2.5` once the post-dash `HasDashed` window clears. Held for at least `ButterflyBrakeMinDuration` (0.3s — long enough for `HasDashed` to clear so `StopInput` actually takes effect) AND until velocity settles. **Body's drag precedence**: `HasFallen > HasDashed > IsStopping > IsSliding > 0` — so `IsStopping=true` overrides `IsSliding=true` and gives the fast brake. Without this, the body coasts at ~0.2 m/s under `slideDrag` for several seconds after a dash — the "drifting while settling" symptom.
-- **Sliding-exit dispatch**: when `approached || overshot || slideTimeout`:
-  - puck closer than `CloseStandupRangeM` (15m): → ButterflyBrake.
-  - puck farther: → Stopping.
+With chain-dash shortcut: `Sliding → dash again (in anchor Transit, lateral speed decayed) → Sliding (restart timer)`.
 
-### Pose modes (computed each frame from puck position)
+### Anchor sub-phase logic (`ComputeSavingPose`)
 
-- **Normal save**: target = where the net→puck line crosses the depth=`DefaultDepth` plane. Facing = net→puck direction, clamped to within ±30° of `InRinkDirection`.
-- **Anchor** (combines old Wraparound + new shallow-angle): used when `ShouldAnchorToPost` returns true. Two trigger cases:
-  1. `puckDepth < 0` — puck behind goal line (Wraparound).
-  2. `atan2(puckDepth, |puckLateral|) < AnchorAngleThreshold` (~20°) — puck in front but at a shallow goal-line angle. Common cases: corners, low-angle wing shots. Anchoring shoulder-to-post cuts off the entire shooting angle.
+```csharp
+if (ShouldAnchorToPost(...)) {
+    target = postX * _lastPostSide @ AnchorDepth
+    signedGap = (target.x - goalie.x) * _lastPostSide  // + = short, − = past
+    if Set && signedGap > AnchorTransitTrigger (1.0m) → Transit
+    if Transit && signedGap ≤ AnchorSetThreshold (0.7m) → Set
 
-  Target = near post (`X = ±PostX`). Facing = same clamped-toward-puck calc as Normal save — body forward never rotates through the net direction. (Original Wraparound design faced along ±X perpendicular to the goal line, which swung the stick through the goal frame on side-flips and launched the body; the clamped facing is also safer for shallow-front anchoring.)
-- **Post-side hysteresis**: the post-side decision uses `_lastPostSide` with a ±0.3m dead-band on `puckPos.x`. The lateral target only switches posts once the puck has moved clearly past centerline. Avoids dash-to-post oscillation when the puck wobbles around X=0.
+    // Transit: aggressive depth-scaled outward angle for diagonal dash
+    effectiveTransitAngle = clamp(10° + depthError × 18°/m, 10°, 45°)
+
+    // Set: outward seal pose, boosted by lateral offset
+    setAngleCap = isStickSidePost ? 65° : 85°
+    effectiveSetAngle = min(setAngleCap, 70° + |signedGap| × 50°/m)
+
+    // Facing bias: when puck near centerline, bias toward _lastPostSide
+    // to avoid the ComputeClampedFacing degenerate-axis case returning
+    // straight forward
+    facingPuck = |puck.x| < 0.5 ? (_lastPostSide × 0.5, puck.y, puck.z) : puck
+    facing = clamped(facingPuck, sub-phase angle)
+}
+```
+
+### Mode arbitration (`UpdateModeArbitration`)
+
+```csharp
+if distToTarget > 5m → Sprinting
+if Sprinting && distToTarget < 1m → Saving
+
+// Anchor depth correction suppressed during diagonal dash
+recentDash = (Time.time - _lastDashTime) < 1.5s
+needsLateralDash = anchoring && |target.x - goalie.x| > 1.0m
+suppressTransitDepth = anchoring && Transit && (recentDash || needsLateralDash)
+anchorDepthTrigger = suppressTransitDepth ? 100m (off) : 0.6m
+
+if anchoring && depthError > anchorDepthTrigger → Positioning  // asymmetric
+if !anchoring && |depthError| > 0.6m → Positioning  // symmetric
+```
+
+### Emergency counter (top of `Update`)
+
+```csharp
+// Only in Defending, no recent dash, body at rest
+if CurrentMode != Saving || _phase != Defending → skip
+if recent dash within 1.0s → skip
+if |toTarget| < 0.2m → skip (already at target)
+if |vel| < 1.5m/s → skip (not moving)
+if vAwayFromTarget < 2.0m/s → skip (not actually pushed)
+
+// Engage: stand + StopInput + opposite-key skate
+SlideInput = false; StopInput = true
+MoveInput.y = sign(forward-component of toTarget)  // skate toward target
+```
 
 ### Spawn safety — `BotSpawnSettler`
 
-Same pattern used by ChaserSpawner.SpawnAtWorld for the gauntlet. After `Server_SpawnCharacter` + `Server_Teleport`:
-1. Settler component attached.
-2. `Rigidbody.isKinematic = true` for 0.2s.
-3. AI MonoBehaviour disabled for 0.2s.
-4. After timer: kinematic off, AI on, settler self-destructs.
+After `Server_SpawnCharacter` + `Server_Teleport`: kinematic for 0.2s, AI disabled for 0.2s. Prevents PhysX-launch-on-spawn from collider overlap with net frame.
 
-Prevents the "launched on spawn" bug (PhysX resolving spawn-frame overlap with the net frame). Gauntlet recycle bypasses the spawner so recycled bots aren't affected — intentional.
-
-## Physics knobs we discovered
-
-From reading `PlayerBodyV2`:
+## Physics knobs we discovered (from `PlayerBodyV2`)
 
 | Field | Value | Role |
 |---|---|---|
@@ -188,208 +186,143 @@ From reading `PlayerBodyV2`:
 | `dashStaminaDrain` | 0.125 | Drained per successful dash. |
 | `dashDrag` | 5 | Initial AmbientDrag right after a dash. |
 | `dashDragTime` | 1s | Tween duration from `dashDrag` → 0. |
-| `slideDrag` | 0.2 | AmbientDrag while sliding (no active dash). Very low — body coasts a long time. |
+| `slideDrag` | 0.2 | AmbientDrag while sliding (no active dash). Very low. |
 | `stopDrag` | 2.5 | AmbientDrag while standing with StopInput=true. The brake. |
-| `staminaRegenerationRate` | 10 | Stamina regen = `Time.fixedDeltaTime / this`, so 0.1/sec. |
-| `slideTurnMultiplier` | (unread) | Turn rate multiplier while sliding. Confirmed > 1 by user goalie testing. |
+| `staminaRegenerationRate` | 10 | Stamina regen = 0.1/sec. |
 
-Derived: sustainable dash rate ≈ 1 per 1.25s (regen 0.1/sec ÷ drain 0.125 per dash). Burst rate ≈ 5/sec until stamina depletes (~1-2s of bursting). One dash covers ~1m of lateral travel before drag decays the velocity below 0.3 m/s.
+Body's drag formula precedence: `HasFallen > HasDashed > IsStopping > IsSliding > 0`.
 
-## Measured constants
-
-From `/goalieMeasure` runs on 2026-05-16. These are the empirical numbers feeding Positioning's decision logic. Re-run any test to refresh — results are logged to `Puck.log` as `====== <test> | <summary> ======`.
+## Measured constants (per `/goalieMeasure` runs)
 
 | Test | Result | Notes |
 |---|---|---|
-| `butterflyTurn` | **106°/s** (178° in 1.68s) | Slide turn rate — `slideTurnMultiplier` confirmed > 1. |
-| `standTurn` | **62°/s** (178° in 2.87s) | Standing rate is ~58% of butterfly. |
-| `backSkate` | top speed **5.02 m/s**, reached at **t=2.88s** | Spool-up is long. Travel under 3m averages ~2.5 m/s. |
-| `dash` (hold slide after) | **1.54m** total, settles ~0.6s, peak vX **6.00 m/s** | Matches `dashVelocity=6` + `slideDrag=0.2` model. Conservative travel because dashDrag tween brakes hard for the first second. |
-| `superSlide` | **3.9m avg** (3.99 + 3.79 across two runs), settles ~4s, peak vX **6.00 m/s** | ~**2.5×** a regular dash for the same 0.125 stamina cost. Recipe: dash → 0.05s slide → 0.10s stand → crouch back. Standing kills the dashDrag tween, body coasts under slideDrag=0.2 instead of dashDrag=5. |
-| `chainDash` | **5 dashes**, **5.77m** peak, peak vX **20.80 m/s**, stamina exhausted in ~150ms | Burst over ~150ms; total time-to-settle ~2.6s. Got 5 dashes, not the theoretical 8 — something else gates beyond `Stamina < dashStaminaDrain` (probably `canDash` interaction during `dashDragTime`). Worth investigating before Positioning leans on chain bursts. |
-
-### Recovery cost table (per measured constants)
-
-For a goalie displaced by ΔX (lateral, facing puck) or ΔZ (depth, facing puck):
-
-| Distance | Best lateral option | Cost | Approx. time |
-|---|---|---|---|
-| < 2m | 1 dash + brake | 0.125 stamina | ~0.5s |
-| 2–4m | 1 super-slide | 0.125 stamina | ~1.5s useful travel |
-| 4–6m | 2 super-slides (sequential) | 0.25 stamina | ~3s |
-| 6–10m | chain burst (5 dashes) | 0.625 stamina + regen lockout | ~2.6s |
-| > 10m | chain burst + super-slide chase | full stamina | ~5s+ |
-
-Depth recovery (ΔZ) needs `MoveInput.y` while **standing** (MoveBackwards is gated on `!IsSliding`). Top speed 5 m/s but 2.9s to spool — short corrections (< 1m) take ~0.5s, longer (3m) ~1.2s.
+| `butterflyTurn` | **106°/s** | Slide turn rate. |
+| `standTurn` | **62°/s** | Standing rate. |
+| `backSkate` | top **5.02 m/s** at t=2.88s | Spool-up is long. |
+| `dash` | **1.54m** total, settles ~0.6s, peak vX **6.00 m/s** | Matches `dashVelocity=6` + `slideDrag=0.2` model. |
+| `superSlide` | **3.9m avg**, settles ~4s | ~2.5× regular dash for same stamina. Not used by current AI. |
+| `chainDash` | **5 dashes**, **5.77m peak**, peak vX **20.80 m/s** | Got 5 dashes, not theoretical 8 — some other gate fires beyond stamina. |
 
 ## Tuning knobs (all on `GoalieAINew`)
 
 | Header | Field | Default | Effect |
 |---|---|---|---|
-| Mode | CurrentMode | Saving | Which mode the brain runs. |
-| Net Geometry | NetCenterZAbs | 40.23 | \|Z\| of the team's own net center. |
-| Net Geometry | DefaultDepth | 2.0m | Distance off the goal line. Pulled out from the goal mouth to cut more angle; spawner hardcodes the same value. |
-| Net Geometry | LateralClamp | 1.5m | Hard cap on target X. |
-| Net Geometry | PostX | 1.5m | Lateral X of the anchor target. Measured from Unity goal post position; the earlier 0.91m NHL-standard guess didn't match Puck's geometry. |
-| Dash Trigger | LateralDashTrigger | 1.0m | \|target X − goalie X\| above this fires a dash. Sized at ~65% of measured slide length D, with built-in margin for the ~0.2m of natural post-slide drift. Math: T ≥ (D + drift)/2 = 0.87m to prevent reverse-dash; 1.0m gives ~0.13m safety margin. The prior 0.75m value was below the oscillation boundary once drift was factored in. |
-| Standup Brake | CloseStandupRangeM | 15m | Below this puck distance, Sliding exits to ButterflyBrake instead of Stopping — goalie stays in butterfly while actively braking via StopInput. Stand-up Stopping reserved for far-puck (low shot threat) situations. |
-| Butterfly Brake | ButterflyBrakeMinDuration | 0.3s | Minimum time ButterflyBrake holds StopInput before exiting. Long enough that the post-dash HasDashed window clears and AmbientDrag actually becomes stopDrag=2.5 (during HasDashed, the dashDrag tween owns AmbientDrag and StopInput is a no-op). |
-| Anchor | AnchorAngleThreshold | 20° | When `atan2(puckDepth, |puckLateral|)` is below this, target switches from puck-to-net line to near-post anchor. Behind-net pucks always anchor regardless. |
-| Anchor | AnchorDepth | 0.7m | Depth off goal line for anchor target. Pulls the body back to near the goal mouth (shoulder-to-post). Distinct from DefaultDepth (2m). User noted 0.73m might be a touch tight — easy to tweak. |
-| Anchor | AnchorFacingAngle | 60° | Max body tilt off rink-normal when anchoring. Larger than MaxFacingAngle (30°) so the body turns outward toward the puck side, sealing the pad against the post for wraparound block. |
-| Anchor | AnchorDashAlignmentThreshold | 0.9 | (=cos 26°) Dash gate's alignment requirement when `ShouldAnchorToPost` is true. Tighter than the normal 0.7 (cos 45°) so the body has to finish rotating through to near-aligned before any dash fires. **CAUSED THE OPEN DEADLOCK** — body settled at anchor pose has `body.right.x ≈ 0.5`, can't satisfy 0.9. See OPEN section. |
-| Dash Trigger | DashStaminaFloor | 0.20 | Stamina reserve to keep — body's own check is 0.125. |
-| Dash Trigger | DashAlignmentThreshold | 0.7 | (=cos 45°) Default \|body.right.x\| required for a dash to fire (normal save case). |
-| Slide-Stop | ApproachThreshold | 0.25m | \|offset\| below this in Sliding → enter Stopping. |
+| Mode | CurrentMode | Saving | Initial mode. |
+| Net Geometry | NetCenterZAbs | 40.23 | \|Z\| of own net center. |
+| Net Geometry | DefaultDepth | 2.0m | Distance off goal line in Normal save. Spawner hardcodes same value. |
+| Net Geometry | LateralClamp | 1.5m | Hard cap on target X for Normal save. |
+| Net Geometry | PostX | 1.5m | Lateral X of the anchor target. |
+| Dash Trigger | LateralDashTrigger | 1.0m | \|target X − goalie X\| above this fires a dash. |
+| Dash Trigger | DashStaminaFloor | 0.20 | Stamina reserve. |
+| Dash Trigger | DashAlignmentThreshold | 0.7 | (=cos 45°) \|body.right.x\| required to dash. |
+| Standup Brake | CloseStandupRangeM | 15m | Below this puck distance, Sliding exits to ButterflyBrake instead of Stopping. |
+| Butterfly Brake | ButterflyBrakeMinDuration | 0.3s | Min hold for StopInput after dash. |
+| Slide-Stop | ApproachThreshold | 0.25m | \|offset\| below this in Sliding → enter brake. |
 | Slide-Stop | SlidingMaxDuration | 0.9s | Safety cap on Sliding. |
-| Slide-Stop | StoppingMinDuration | 0.25s | Minimum stand time — avoids super-slide bug. |
-| Slide-Stop | SettleSpeedThreshold | 0.3 m/s | \|linearVelocity.x\| below this counts as settled. |
-| Turn / Facing | TurnMaxInputAngle | 30° | Angle at which turn input saturates. |
-| Turn / Facing | TurnDeadzoneAngle | 2° | Below this, turn input is zero. |
-| Turn / Facing | MaxFacingAngle | 30° | Max body tilt off rink-normal. Keeps body.right.x aligned. |
-| Positioning | DepthRepositionTrigger | 0.6m | Saving → Positioning when \|currentDepth − DefaultDepth\| exceeds this. |
-| Positioning | DepthDefendTolerance | 0.2m | Positioning → Saving when \|currentDepth − DefaultDepth\| drops below this. Hysteresis gap is 0.4m to prevent flicker. |
-| Sprint | SprintTriggerDistance | 5.0m | Any → Sprinting when horizontal distance to saving target exceeds this. Sized as "no plausible lateral-dash recovery." |
-| Sprint | SprintExitDistance | 2.5m | Sprinting → Saving below this. 2.5m hysteresis absorbs the final approach momentum. |
-| Sprint | SprintTurnTolerance | 15° | Forward input engages only when body is aimed within this angle of the target. Below: turn only. |
+| Slide-Stop | StoppingMinDuration | 0.25s | Min stand time. |
+| Slide-Stop | SettleSpeedThreshold | 0.3 m/s | "Settled" gate. |
+| Turn / Facing | TurnMaxInputAngle | 30° | Turn input saturates at this angle. |
+| Turn / Facing | TurnDeadzoneAngle | 2° | Below this, zero turn input. |
+| Turn / Facing | MaxFacingAngle | 30° | Normal-save body tilt clamp. |
+| Positioning | DepthRepositionTrigger | 0.6m | Saving → Positioning above this depth error. |
+| Positioning | DepthDefendTolerance | 0.2m | Positioning → Saving below this depth error. |
+| Positioning | PositioningPushVelocityThreshold | 1.0 m/s | Brake unwanted outward velocity during back-skate. |
+| Anchor | AnchorAngleThreshold | 20° | atan2(puckDepth, \|puckLateral\|) below this → anchor mode. |
+| Anchor | **AnchorDepth** | **1.0m** | Depth off goal line in anchor pose. Bumped from 0.7m for safer stand-up clearance. |
+| Anchor | **AnchorFacingAngle** | **70°** | Set-pose outward angle. Bumped from 60° for seal at 1m depth. |
+| Anchor | AnchorTransitTrigger | 1.0m | Signed gap above which Set → Transit. |
+| Anchor | AnchorSetThreshold | 0.7m | Signed gap below which Transit → Set. |
+| Anchor | AnchorTransitFacingAngle | 10° | Base Transit outward angle. |
+| Anchor | **AnchorTransitDepthAngleScale** | **18°/m** | Per-meter of depth error added to Transit angle. |
+| Anchor | **AnchorTransitFacingAngleMax** | **45°** | Cap on Transit angle (matches dash gate floor). |
+| Anchor | AnchorOvershootAngleScale | 50°/m | Per-meter of \|signedGap\| added to Set angle. |
+| Anchor | **AnchorOvershootAngleMax** | **85°** | Cap on Set angle (general). |
+| Anchor | **IsRightHandedGoalie** | **true** | Determines stick-side post (left for true). |
+| Anchor | **StickSideAngleCap** | **65°** | Cap on Set angle on stick-side post (prevents stick-net swing). |
+| Anchor | AnchorDashAngleTolerance | 8° | Wait-for-rotation gate — dash fires only when within this many degrees of facingTarget. |
+| Anchor | AnchorTransitChainSpeedThreshold | 1.5 m/s | Lateral speed below which Sliding can chain-fire next dash. |
+| Anchor | **AnchorTransitDepthTrigger** | **100m** | Effectively disables Positioning during anchor + Transit + needsLateralDash. |
+| Sprint | SprintTriggerDistance | 5.0m | Any → Sprinting at this lateral distance to target. |
+| Sprint | **SprintExitDistance** | **1.0m** | Sprinting → Saving below this. Was 2.5m. |
+| Sprint | SprintTurnTolerance | 15° | Forward input engages only when aimed within this angle of target. |
+| Emergency | EmergencyCounterPushThreshold | 2.0 m/s | Velocity-away-from-target above this triggers counter (in Defending only). |
+| Emergency | EmergencyCounterSpeedThreshold | 1.5 m/s | Min overall speed for counter to fire. |
+| Emergency | EmergencyCounterDashLockout | 1.0s | Time since last dash before counter can fire. |
 | Debug | ShowDebugLines | true | Toggles all three debug visuals. |
 
-## Debug visualization
+(Bolded rows are the 2026-05-20 changes.)
 
-Three world-space cylinder/cube primitives, all using URP/Lit materials (Standard shader renders pink under URP — same fix as the gauntlet arena).
+## Chat commands
 
-- **Cyan line**: net center → puck. Pivots as the puck moves; shows the angle line the goalie is supposed to be on.
-- **Green pole**: vertical marker at the goalie's *computed target position*. If the goalie were perfectly positioned, the pole would sit at their head. Distance between pole and goalie = positional error.
-- **Thought text** (TextMesh anchored ~3m above the goalie's head, billboarded to face Camera.main). Free-text intent line written by `SetThought`. Updated on every decision-relevant event: mode transition, phase transition, dash fire, dash-blocked-by-gate. Sample thoughts:
-  - `Holding butterfly`
-  - `Want dash (+0.62m) — body misaligned`
-  - `Dash LEFT -0.85m, stam=0.81 [oscillating x2]`
-  - `SPRINT — 8.4m off target`
-  - `Back-skate — depth off 0.83m`
-- **Stamina bar** (1m × 0.10m gray background, ~0.13m thick colored foreground, anchored 2.6m above goalie's head, fills left→right):
-  - 🟢 green when `stamina ≥ 0.5`
-  - 🟡 yellow when `0.20 ≤ stamina < 0.5`
-  - 🔴 red when `stamina < 0.20` (dash gate is blocking)
-  - Foreground length tucked 12mm in from each end of background so the bar's X-end faces aren't coincident (the original z-fight cause).
+| Command | Effect |
+|---|---|
+| `/goalieNew blue` | Spawn goalie on Blue. |
+| `/goalieNew red` | Spawn goalie on Red. |
+| `/goalieNew both` | Spawn one on each team. |
+| `/goalieNew clear` | Despawn all. |
+| `/goalieNew clear blue` | Despawn just Blue. |
+| `/goalieMeasure <test>` | Measurement bot at center ice. Tests: `butterflyTurn`, `standTurn`, `backSkate`, `dash`, `superSlide`, `chainDash`. Logs to `Puck.log`. |
+| `/goalieMeasure clear` | Despawn measurement bot. |
+| `/puckTo <preset>` | Teleport first live puck. Presets: `slot`, `topSlot`, `blueLineL`, `blueLineR`, `cornerFR`, `cornerFL`, `cornerBR`, `cornerBL`, `behindNet`, `shallowR`, `shallowL`, `center`. Coordinates for Blue end. |
+| `/puckTo x z` | Teleport puck to explicit (x, z). Y defaults to ice level. Velocity zeroed. |
 
-Every `FireDash` call also emits a structured log line: `Dash {team} {dir} | stamina={S} goalieX={X} targetX={T} dX={D} puckXZ=({px},{pz}) bodyRightX={r}`. Greppable in `Puck.log` for post-hoc analysis.
+Host-only.
+
+## Diagnostic thoughts you'll see in the overlay
+
+- `Holding butterfly` — non-anchor saving, no dash needed.
+- `Post sealed (left)` — at left post, body rotated outward, depth fine.
+- `Post hold (left) — rotating 35° to seal` — at post laterally, body still rotating.
+- `Post hold (left) — depth off +0.85m` — at post + rotated, depth wrong.
+- `Anchor transit (left) — 1.65m to post` — sliding toward post.
+- `Anchor set — at post` / `overshoot 0.30m` / `undershoot 0.56m, sealing` — sub-phase transitions.
+- `Dash LEFT -3.00m, stam=0.81 [oscillating x2]` — dash fire with oscillation streak.
+- `Want dash (-1.50m) — rotating (60°)` / `body misaligned` / `still settling` / `low stamina` / `not sliding yet` — dash blocked.
+- `Sliding on dash` / `Butterfly brake (StopInput)` / `Standing to brake` — phase transitions.
+- `SPRINT — 8.4m off target` / `Sprint complete — within 0.8m` — sprint mode.
+- `Coasting in — 0.45m, v=2.1m/s` / `Locking in — depth 0.15m, v=0.20m/s` / `Anchor — too deep (-0.30m), bracing` / `Counter-push — v 2.1m/s wrong way, braking` — Positioning states.
+- `Emergency counter — v 3.2m/s away, back-skating` — emergency counter engaged (Defending only).
 
 ## Bugs we hit and the fix for each
 
-1. **Chat command never fired.** `command == "/goalienew"` failed against the user-typed `/goalieNew`. Fixed with case-insensitive `string.Equals(..., OrdinalIgnoreCase)`.
-2. **Spawn launched into the air.** `Server_SpawnCharacter` doesn't zero rigidbody velocity, and the prefab's rigidbody carries some inherited motion that PhysX amplifies on collider overlap with the net frame. Fixed with `Server_Teleport` (zeros linear+angular velocity, syncs Rigidbody.position, teleports stick) immediately after spawn, plus a `BotSpawnSettler` window (`isKinematic=true` + AI disabled for 0.2s) to ensure PhysX can't react to any residual overlap.
-3. **Red goalie still launched intermittently after Server_Teleport.** Inherited velocity alone wasn't the culprit; spawn-frame collider overlap was. The kinematic settle (item 2) covers this.
-4. **Dashes "fired" but body never moved.** Discovered the input system's dash path is purely event-driven: `Client_DashLeftInputRpc` is the only thing that fires `Event_Server_OnPlayerDashLeftInput`, and it gates on `ShouldChange` (ClientValue vs ServerValue). Setting `DashLeftInput.ServerValue` from server code never triggers the event. Fixed by calling `body.DashLeft()` / `body.DashRight()` directly — these are server-guarded and bypass the input layer entirely.
-5. **Dashes drained stamina to zero in ~3s, then "fired" silently.** With cycle ≈ 0.4s, 2.5 dashes/sec drained stamina (0.125 × 2.5 = 0.31/sec) much faster than regen (0.1/sec). `DashLeft`/`Right` silently return if `Stamina < dashStaminaDrain`. Fixed with `DashStaminaFloor = 0.20` gate that keeps a reserve.
-6. **Goalie dashed but didn't translate.** Body rotated to face puck close to the depth plane, leaving `body.right.x` near 0 — dash impulse went along Z, not X. Fixed with `DashAlignmentThreshold = 0.7` gate AND a facing clamp (`MaxFacingAngle = 30°`) so the body never rotates that far off the rink-normal.
-7. **Overshoot oscillation: dash → past target → reverse dash → past target → repeat until stamina out.** With low `slideDrag = 0.2` the body coasts for ~6 seconds before naturally dropping below 0.3 m/s. Fixed with the Stopping phase: stand up briefly (≥0.25s) to apply `stopDrag = 2.5` which actually kills the velocity.
-8. **Super-slide on rapid stand→crouch.** User-discovered game bug: standing then crouching instantly produces a large lateral burst. Fixed by enforcing `StoppingMinDuration = 0.25s` in the state machine — we never re-engage butterfly faster than that. (Noted as a *future mechanic* for fast repositioning in Positioning mode.)
-9. **Debug visuals rendered pink.** Unity primitives ship with the Standard shader; Puck is URP. Fixed by constructing URP/Lit materials explicitly — same fix `RinkVoid` uses for the gauntlet arena.
-10. **Stamina bar z-fighting at the bar ends.** Foreground cube was the same X-length as background and centered identically, so their left/right faces were coincident. Fixed by tucking the foreground's X-extent inward by 12mm on each end so the faces never share an X plane.
-11. **Wraparound stick→net launch.** Original wraparound facing was along ±X (perpendicular to the goal line). When the puck crossed centerline behind the net, the post-side flipped and the body had to rotate 180° from +X facing to -X facing. The rotation routed through the net direction (toward +Z for Blue), swinging the stick through the goal frame and triggering a PhysX separation impulse that launched the body across the rink. Fixed by reusing Normal saving's clamped-toward-puck facing in wraparound — body forward never has a positive component along `-InRinkDirection`, so the stick can't swing through the net. Post-side hysteresis (±0.3m dead-band) added separately to prevent lateral-target flicker around X=0.
+(Recent only — earlier ones in git history.)
 
-## Insights from user goalie testing
+1. **Anchor-to-anchor deadlock (60° pose, dash gate 0.9).** Body settled at outward Set pose couldn't satisfy `body.right.x ≥ 0.9` dash gate. Fixed by introducing Transit/Set sub-phases — body re-orients to forward (Transit, 10°) to dash, only rotates outward (Set, 70°) once at the post.
+2. **First dash mid-rotation had large Z drift.** With the simple dash gate (`|body.right.x| ≥ 0.7`), dash fired at body angle ±45° from forward — half the dash impulse went into Z. Fixed by adding `AnchorDashAngleTolerance = 8°` "wait for rotation" gate so dashes fire only after body has reached the Transit pose.
+3. **Anchor entry back-skated to center then dashed laterally.** `AnchorTransitDepthTrigger` was 1.5m, so a 2m+ depth gap on entry still tripped Positioning. Fixed by raising the trigger to 100m (effectively disabling Positioning during anchor + Transit + needsLateralDash), letting the diagonal Transit dash handle both X and Z.
+4. **Transit angle was flat 10°, leaving 1.3m+ depth gaps after anchor entry.** Added `AnchorTransitDepthAngleScale = 18°/m` so the Transit angle scales with depth error (capped at 45°), giving each dash a real Z component.
+5. **Set angle (60°) left a wraparound gap when body was off-post.** Added `AnchorOvershootAngleScale = 50°/m` boost — body angles further outward as `|signedGap|` grows, sealing more of the gap. Cap raised from 80° → 85°.
+6. **Stick-net collision launched the body when over-rotating at left post (righty).** Added `StickSideAngleCap = 65°` to limit Set angle on stick-hand-side post. Partial mitigation — still occasionally hits.
+7. **Stand-up at the post pushed body off-position (PhysX collider overlap with net frame).** Mitigated by bumping `AnchorDepth` 0.7m → 1.0m for more clearance. Also added `PositioningPushVelocityThreshold = 1.0 m/s` in Positioning to brake the unwanted velocity.
+8. **Body sat stuck at lateral undershoot 0.56m, never angling pad.** Sub-phase hysteresis used unsigned `|lateralGap|`, so 0.56m stayed in Transit (under AnchorSetThreshold 0.2m) and no dash fired (under LateralDashTrigger 1.0m). Fixed by switching to signed gap + raising `AnchorSetThreshold` to 0.7m so undershoot drops into Set and triggers the outward angle boost.
+9. **Sequential turn-dash-dash-wait-rotate.** Sub-phase transitioned to Set only AFTER body fully settled at post. Fixed by raising `AnchorSetThreshold` — Set transitions during the post-dash coast, so the outward rotation runs in parallel with the brake.
+10. **Sprint exited at 2.5m, then dash/brake cycles for last 2.5m.** Lowered `SprintExitDistance` to 1.0m so Sprint covers basically the whole recovery.
+11. **Random pushes at rest weren't counteracted.** Added top-of-frame `TryEmergencyCounter` in Defending phase. Scoped to no-recent-dash + Defending so legitimate dash coast isn't interrupted.
+12. **Facing went straight forward when puck was dead-center behind net** (ComputeClampedFacing degenerate axis case). Fixed by biasing `facingPuck` toward `_lastPostSide × 0.5m` when `|puck.x| < 0.5m`, so the body always rotates toward the committed post side.
 
-- **Crouch-instant-dash works.** The user verified you can fire a dash on the same frame you press crouch — no warmup needed. Our original assumption of a 0.25s "be in slide before dashing" was wrong. The only requirement is `IsSliding.Value == true` at the moment `DashLeft/Right` is called.
-- **Spam limit ~5 dashes/sec.** Burst cap, then stamina forces a pause. Matches the math (`0.125 × 5 = 0.625/sec` vs `0.1/sec` regen).
-- **Standing→quick-crouch produces a "super-slide".** Empirically a much larger lateral travel than a normal dash. Likely a bug — possibly residual dash velocity not being fully cancelled when slide re-engages. *Mechanic candidate* for Positioning mode's fast-return option.
-- **Goalie should never face backwards.** No practical scenario justifies it. Even on a wraparound the right pose is post-hugging perpendicular to the goal line, not facing into the net.
+## Insights / things to remember
 
-## Positioning mode v1 — depth recovery
+- **Crouch-instant-dash works.** No warmup needed. Just need `IsSliding = true` when calling `DashLeft/Right`.
+- **Standing→quick-crouch produces a "super-slide"** — empirical bug, 2.5× normal dash distance. Avoid by holding `StoppingMinDuration = 0.25s` minimum.
+- **Goalie should never face backwards.** The `ComputeClampedFacing` clamp to `±maxAngle` of `InRinkDirection` is the safeguard.
+- **Dashes are 1.54m, no fine adjustment possible.** Any positioning logic that wants 0.1-0.5m precision has to accept the gap or use Positioning (back-skate, exposes net briefly).
+- **Recovery cost** (regular dash): 0.125 stamina, ~0.5s, 1.54m travel. Chain burst: up to 5 dashes in 150ms, 5.77m peak, drains full stamina.
 
-Implemented in `GoalieAINew.cs` as a sibling state to Saving, with hysteresis-gated arbitration.
+## Cleanup TODO
 
-### Mode arbitration
-
-In `Update`, before dispatch, re-evaluate `CurrentMode` each frame:
-- **Saving → Positioning** when `|currentDepth - DefaultDepth| > DepthRepositionTrigger` (default 0.6m).
-- **Positioning → Saving** when `|currentDepth - DefaultDepth| < DepthDefendTolerance` (default 0.2m).
-
-The 0.6m / 0.2m gap is the hysteresis — large enough that a single dash overshoot won't immediately flip back. Without hysteresis the modes would flicker on every frame near the boundary.
-
-### Behavior (Positioning)
-
-Each frame:
-1. **Stand up**: `SlideInput = false`. Required for `MoveBackwards`/`MoveForwards` to take effect (gated on `!IsSliding`).
-2. **Face the puck**: same turn calculation as Saving — `MoveInput.x = clamp(signedAngle / TurnMaxInputAngle)`.
-3. **Skate-or-brake**: compute `vTowardTarget` (velocity component pointed at target depth). If `vTowardTarget > 0.5 m/s` AND momentum will carry the body into the depth dead-zone (`distToTarget ≤ vTowardTarget/2.5 + DepthDefendTolerance`), slam the brakes: `StopInput = true`, `MoveInput.y = 0`. Body coasts under `stopDrag = 2.5` and lands at target with v ≈ 0. Otherwise skate: `MoveInput.y = -sign(depthError)`.
-
-The brake-before-target rule is the back-skate-loop fix. Without it, the body skates at top speed (~5 m/s) and overshoots by up to 2m before reversing — guaranteed oscillation. With it, the body decelerates over the last ~stoppingDist meters and stops on the dead-zone. The 0.5 m/s floor avoids braking from a near-stop where the body wouldn't make it.
-
-### What v1 doesn't do (yet)
-
-- **Lateral repositioning via super-slide.** Saving's dash loop handles small offsets; big lateral displacement (post-collision) still oscillates.
-- **Drift cancellation.** Currently the Stopping phase of Saving handles residual velocity via `stopDrag`. There's no explicit drift detector outside that.
-- **Cost-function dispatch.** The five-branch decision tree from the original sketch isn't implemented — v1 only handles the depth dimension. Add when lateral recovery is built.
-
-## Future: Positioning v2
-
-Once v1 proves out in real games, extend with:
-
-### Lateral recovery via super-slide
-
-When `|currentX - targetX| > LateralRepositionTrigger` (e.g., 2m) AND `stamina > 0.125`: execute one super-slide toward target. Recipe (see `GoalieMeasure.cs`):
-1. Already in slide (we are — Saving holds butterfly).
-2. Fire `DashLeft`/`DashRight` toward target.
-3. Hold slide 0.05s (let impulse establish).
-4. `SlideInput = false` for 0.10s (cancels dashDrag tween).
-5. `SlideInput = true` (coast under slideDrag=0.2 — ~3.9m of travel).
-
-This costs the same stamina as a regular dash but covers 2.5× the distance — ideal for one-shot big lateral fixes.
-
-### Full decision tree
-
-```
-if (|ΔX| < latε && |ΔZ| < depthε): back to Saving
-elif (|ΔZ| > depthTrigger): back-skate (current Positioning v1)
-elif (|ΔX| in [2m, 4m] && stamina ok): super-slide
-elif (|ΔX| in [4m, 6m] && stamina ok): 2 sequential super-slides
-elif (|ΔX| > 6m && stamina > 0.625): chain-burst (5 dashes)
-else: best-effort single dash
-```
-
-Thresholds come from the "Recovery cost table" above — re-measure if body physics change.
-
-### Drift cancellation
-
-When the body has unwanted lateral or longitudinal velocity (post-collision, etc.):
-- **Forward drift (toward attacker)**: Stand up + `MoveInput.y = -1`. `stopDrag` plus the active back-skate input decelerate quickly.
-- **Backward drift (toward own net)**: Stand up + `MoveInput.y = +1`.
-- **Overcompensation**: if the counter-input has flipped the velocity sign, release input and re-crouch to butterfly. Body's `stopDrag` plus minimal slideDrag will settle it.
-
-This is the same pattern a real goalie uses — small corrective taps, not held inputs. The brain doesn't have to be predictive, just reactive with hysteresis.
-
-### Chain-dash gate investigation
-
-`/goalieMeasure chainDash` only got 5 dashes from full stamina, not the theoretical 8 (1.0 ÷ 0.125). Something gates beyond `Stamina < dashStaminaDrain` — likely a `canDash` interaction during `dashDragTime`. Before Positioning v2 leans on chain bursts as a recovery option, instrument `body.canDash` per frame during a chainDash run and figure out what's blocking the trailing 3 dashes. If it's a hard cooldown the recovery cost table needs updating.
-
-## Future: Elite stick-to-puck saves
-
-After Positioning is in. Pieces:
-
-- **Predict shot trajectory** when a player winds up: read player's stick state + puck position + player's velocity, project where the puck will travel after release.
-- **Move the stick blade to the intercept point**, not just to "near the puck on the ice." Uses the inverse-math stick aim pattern from `CHASER_HANDOFF.md` §9 — pitch/yaw on `StickRaycastOriginAngleInput`.
-- **Stick height for high shots** vs ground for low shots — needs vertical aim component, not just horizontal-only like chaser/defender currently do.
-- **Glove/blocker positioning** — if those are separate input concepts (haven't read that code yet), they'd be additional inputs to drive.
-
-Out of scope until the goalie can stay in position long enough for shot-blocking math to matter.
-
-## Future: Goalie testing scenarios
-
-Once positioning is solid, a few scenario ideas pair well with the existing scenario framework (`Scenarios/`):
-
-- **Slot shot drill**: chaser-style bot spawns with a puck, drives the slot, takes a shot. Measures goalie's save % and positioning during shots.
-- **Cross-ice pass + one-timer**: two bots, a pass across the slot, a quick shot. Stress-tests lateral dash speed.
-- **Wraparound drill**: chaser bot circles behind the net with a puck. Tests wraparound mode + post-hugging behavior.
-- **Goalie gauntlet**: variant of the existing gauntlet but with shooters instead of skaters. Measures sustained save rate over a continuous wave.
-
-## Cleanup TODO once Positioning is in
-
-- Delete `AI/GoalieAI.cs` (legacy 551-line dash-based version).
-- Delete `Patches/BotInputPatch.cs` (movement and dash patches no longer needed if no bot is registered in `FakePlayerRegistry`).
+- Delete `AI/GoalieAI.cs` (legacy 551-line version).
+- Delete `Patches/BotInputPatch.cs` (no more `FakePlayerRegistry` goalie).
 - Remove `IsFake` filter from `Patches/PlayerSearch.cs` and `Patches/PlayerPatch.cs` (if nothing else uses it).
-- Delete `Utilities/FakePlayerRegistry.cs` (or shell it out as a no-op).
+- Delete `Utilities/FakePlayerRegistry.cs` or no-op it.
 - Remove `BotSpawning.SpawnFakePlayer` and the legacy auto-spawn loop in `DetectPositions.Update`.
-- Add the new goalie clientId range to `Patches/ReplayRecorderPatch`'s filters so goalies on the ice during goal recordings work correctly.
+- Add new goalie clientId range to `Patches/ReplayRecorderPatch` filters.
 
-Stage these as separate small PRs — same pattern the chaser/defender migration suggests.
+Stage as separate small PRs.
+
+## Future ideas (deferred)
+
+- **Sliding-phase emergency counter.** Distinguish "legitimate dash overshoot velocity" from "stick-collision push velocity" by tracking velocity *direction relative to dash impulse direction* — if velocity has perpendicular components after a dash, that's a push.
+- **Angular velocity counter.** Track body angular velocity, counter-turn when rotating into a known-bad angle on the stick side.
+- **Stick-to-puck saves.** Predict shot trajectory, move stick to intercept. Requires reading shooter winding state + stick aim math from chaser/defender.
+- **Super-slide for distance.** Recipe (per `/goalieMeasure`): dash → 0.05s slide → 0.10s stand → crouch back. 3.9m travel for 0.125 stamina. Could replace 2 chain dashes for some scenarios, but body coasts 4s before settling.
+- **Timed two-dash post-to-post sequence.** Fire dash 1 at body angle +X°, hold dash 2 until body has rotated symmetrically to -X°. Z drifts cancel, perfect 3m X coverage. More code, but closer to real goalie technique.

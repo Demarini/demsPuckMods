@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000D3 RID: 211
+// Token: 0x02000071 RID: 113
 public class SynchronizedObject : NetworkBehaviour
 {
-	// Token: 0x0600065F RID: 1631 RVA: 0x0000B0F8 File Offset: 0x000092F8
+	// Token: 0x060003B0 RID: 944 RVA: 0x00015575 File Offset: 0x00013775
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x06000660 RID: 1632 RVA: 0x00026080 File Offset: 0x00024280
+	// Token: 0x060003B1 RID: 945 RVA: 0x00015584 File Offset: 0x00013784
 	protected override void OnNetworkPostSpawn()
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -20,7 +20,7 @@ public class SynchronizedObject : NetworkBehaviour
 			this.Rigidbody.isKinematic = true;
 			this.Rigidbody.interpolation = RigidbodyInterpolation.None;
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnSynchronizedObjectSpawned", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnSynchronizedObjectSpawned", new Dictionary<string, object>
 		{
 			{
 				"synchronizedObject",
@@ -30,10 +30,10 @@ public class SynchronizedObject : NetworkBehaviour
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x06000661 RID: 1633 RVA: 0x0000B106 File Offset: 0x00009306
+	// Token: 0x060003B2 RID: 946 RVA: 0x000155D6 File Offset: 0x000137D6
 	public override void OnNetworkDespawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnSynchronizedObjectDespawned", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnSynchronizedObjectDespawned", new Dictionary<string, object>
 		{
 			{
 				"synchronizedObject",
@@ -43,7 +43,7 @@ public class SynchronizedObject : NetworkBehaviour
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x06000662 RID: 1634 RVA: 0x000260D8 File Offset: 0x000242D8
+	// Token: 0x060003B3 RID: 947 RVA: 0x000155FC File Offset: 0x000137FC
 	public void OnClientTick(Vector3 position, Quaternion rotation, float serverDeltaTime)
 	{
 		this.PredictedLinearVelocity = (position - base.transform.position) / serverDeltaTime;
@@ -54,7 +54,7 @@ public class SynchronizedObject : NetworkBehaviour
 		base.transform.rotation = rotation;
 	}
 
-	// Token: 0x06000663 RID: 1635 RVA: 0x00026150 File Offset: 0x00024350
+	// Token: 0x060003B4 RID: 948 RVA: 0x00015674 File Offset: 0x00013874
 	public SynchronizedObjectSnapshot OnClientSmoothTick(Vector3 position, Quaternion rotation, SynchronizedObject synchronizedObject, float serverDeltaTime)
 	{
 		Vector3 linearVelocity = (position - this.lastReceivedPosition) / serverDeltaTime;
@@ -71,7 +71,7 @@ public class SynchronizedObject : NetworkBehaviour
 		};
 	}
 
-	// Token: 0x06000664 RID: 1636 RVA: 0x000261C8 File Offset: 0x000243C8
+	// Token: 0x060003B5 RID: 949 RVA: 0x000156EC File Offset: 0x000138EC
 	public ValueTuple<Vector3, Quaternion, ulong> OnServerTick(float serverDeltaTime)
 	{
 		this.PredictedLinearVelocity = (base.transform.position - this.lastSentPosition) / serverDeltaTime;
@@ -81,7 +81,7 @@ public class SynchronizedObject : NetworkBehaviour
 		return new ValueTuple<Vector3, Quaternion, ulong>(base.transform.position, base.transform.rotation, base.NetworkObjectId);
 	}
 
-	// Token: 0x06000665 RID: 1637 RVA: 0x00026268 File Offset: 0x00024468
+	// Token: 0x060003B6 RID: 950 RVA: 0x0001578C File Offset: 0x0001398C
 	public bool ShouldSendPosition(int tickRate)
 	{
 		float num = Vector3.Distance(this.lastSentPosition, base.transform.position);
@@ -89,7 +89,7 @@ public class SynchronizedObject : NetworkBehaviour
 		return num > num2;
 	}
 
-	// Token: 0x06000666 RID: 1638 RVA: 0x0002629C File Offset: 0x0002449C
+	// Token: 0x060003B7 RID: 951 RVA: 0x000157C0 File Offset: 0x000139C0
 	public bool ShouldSendRotation(int tickRate)
 	{
 		float num = Quaternion.Angle(this.lastSentRotation, base.transform.rotation);
@@ -97,54 +97,54 @@ public class SynchronizedObject : NetworkBehaviour
 		return num > num2;
 	}
 
-	// Token: 0x06000668 RID: 1640 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
+	// Token: 0x060003B9 RID: 953 RVA: 0x00015860 File Offset: 0x00013A60
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000669 RID: 1641 RVA: 0x00006C33 File Offset: 0x00004E33
+	// Token: 0x060003BA RID: 954 RVA: 0x000021FA File Offset: 0x000003FA
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x0600066A RID: 1642 RVA: 0x0000B12E File Offset: 0x0000932E
+	// Token: 0x060003BB RID: 955 RVA: 0x00015876 File Offset: 0x00013A76
 	protected internal override string __getTypeName()
 	{
 		return "SynchronizedObject";
 	}
 
-	// Token: 0x04000377 RID: 887
+	// Token: 0x0400029A RID: 666
 	[Header("Settings")]
 	[SerializeField]
 	private float positionThreshold = 0.001f;
 
-	// Token: 0x04000378 RID: 888
+	// Token: 0x0400029B RID: 667
 	[SerializeField]
 	private float rotationThreshold = 0.01f;
 
-	// Token: 0x04000379 RID: 889
+	// Token: 0x0400029C RID: 668
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x0400037A RID: 890
+	// Token: 0x0400029D RID: 669
 	[HideInInspector]
 	public Vector3 PredictedLinearVelocity = Vector3.zero;
 
-	// Token: 0x0400037B RID: 891
+	// Token: 0x0400029E RID: 670
 	[HideInInspector]
 	public Vector3 PredictedAngularVelocity = Vector3.zero;
 
-	// Token: 0x0400037C RID: 892
+	// Token: 0x0400029F RID: 671
 	private Vector3 lastSentPosition = Vector3.zero;
 
-	// Token: 0x0400037D RID: 893
+	// Token: 0x040002A0 RID: 672
 	private Quaternion lastSentRotation = Quaternion.identity;
 
-	// Token: 0x0400037E RID: 894
+	// Token: 0x040002A1 RID: 673
 	private Vector3 lastReceivedPosition = Vector3.zero;
 
-	// Token: 0x0400037F RID: 895
+	// Token: 0x040002A2 RID: 674
 	private Quaternion lastReceivedRotation = Quaternion.identity;
 }

@@ -2,101 +2,105 @@
 using System.Collections.Generic;
 using Unity.Netcode;
 
-// Token: 0x020000E7 RID: 231
+// Token: 0x02000040 RID: 64
 public class PlayerInputController : NetworkBehaviour
 {
-	// Token: 0x0600079F RID: 1951 RVA: 0x0000BB8D File Offset: 0x00009D8D
+	// Token: 0x060001E7 RID: 487 RVA: 0x0000CA15 File Offset: 0x0000AC15
 	private void Awake()
 	{
 		this.playerInput = base.GetComponent<PlayerInput>();
 	}
 
-	// Token: 0x060007A0 RID: 1952 RVA: 0x0000BB9B File Offset: 0x00009D9B
+	// Token: 0x060001E8 RID: 488 RVA: 0x0000CA23 File Offset: 0x0000AC23
 	private void Start()
 	{
-		this.playerInput.InitialLookAngle = MonoBehaviourSingleton<SettingsManager>.Instance.CameraAngle;
+		this.playerInput.InitialLookAngle = SettingsManager.CameraAngle;
 	}
 
-	// Token: 0x060007A1 RID: 1953 RVA: 0x0002E034 File Offset: 0x0002C234
+	// Token: 0x060001E9 RID: 489 RVA: 0x0000CA38 File Offset: 0x0000AC38
 	public override void OnNetworkSpawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodySpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerHandednessChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Server_OnSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnSynchronizeComplete));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnServerConfiguration", new Action<Dictionary<string, object>>(this.Event_Client_OnServerConfiguration));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnCameraAngleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnCameraAngleChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodySpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerHandednessChanged));
+		EventManager.AddEventListener("Event_Everyone_OnServerChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnServerChanged));
+		EventManager.AddEventListener("Event_Server_OnClientSceneSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnClientSceneSynchronizeComplete));
+		EventManager.AddEventListener("Event_OnCameraAngleChanged", new Action<Dictionary<string, object>>(this.Event_OnCameraAngleChanged));
 		base.OnNetworkSpawn();
 	}
 
-	// Token: 0x060007A2 RID: 1954 RVA: 0x0002E0D0 File Offset: 0x0002C2D0
+	// Token: 0x060001EA RID: 490 RVA: 0x0000CABC File Offset: 0x0000ACBC
 	public override void OnNetworkDespawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodySpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerHandednessChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Server_OnSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnSynchronizeComplete));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnServerConfiguration", new Action<Dictionary<string, object>>(this.Event_Client_OnServerConfiguration));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnCameraAngleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnCameraAngleChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodySpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerHandednessChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnServerChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnServerChanged));
+		EventManager.RemoveEventListener("Event_Server_OnClientSceneSynchronizeComplete", new Action<Dictionary<string, object>>(this.Event_Server_OnClientSceneSynchronizeComplete));
+		EventManager.RemoveEventListener("Event_OnCameraAngleChanged", new Action<Dictionary<string, object>>(this.Event_OnCameraAngleChanged));
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x060007A3 RID: 1955 RVA: 0x0000BBB2 File Offset: 0x00009DB2
-	private void Event_OnPlayerBodySpawned(Dictionary<string, object> message)
+	// Token: 0x060001EB RID: 491 RVA: 0x0000CB40 File Offset: 0x0000AD40
+	private void Event_Everyone_OnPlayerBodySpawned(Dictionary<string, object> message)
 	{
-		if (((PlayerBodyV2)message["playerBody"]).Player.IsLocalPlayer)
+		PlayerBody playerBody = (PlayerBody)message["playerBody"];
+		if (playerBody.Player.IsLocalPlayer)
 		{
-			this.playerInput.ResetInputs(false);
+			this.playerInput.ResetInputs(playerBody.Player.Handedness.Value);
 		}
 	}
 
-	// Token: 0x060007A4 RID: 1956 RVA: 0x0000BBDC File Offset: 0x00009DDC
-	private void Event_OnPlayerHandednessChanged(Dictionary<string, object> message)
+	// Token: 0x060001EC RID: 492 RVA: 0x0000CB88 File Offset: 0x0000AD88
+	private void Event_Everyone_OnPlayerHandednessChanged(Dictionary<string, object> message)
 	{
-		if (((Player)message["player"]).IsLocalPlayer)
+		Player player = (Player)message["player"];
+		if (player.IsLocalPlayer)
 		{
-			this.playerInput.ResetInputs(true);
+			this.playerInput.ResetInputs(player.Handedness.Value);
 		}
 	}
 
-	// Token: 0x060007A5 RID: 1957 RVA: 0x0002E16C File Offset: 0x0002C36C
-	private void Event_Server_OnSynchronizeComplete(Dictionary<string, object> message)
+	// Token: 0x060001ED RID: 493 RVA: 0x0000CBC4 File Offset: 0x0000ADC4
+	private void Event_Everyone_OnServerChanged(Dictionary<string, object> message)
 	{
-		ulong clientId = (ulong)message["clientId"];
-		this.playerInput.Server_ForceSynchronizeClientId(clientId);
+		this.playerInput.TickRate = NetworkBehaviourSingleton<ServerManager>.Instance.Server.Value.TickRate;
 	}
 
-	// Token: 0x060007A6 RID: 1958 RVA: 0x0002E198 File Offset: 0x0002C398
-	private void Event_Client_OnServerConfiguration(Dictionary<string, object> message)
+	// Token: 0x060001EE RID: 494 RVA: 0x0000CBE8 File Offset: 0x0000ADE8
+	private void Event_Server_OnClientSceneSynchronizeComplete(Dictionary<string, object> message)
 	{
-		Server server = (Server)message["server"];
-		this.playerInput.TickRate = server.ClientTickRate;
-		this.playerInput.SleepTimeout = server.SleepTimeout;
+		ulong num = (ulong)message["clientId"];
+		if (num == 0UL)
+		{
+			return;
+		}
+		this.playerInput.Server_ForceSynchronizeClientId(num);
 	}
 
-	// Token: 0x060007A7 RID: 1959 RVA: 0x0002E1D8 File Offset: 0x0002C3D8
-	private void Event_Client_OnCameraAngleChanged(Dictionary<string, object> message)
+	// Token: 0x060001EF RID: 495 RVA: 0x0000CC18 File Offset: 0x0000AE18
+	private void Event_OnCameraAngleChanged(Dictionary<string, object> message)
 	{
 		float initialLookAngle = (float)message["value"];
 		this.playerInput.InitialLookAngle = initialLookAngle;
 	}
 
-	// Token: 0x060007A9 RID: 1961 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
+	// Token: 0x060001F1 RID: 497 RVA: 0x0000CC44 File Offset: 0x0000AE44
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x060007AA RID: 1962 RVA: 0x00006C33 File Offset: 0x00004E33
+	// Token: 0x060001F2 RID: 498 RVA: 0x000021FA File Offset: 0x000003FA
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x060007AB RID: 1963 RVA: 0x0000BC01 File Offset: 0x00009E01
+	// Token: 0x060001F3 RID: 499 RVA: 0x0000CC5A File Offset: 0x0000AE5A
 	protected internal override string __getTypeName()
 	{
 		return "PlayerInputController";
 	}
 
-	// Token: 0x0400046C RID: 1132
+	// Token: 0x04000152 RID: 338
 	private PlayerInput playerInput;
 }

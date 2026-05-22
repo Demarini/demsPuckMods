@@ -1,0 +1,14 @@
+{
+    "name": "Dem's Scenery Loader",
+    "unique-id": "dems-scenery-loader-default",
+    "version": "1.0.0",
+    "pack-format": 1,
+    "reskins": [
+        {
+            "type": "arena",
+            "name": "Outdoor Hockey",
+            "bundleName": "outdoorhockey",
+            "prefabName": "OutdoorHockey"
+        }
+    ]
+}

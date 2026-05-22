@@ -1,21 +1,21 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000169 RID: 361
+// Token: 0x020001FD RID: 509
 public class SynchronizedObjectSnapshot
 {
-	// Token: 0x0400072C RID: 1836
+	// Token: 0x04000920 RID: 2336
 	public SynchronizedObject SynchronizedObject;
 
-	// Token: 0x0400072D RID: 1837
+	// Token: 0x04000921 RID: 2337
 	public Vector3 Position;
 
-	// Token: 0x0400072E RID: 1838
+	// Token: 0x04000922 RID: 2338
 	public Quaternion Rotation;
 
-	// Token: 0x0400072F RID: 1839
+	// Token: 0x04000923 RID: 2339
 	public Vector3 LinearVelocity;
 
-	// Token: 0x04000730 RID: 1840
+	// Token: 0x04000924 RID: 2340
 	public Vector3 AngularVelocity;
 }

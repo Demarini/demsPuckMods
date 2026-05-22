@@ -2,33 +2,33 @@
 using System.Collections.Generic;
 using Unity.Netcode;
 
-// Token: 0x020000F7 RID: 247
+// Token: 0x02000056 RID: 86
 public class StickPositionerController : NetworkBehaviour
 {
-	// Token: 0x0600087C RID: 2172 RVA: 0x0000C2F6 File Offset: 0x0000A4F6
+	// Token: 0x060002E8 RID: 744 RVA: 0x00012736 File Offset: 0x00010936
 	private void Awake()
 	{
 		this.stickPositioner = base.GetComponent<StickPositioner>();
 	}
 
-	// Token: 0x0600087D RID: 2173 RVA: 0x0000C304 File Offset: 0x0000A504
+	// Token: 0x060002E9 RID: 745 RVA: 0x00012744 File Offset: 0x00010944
 	public override void OnNetworkSpawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnStickSpawned", new Action<Dictionary<string, object>>(this.Event_OnStickSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerHandednessChanged));
+		EventManager.AddEventListener("Event_Everyone_OnStickSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnStickSpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerHandednessChanged));
 		base.OnNetworkSpawn();
 	}
 
-	// Token: 0x0600087E RID: 2174 RVA: 0x0000C342 File Offset: 0x0000A542
+	// Token: 0x060002EA RID: 746 RVA: 0x00012778 File Offset: 0x00010978
 	public override void OnNetworkDespawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnStickSpawned", new Action<Dictionary<string, object>>(this.Event_OnStickSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerHandednessChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnStickSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnStickSpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerHandednessChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerHandednessChanged));
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x0600087F RID: 2175 RVA: 0x00035408 File Offset: 0x00033608
-	private void Event_OnStickSpawned(Dictionary<string, object> message)
+	// Token: 0x060002EB RID: 747 RVA: 0x000127AC File Offset: 0x000109AC
+	private void Event_Everyone_OnStickSpawned(Dictionary<string, object> message)
 	{
 		Stick stick = (Stick)message["stick"];
 		if (base.OwnerClientId == stick.OwnerClientId)
@@ -37,35 +37,34 @@ public class StickPositionerController : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x06000880 RID: 2176 RVA: 0x00035440 File Offset: 0x00033640
-	private void Event_OnPlayerHandednessChanged(Dictionary<string, object> message)
+	// Token: 0x060002EC RID: 748 RVA: 0x000127E4 File Offset: 0x000109E4
+	private void Event_Everyone_OnPlayerHandednessChanged(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
-		PlayerHandedness handedness = (PlayerHandedness)message["newHandedness"];
 		if (base.OwnerClientId == player.OwnerClientId)
 		{
-			this.stickPositioner.Handedness = handedness;
+			this.stickPositioner.Handedness = player.Handedness.Value;
 		}
 	}
 
-	// Token: 0x06000882 RID: 2178 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
+	// Token: 0x060002EE RID: 750 RVA: 0x00012828 File Offset: 0x00010A28
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000883 RID: 2179 RVA: 0x00006C33 File Offset: 0x00004E33
+	// Token: 0x060002EF RID: 751 RVA: 0x000021FA File Offset: 0x000003FA
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000884 RID: 2180 RVA: 0x0000C380 File Offset: 0x0000A580
+	// Token: 0x060002F0 RID: 752 RVA: 0x0001283E File Offset: 0x00010A3E
 	protected internal override string __getTypeName()
 	{
 		return "StickPositionerController";
 	}
 
-	// Token: 0x0400051E RID: 1310
+	// Token: 0x04000215 RID: 533
 	private StickPositioner stickPositioner;
 }

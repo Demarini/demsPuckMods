@@ -1,10 +1,10 @@
 ﻿using System;
 using UnityEngine.InputSystem;
 
-// Token: 0x0200003F RID: 63
+// Token: 0x020000B5 RID: 181
 public class DoublePressInteraction : IInputInteraction
 {
-	// Token: 0x060001C9 RID: 457 RVA: 0x00014574 File Offset: 0x00012774
+	// Token: 0x060005B9 RID: 1465 RVA: 0x0001EF9C File Offset: 0x0001D19C
 	public void Process(ref InputInteractionContext context)
 	{
 		if (context.timerHasExpired)
@@ -40,21 +40,21 @@ public class DoublePressInteraction : IInputInteraction
 		}
 	}
 
-	// Token: 0x060001CA RID: 458 RVA: 0x000080FB File Offset: 0x000062FB
+	// Token: 0x060005BA RID: 1466 RVA: 0x0001F01B File Offset: 0x0001D21B
 	public void Reset()
 	{
 		this.released = false;
 	}
 
-	// Token: 0x040000EE RID: 238
+	// Token: 0x04000384 RID: 900
 	public float maxTapDuration = 0.2f;
 
-	// Token: 0x040000EF RID: 239
+	// Token: 0x04000385 RID: 901
 	public float pressThreshold = 0.5f;
 
-	// Token: 0x040000F0 RID: 240
+	// Token: 0x04000386 RID: 902
 	public float releaseThreshold = 0.5f;
 
-	// Token: 0x040000F1 RID: 241
+	// Token: 0x04000387 RID: 903
 	private bool released;
 }

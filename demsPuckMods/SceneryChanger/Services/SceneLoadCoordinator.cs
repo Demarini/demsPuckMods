@@ -25,8 +25,32 @@ namespace SceneryChanger.Services
         static bool _practice;
         static Coroutine _waitCo;     // NEW: handle so we can cancel the waiter
 
+        /// <summary>
+        /// Clears RinkSceneState (current source, scene info, active root, bundle refs) and
+        /// fires <see cref="PublicAPI.SceneryLoaderAPI.OnSceneUnloaded"/> if anything was loaded.
+        /// Idempotent — safe to call when state is already empty.
+        ///
+        /// Call this whenever a Unity scene transition invalidates the previously-loaded rink
+        /// scene (any non-rink scene means no active server scene; a fresh level_default load
+        /// destroyed the prior scene root).
+        /// </summary>
+        public static void ClearActiveSceneState()
+        {
+            if (RinkSceneState.CurrentSource == LoadSource.None) return;
+
+            RinkSceneState.CurrentSource = LoadSource.None;
+            RinkSceneState.CurrentScene = null;
+            RinkSceneState.ActiveRoot = null;
+            RinkSceneState.LastBundleName = null;
+            RinkSceneState.LastBundleFolder = null;
+            try { PublicAPI.SceneryLoaderAPI.NotifyUnloaded(); }
+            catch (Exception ex) { Debug.LogWarning($"[Coordinator] NotifyUnloaded threw: {ex.Message}"); }
+        }
+
         public static void OnSceneLoaded(Scene scene, bool isPractice, SceneInformation localSI)
         {
+            ClearActiveSceneState();
+
             if (!scene.name.Equals("level_default", StringComparison.OrdinalIgnoreCase)) { Reset(); return; }
 
             _practice = isPractice;

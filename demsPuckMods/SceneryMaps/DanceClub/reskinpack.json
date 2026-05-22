@@ -1,0 +1,14 @@
+{
+    "name": "Dance Club",
+    "unique-id": "dems-danceclub",
+    "version": "1.0.0",
+    "pack-format": 1,
+    "reskins": [
+        {
+            "type": "arena",
+            "name": "Dance Club",
+            "bundleName": "danceclub",
+            "prefabName": "DanceClubFinal"
+        }
+    ]
+}

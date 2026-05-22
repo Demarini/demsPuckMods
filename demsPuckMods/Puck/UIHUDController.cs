@@ -1,155 +1,82 @@
 ﻿using System;
 using System.Collections.Generic;
-using Unity.Netcode;
 
-// Token: 0x0200010D RID: 269
-public class UIHUDController : NetworkBehaviour
+// Token: 0x02000194 RID: 404
+public class UIHUDController : UIViewController<UIHUD>
 {
-	// Token: 0x06000966 RID: 2406 RVA: 0x0000CEC2 File Offset: 0x0000B0C2
-	private void Awake()
+	// Token: 0x06000BBC RID: 3004 RVA: 0x0003795C File Offset: 0x00035B5C
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiHud = base.GetComponent<UIHUD>();
+		EventManager.AddEventListener("Event_Everyone_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodySpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerBodyStaminaChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodyStaminaChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerBodySpeedChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodySpeedChanged));
+		EventManager.AddEventListener("Event_OnUnitsChanged", new Action<Dictionary<string, object>>(this.Event_OnUnitsChanged));
 	}
 
-	// Token: 0x06000967 RID: 2407 RVA: 0x000393E4 File Offset: 0x000375E4
-	private void Start()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodySpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerBodyStaminaChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodyStaminaChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerBodySpeedChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodySpeedChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnUnitsChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnUnitsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPlayerCameraEnabled", new Action<Dictionary<string, object>>(this.Event_Client_OnPlayerCameraEnabled));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPlayerCameraDisabled", new Action<Dictionary<string, object>>(this.Event_Client_OnPlayerCameraDisabled));
-	}
-
-	// Token: 0x06000968 RID: 2408 RVA: 0x00039494 File Offset: 0x00037694
+	// Token: 0x06000BBD RID: 3005 RVA: 0x000379D4 File Offset: 0x00035BD4
 	public override void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodySpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerBodyStaminaChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodyStaminaChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerBodySpeedChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerBodySpeedChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnUnitsChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnUnitsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPlayerCameraEnabled", new Action<Dictionary<string, object>>(this.Event_Client_OnPlayerCameraEnabled));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPlayerCameraDisabled", new Action<Dictionary<string, object>>(this.Event_Client_OnPlayerCameraDisabled));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerBodySpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodySpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerBodyStaminaChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodyStaminaChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerBodySpeedChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerBodySpeedChanged));
+		EventManager.RemoveEventListener("Event_OnUnitsChanged", new Action<Dictionary<string, object>>(this.Event_OnUnitsChanged));
 		base.OnDestroy();
 	}
 
-	// Token: 0x06000969 RID: 2409 RVA: 0x0003954C File Offset: 0x0003774C
-	private void Event_OnPlayerBodySpawned(Dictionary<string, object> message)
+	// Token: 0x06000BBE RID: 3006 RVA: 0x00037A40 File Offset: 0x00035C40
+	private void Event_Everyone_OnPlayerBodySpawned(Dictionary<string, object> message)
 	{
-		PlayerBodyV2 playerBodyV = (PlayerBodyV2)message["playerBody"];
-		if (!playerBodyV.Player.IsLocalPlayer)
+		PlayerBody playerBody = (PlayerBody)message["playerBody"];
+		if (!playerBody.Player.IsLocalPlayer)
 		{
 			return;
 		}
-		this.hasTarget = true;
-		this.targetClientId = playerBodyV.OwnerClientId;
 		this.uiHud.Show();
-		this.uiHud.SetStamina(playerBodyV.Stamina);
+		this.uiHud.SetStamina(playerBody.Stamina.Value);
 	}
 
-	// Token: 0x0600096A RID: 2410 RVA: 0x000395A8 File Offset: 0x000377A8
-	private void Event_OnPlayerBodyStaminaChanged(Dictionary<string, object> message)
+	// Token: 0x06000BBF RID: 3007 RVA: 0x00037A90 File Offset: 0x00035C90
+	private void Event_Everyone_OnPlayerBodyStaminaChanged(Dictionary<string, object> message)
 	{
-		PlayerBodyV2 playerBodyV = (PlayerBodyV2)message["playerBody"];
+		PlayerBody playerBody = (PlayerBody)message["playerBody"];
 		float stamina = (float)message["newStamina"];
-		if (!this.hasTarget)
-		{
-			return;
-		}
-		if (playerBodyV.OwnerClientId != this.targetClientId)
+		if (!playerBody.Player.IsLocalPlayer)
 		{
 			return;
 		}
 		this.uiHud.SetStamina(stamina);
 	}
 
-	// Token: 0x0600096B RID: 2411 RVA: 0x000395FC File Offset: 0x000377FC
-	private void Event_OnPlayerBodySpeedChanged(Dictionary<string, object> message)
+	// Token: 0x06000BC0 RID: 3008 RVA: 0x00037AD8 File Offset: 0x00035CD8
+	private void Event_Everyone_OnPlayerBodySpeedChanged(Dictionary<string, object> message)
 	{
-		PlayerBodyV2 playerBodyV = (PlayerBodyV2)message["playerBody"];
+		PlayerBody playerBody = (PlayerBody)message["playerBody"];
 		float speed = (float)message["newSpeed"];
-		if (!this.hasTarget)
-		{
-			return;
-		}
-		if (playerBodyV.OwnerClientId != this.targetClientId)
+		if (!playerBody.Player.IsLocalPlayer)
 		{
 			return;
 		}
 		this.uiHud.SetSpeed(speed);
 	}
 
-	// Token: 0x0600096C RID: 2412 RVA: 0x00039650 File Offset: 0x00037850
-	private void Event_Client_OnUnitsChanged(Dictionary<string, object> message)
+	// Token: 0x06000BC1 RID: 3009 RVA: 0x00037B20 File Offset: 0x00035D20
+	private void Event_OnUnitsChanged(Dictionary<string, object> message)
 	{
-		string a = (string)message["value"];
-		if (a == "METRIC")
+		Units units = (Units)message["value"];
+		if (units == Units.Metric)
 		{
 			this.uiHud.SetUnits("KPH");
 			return;
 		}
-		if (!(a == "FREEDOM"))
+		if (units != Units.Imperial)
 		{
 			return;
 		}
 		this.uiHud.SetUnits("MPH");
 	}
 
-	// Token: 0x0600096D RID: 2413 RVA: 0x000396AC File Offset: 0x000378AC
-	private void Event_Client_OnPlayerCameraEnabled(Dictionary<string, object> message)
-	{
-		PlayerCamera playerCamera = (PlayerCamera)message["playerCamera"];
-		if (!this.hasTarget)
-		{
-			return;
-		}
-		if (playerCamera.OwnerClientId != this.targetClientId)
-		{
-			return;
-		}
-		this.uiHud.Show();
-	}
-
-	// Token: 0x0600096E RID: 2414 RVA: 0x000396F0 File Offset: 0x000378F0
-	private void Event_Client_OnPlayerCameraDisabled(Dictionary<string, object> message)
-	{
-		PlayerCamera playerCamera = (PlayerCamera)message["playerCamera"];
-		if (!this.hasTarget)
-		{
-			return;
-		}
-		if (playerCamera.OwnerClientId != this.targetClientId)
-		{
-			return;
-		}
-		this.uiHud.Hide(false);
-	}
-
-	// Token: 0x06000970 RID: 2416 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
-
-	// Token: 0x06000971 RID: 2417 RVA: 0x00006C33 File Offset: 0x00004E33
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000972 RID: 2418 RVA: 0x0000CED0 File Offset: 0x0000B0D0
-	protected internal override string __getTypeName()
-	{
-		return "UIHUDController";
-	}
-
-	// Token: 0x040005AA RID: 1450
+	// Token: 0x0400070B RID: 1803
 	private UIHUD uiHud;
-
-	// Token: 0x040005AB RID: 1451
-	private bool hasTarget;
-
-	// Token: 0x040005AC RID: 1452
-	private ulong targetClientId;
 }

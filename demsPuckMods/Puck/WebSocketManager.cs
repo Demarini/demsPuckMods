@@ -4,237 +4,292 @@ using System.Net.Security;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using SocketIOClient;
-using SocketIOClient.Transport.Http;
-using UnityEngine;
+using SocketIOClient.Common;
+using SocketIOClient.Common.Messages;
+using SocketIOClient.Protocol.WebSocket;
 
-// Token: 0x020000CA RID: 202
-public class WebSocketManager : MonoBehaviourSingleton<WebSocketManager>
+// Token: 0x0200015C RID: 348
+public static class WebSocketManager
 {
-	// Token: 0x17000089 RID: 137
-	// (get) Token: 0x0600061A RID: 1562 RVA: 0x0000AD71 File Offset: 0x00008F71
-	[HideInInspector]
-	public string SocketId
+	// Token: 0x1700010A RID: 266
+	// (get) Token: 0x06000A85 RID: 2693 RVA: 0x000320CC File Offset: 0x000302CC
+	public static bool IsConnected
 	{
 		get
 		{
-			return this.socket.Id;
+			return WebSocketManager.socket != null && WebSocketManager.socket.Connected;
 		}
 	}
 
-	// Token: 0x0600061B RID: 1563 RVA: 0x0000AD7E File Offset: 0x00008F7E
-	public override void Awake()
+	// Token: 0x1700010B RID: 267
+	// (get) Token: 0x06000A86 RID: 2694 RVA: 0x000320E1 File Offset: 0x000302E1
+	public static bool IsReconnecting
 	{
-		base.Awake();
+		get
+		{
+			return WebSocketManager.socket != null && !WebSocketManager.socket.Connected && !WebSocketManager.IsConnectionInProgress;
+		}
 	}
 
-	// Token: 0x0600061C RID: 1564 RVA: 0x0000AD86 File Offset: 0x00008F86
-	private void Start()
+	// Token: 0x1700010C RID: 268
+	// (get) Token: 0x06000A87 RID: 2695 RVA: 0x00032100 File Offset: 0x00030300
+	public static bool IsConnectionInProgress
 	{
-		this.Connect("wss://puck1.nasejevs.com");
+		get
+		{
+			return WebSocketManager.cancellationTokenSource != null;
+		}
 	}
 
-	// Token: 0x0600061D RID: 1565 RVA: 0x00024FFC File Offset: 0x000231FC
-	private void Connect(string uri)
+	// Token: 0x06000A88 RID: 2696 RVA: 0x0003210C File Offset: 0x0003030C
+	public static void Initialize()
 	{
-		WebSocketManager.<Connect>d__9 <Connect>d__;
-		<Connect>d__.<>t__builder = AsyncVoidMethodBuilder.Create();
-		<Connect>d__.<>4__this = this;
-		<Connect>d__.uri = uri;
+		bool flag;
+		WebSocketManager.forcePolling = (bool.TryParse(Utils.GetCommandLineArgument("--polling", null), out flag) && flag);
+		WebSocketManagerController.Initialize();
+	}
+
+	// Token: 0x06000A89 RID: 2697 RVA: 0x0003213B File Offset: 0x0003033B
+	public static void Dispose()
+	{
+		WebSocketManagerController.Dispose();
+	}
+
+	// Token: 0x06000A8A RID: 2698 RVA: 0x00032144 File Offset: 0x00030344
+	public static Task Connect(string url)
+	{
+		WebSocketManager.<Connect>d__14 <Connect>d__;
+		<Connect>d__.<>t__builder = AsyncTaskMethodBuilder.Create();
+		<Connect>d__.url = url;
 		<Connect>d__.<>1__state = -1;
-		<Connect>d__.<>t__builder.Start<WebSocketManager.<Connect>d__9>(ref <Connect>d__);
+		<Connect>d__.<>t__builder.Start<WebSocketManager.<Connect>d__14>(ref <Connect>d__);
+		return <Connect>d__.<>t__builder.Task;
 	}
 
-	// Token: 0x0600061E RID: 1566 RVA: 0x0002503C File Offset: 0x0002323C
-	private Task Disconnect()
+	// Token: 0x06000A8B RID: 2699 RVA: 0x00032188 File Offset: 0x00030388
+	public static Task CancelConnection()
 	{
-		if (this.socket == null)
-		{
-			return Task.CompletedTask;
-		}
-		Debug.Log("[WebSocketManager] WebSocket disconnecting from " + this.uri + "...");
-		this.socket.OnConnected -= this.OnConnected;
-		this.socket.OnDisconnected -= this.OnDisconnected;
-		this.socket.OnError -= this.OnError;
-		this.socket.OnPing -= this.OnPing;
-		this.socket.OnPong -= this.OnPong;
-		this.socket.OnReconnectAttempt -= this.OnReconnectAttempt;
-		this.socket.OnReconnected -= this.OnReconnected;
-		this.socket.OnReconnectError -= this.OnReconnectError;
-		this.socket.OnReconnectFailed -= this.OnReconnectFailed;
-		this.socket.OffAny(new OnAnyHandler(this.OnAny));
-		if (this.socket.Connected)
-		{
-			return this.socket.DisconnectAsync();
-		}
-		this.cancellationTokenSource.Cancel();
-		return Task.CompletedTask;
+		WebSocketManager.<CancelConnection>d__15 <CancelConnection>d__;
+		<CancelConnection>d__.<>t__builder = AsyncTaskMethodBuilder.Create();
+		<CancelConnection>d__.<>1__state = -1;
+		<CancelConnection>d__.<>t__builder.Start<WebSocketManager.<CancelConnection>d__15>(ref <CancelConnection>d__);
+		return <CancelConnection>d__.<>t__builder.Task;
 	}
 
-	// Token: 0x0600061F RID: 1567 RVA: 0x00025180 File Offset: 0x00023380
-	public void Emit(string messageName, Dictionary<string, object> data = null, string responseMessageName = null)
+	// Token: 0x06000A8C RID: 2700 RVA: 0x000321C4 File Offset: 0x000303C4
+	public static Task Disconnect()
 	{
-		Action<SocketIOResponse> <>9__1;
-		MonoBehaviourSingleton<ThreadManager>.Instance.Enqueue(delegate()
+		WebSocketManager.<Disconnect>d__16 <Disconnect>d__;
+		<Disconnect>d__.<>t__builder = AsyncTaskMethodBuilder.Create();
+		<Disconnect>d__.<>1__state = -1;
+		<Disconnect>d__.<>t__builder.Start<WebSocketManager.<Disconnect>d__16>(ref <Disconnect>d__);
+		return <Disconnect>d__.<>t__builder.Task;
+	}
+
+	// Token: 0x06000A8D RID: 2701 RVA: 0x00032200 File Offset: 0x00030400
+	public static void CreateSocket(string url)
+	{
+		if (WebSocketManager.socket != null)
 		{
-			string text = (responseMessageName != null) ? " request " : " ";
-			Debug.Log(string.Concat(new string[]
+			WebSocketManager.DisposeSocket();
+		}
+		SocketIOOptions socketIOOptions = new SocketIOOptions
+		{
+			ConnectionTimeout = TimeSpan.FromMilliseconds(5000.0),
+			Transport = (WebSocketManager.forcePolling ? TransportProtocol.Polling : TransportProtocol.WebSocket),
+			AutoUpgrade = false
+		};
+		WebSocketManager.Logger.Info(string.Format("Creating WebSocket (url: {0}, transport: {1})", url, socketIOOptions.Transport));
+		WebSocketManager.socket = new SocketIO(new Uri(url), socketIOOptions, delegate(IServiceCollection services)
+		{
+			services.AddSystemTextJson(WebSocketManager.JsonOptions);
+			if (!url.StartsWith("wss://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
 			{
-				"[WebSocketManager] WebSocket sent",
-				text,
-				"message ",
-				messageName,
-				" ",
-				JsonSerializer.Serialize<Dictionary<string, object>>(data, null)
-			}));
-			Action<SocketIOResponse> action;
-			if ((action = <>9__1) == null)
-			{
-				action = (<>9__1 = delegate(SocketIOResponse response)
-				{
-					Debug.Log(string.Format("[WebSocketManager] WebSocket received response message {0} {1}", responseMessageName, response));
-					if (responseMessageName != null)
-					{
-						this.TriggerMessage(responseMessageName, new Dictionary<string, object>
-						{
-							{
-								"response",
-								response
-							}
-						});
-					}
-				});
+				WebSocketOptions webSocketOptions = new WebSocketOptions();
+				webSocketOptions.RemoteCertificateValidationCallback = ((object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors) => true);
+				services.AddSingleton(webSocketOptions);
 			}
-			Action<SocketIOResponse> ack = action;
-			this.socket.EmitAsync(messageName, ack, new object[]
+		});
+		WebSocketManager.socket.OnConnected += WebSocketManager.OnConnected;
+		WebSocketManager.socket.OnDisconnected += WebSocketManager.OnDisconnected;
+		WebSocketManager.socket.OnError += WebSocketManager.OnError;
+		WebSocketManager.socket.OnReconnectAttempt += WebSocketManager.OnReconnectAttempt;
+		WebSocketManager.socket.OnReconnectError += WebSocketManager.OnReconnectError;
+		WebSocketManager.socket.OnAny(new Func<string, IEventContext, Task>(WebSocketManager.OnAny));
+	}
+
+	// Token: 0x06000A8E RID: 2702 RVA: 0x00032324 File Offset: 0x00030524
+	public static void DisposeSocket()
+	{
+		if (WebSocketManager.socket == null)
+		{
+			return;
+		}
+		WebSocketManager.Logger.Info("Disposing WebSocket");
+		WebSocketManager.socket.OnConnected -= WebSocketManager.OnConnected;
+		WebSocketManager.socket.OnDisconnected -= WebSocketManager.OnDisconnected;
+		WebSocketManager.socket.OnError -= WebSocketManager.OnError;
+		WebSocketManager.socket.OnReconnectAttempt -= WebSocketManager.OnReconnectAttempt;
+		WebSocketManager.socket.OnReconnectError -= WebSocketManager.OnReconnectError;
+		WebSocketManager.socket.OffAny(new Func<string, IEventContext, Task>(WebSocketManager.OnAny));
+		WebSocketManager.socket = null;
+	}
+
+	// Token: 0x06000A8F RID: 2703 RVA: 0x000323D4 File Offset: 0x000305D4
+	public static void Emit(string messageName, Dictionary<string, object> data = null, string responseMessageName = null)
+	{
+		OutMessage outMessage = new OutMessage(messageName, data, responseMessageName);
+		if (outMessage.IsRequestMessage)
+		{
+			WebSocketManager.Logger.Info(string.Format("WebSocket sending request message {0} ({1})", outMessage.MessageName, outMessage));
+			Func<IDataMessage, Task> ack = (IDataMessage dataMessage) => WebSocketManager.OnCallback(outMessage, dataMessage);
+			SocketIO socketIO = WebSocketManager.socket;
+			string messageName2 = outMessage.MessageName;
+			object[] data2;
+			if (outMessage.Data != null)
 			{
-				data
-			});
-			this.TriggerMessage("emit", new Dictionary<string, object>
+				(data2 = new object[1])[0] = outMessage.Data;
+			}
+			else
 			{
-				{
-					"messageName",
-					messageName
-				}
-			});
+				data2 = Array.Empty<object>();
+			}
+			socketIO.EmitAsync(messageName2, data2, ack);
+		}
+		else
+		{
+			WebSocketManager.Logger.Info(string.Format("WebSocket sending message {0} ({1})", outMessage.MessageName, outMessage));
+			SocketIO socketIO2 = WebSocketManager.socket;
+			string messageName3 = outMessage.MessageName;
+			object[] data3;
+			if (outMessage.Data != null)
+			{
+				(data3 = new object[1])[0] = outMessage.Data;
+			}
+			else
+			{
+				data3 = Array.Empty<object>();
+			}
+			socketIO2.EmitAsync(messageName3, data3);
+		}
+		WebSocketManager.TriggerMessage("emit", new Dictionary<string, object>
+		{
+			{
+				"messageName",
+				outMessage.MessageName
+			}
 		});
 	}
 
-	// Token: 0x06000620 RID: 1568 RVA: 0x0000AD93 File Offset: 0x00008F93
-	private void OnConnected(object sender, EventArgs args)
+	// Token: 0x06000A90 RID: 2704 RVA: 0x000324FD File Offset: 0x000306FD
+	private static void OnConnected(object sender, EventArgs args)
 	{
-		Debug.Log("[WebSocketManager] WebSocket connected to " + this.uri);
-		this.TriggerMessage("connect", new Dictionary<string, object>
+		WebSocketManager.Logger.Info("WebSocket connected");
+		WebSocketManager.TriggerMessage("connected", new Dictionary<string, object>
 		{
 			{
 				"socket",
-				this.socket
+				WebSocketManager.socket
 			}
 		});
 	}
 
-	// Token: 0x06000621 RID: 1569 RVA: 0x0000ADCB File Offset: 0x00008FCB
-	private void OnDisconnected(object sender, string reason)
+	// Token: 0x06000A91 RID: 2705 RVA: 0x0003252D File Offset: 0x0003072D
+	private static void OnDisconnected(object sender, string reason)
 	{
-		Debug.Log("[WebSocketManager] WebSocket disconnected (" + reason + ")");
-		this.TriggerMessage("disconnect", null);
+		WebSocketManager.Logger.Info("WebSocket disconnected (" + reason + ")");
+		WebSocketManager.TriggerMessage("disconnected", null);
 	}
 
-	// Token: 0x06000622 RID: 1570 RVA: 0x0000ADEE File Offset: 0x00008FEE
-	private void OnError(object sender, string error)
+	// Token: 0x06000A92 RID: 2706 RVA: 0x00032554 File Offset: 0x00030754
+	private static void OnError(object sender, string error)
 	{
-		Debug.Log("[WebSocketManager] WebSocket error: " + error);
+		WebSocketManager.Logger.Error("WebSocket error: " + error);
 	}
 
-	// Token: 0x06000623 RID: 1571 RVA: 0x00006C1B File Offset: 0x00004E1B
-	private void OnPing(object sender, EventArgs args)
+	// Token: 0x06000A93 RID: 2707 RVA: 0x0003256B File Offset: 0x0003076B
+	private static void OnReconnectAttempt(object sender, int attempt)
 	{
+		WebSocketManager.Logger.Info(string.Format("WebSocket reconnect attempt: {0}", attempt));
 	}
 
-	// Token: 0x06000624 RID: 1572 RVA: 0x00006C1B File Offset: 0x00004E1B
-	private void OnPong(object sender, TimeSpan timeSpan)
+	// Token: 0x06000A94 RID: 2708 RVA: 0x00032587 File Offset: 0x00030787
+	private static void OnReconnectError(object sender, Exception exception)
 	{
+		WebSocketManager.Logger.Error(string.Format("WebSocket reconnect error: {0}", exception));
 	}
 
-	// Token: 0x06000625 RID: 1573 RVA: 0x0000AE00 File Offset: 0x00009000
-	private void OnReconnectAttempt(object sender, int attempt)
+	// Token: 0x06000A95 RID: 2709 RVA: 0x000325A0 File Offset: 0x000307A0
+	private static Task OnAny(string messageName, IEventContext eventContext)
 	{
-		Debug.Log(string.Format("[WebSocketManager] WebSocket reconnect attempt: {0}", attempt));
-	}
-
-	// Token: 0x06000626 RID: 1574 RVA: 0x0000AE17 File Offset: 0x00009017
-	private void OnReconnected(object sender, int attempt)
-	{
-		Debug.Log(string.Format("[WebSocketManager] WebSocket reconnected on attempt {0}", attempt));
-	}
-
-	// Token: 0x06000627 RID: 1575 RVA: 0x000251C8 File Offset: 0x000233C8
-	private void OnReconnectError(object sender, Exception exception)
-	{
-		Debug.Log("[WebSocketManager] WebSocket reconnect error: " + exception.Message);
-		if (exception.ToString().Contains("UNITYTLS_X509VERIFY_FLAG_NOT_TRUSTED"))
-		{
-			Debug.Log("[WebSocketManager] UNITYTLS_X509VERIFY_FLAG_NOT_TRUSTED, disconnecting...");
-			this.options.AutoUpgrade = false;
-			this.options.RemoteCertificateValidationCallback = ((object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors) => true);
-			this.socket.Options.AutoUpgrade = this.options.AutoUpgrade;
-			this.socket.HttpClient = new DefaultHttpClient(this.options.RemoteCertificateValidationCallback);
-		}
-	}
-
-	// Token: 0x06000628 RID: 1576 RVA: 0x0000AE2E File Offset: 0x0000902E
-	private void OnReconnectFailed(object sender, EventArgs args)
-	{
-		Debug.Log(string.Format("[WebSocketManager] WebSocket reconnect failed {0}", args));
-	}
-
-	// Token: 0x06000629 RID: 1577 RVA: 0x0000AE40 File Offset: 0x00009040
-	private void OnAny(string messageName, SocketIOResponse response)
-	{
-		Debug.Log(string.Format("[WebSocketManager] WebSocket received message {0} {1}", messageName, response));
-		this.TriggerMessage(messageName, new Dictionary<string, object>
+		InMessage inMessage = new InMessage(messageName, eventContext, null);
+		WebSocketManager.Logger.Info(string.Format("WebSocket received message {0} ({1})", messageName, inMessage));
+		WebSocketManager.TriggerMessage(messageName, new Dictionary<string, object>
 		{
 			{
-				"response",
-				response
+				"inMessage",
+				inMessage
 			}
 		});
+		return Task.CompletedTask;
 	}
 
-	// Token: 0x0600062A RID: 1578 RVA: 0x00025274 File Offset: 0x00023474
-	public void AddMessageListener(string messageName, Action<Dictionary<string, object>> listener)
+	// Token: 0x06000A96 RID: 2710 RVA: 0x000325E8 File Offset: 0x000307E8
+	private static Task OnCallback(OutMessage outMessage, IDataMessage dataMessage)
 	{
-		if (this.events.ContainsKey(messageName))
+		InMessage inMessage = new InMessage(outMessage.ResponseMessageName, null, dataMessage);
+		WebSocketManager.Logger.Info(string.Format("WebSocket received response to message {0} -> {1} ({2})", outMessage.MessageName, inMessage.MessageName, inMessage));
+		WebSocketManager.TriggerMessage(inMessage.MessageName, new Dictionary<string, object>
 		{
-			Dictionary<string, Action<Dictionary<string, object>>> dictionary = this.events;
+			{
+				"outMessage",
+				outMessage
+			},
+			{
+				"inMessage",
+				inMessage
+			}
+		});
+		return Task.CompletedTask;
+	}
+
+	// Token: 0x06000A97 RID: 2711 RVA: 0x00032654 File Offset: 0x00030854
+	public static void AddMessageListener(string messageName, Action<Dictionary<string, object>> listener)
+	{
+		if (WebSocketManager.events.ContainsKey(messageName))
+		{
+			Dictionary<string, Action<Dictionary<string, object>>> dictionary = WebSocketManager.events;
 			dictionary[messageName] = (Action<Dictionary<string, object>>)Delegate.Combine(dictionary[messageName], listener);
 			return;
 		}
 		Action<Dictionary<string, object>> action = null;
 		action = (Action<Dictionary<string, object>>)Delegate.Combine(action, listener);
-		this.events.Add(messageName, action);
+		WebSocketManager.events.Add(messageName, action);
 	}
 
-	// Token: 0x0600062B RID: 1579 RVA: 0x000252D0 File Offset: 0x000234D0
-	public void RemoveMessageListener(string messageName, Action<Dictionary<string, object>> listener)
+	// Token: 0x06000A98 RID: 2712 RVA: 0x000326AC File Offset: 0x000308AC
+	public static void RemoveMessageListener(string messageName, Action<Dictionary<string, object>> listener)
 	{
-		if (this.events.ContainsKey(messageName))
+		if (WebSocketManager.events.ContainsKey(messageName))
 		{
-			Dictionary<string, Action<Dictionary<string, object>>> dictionary = this.events;
+			Dictionary<string, Action<Dictionary<string, object>>> dictionary = WebSocketManager.events;
 			dictionary[messageName] = (Action<Dictionary<string, object>>)Delegate.Remove(dictionary[messageName], listener);
 		}
 	}
 
-	// Token: 0x0600062C RID: 1580 RVA: 0x00025310 File Offset: 0x00023510
-	public void TriggerMessage(string messageName, Dictionary<string, object> message = null)
+	// Token: 0x06000A99 RID: 2713 RVA: 0x000326E8 File Offset: 0x000308E8
+	public static void TriggerMessage(string messageName, Dictionary<string, object> message = null)
 	{
 		MonoBehaviourSingleton<ThreadManager>.Instance.Enqueue(delegate()
 		{
-			if (this.events.ContainsKey(messageName))
+			if (WebSocketManager.events.ContainsKey(messageName))
 			{
-				Action<Dictionary<string, object>> action = this.events[messageName];
+				Action<Dictionary<string, object>> action = WebSocketManager.events[messageName];
 				if (action == null)
 				{
 					return;
@@ -244,32 +299,27 @@ public class WebSocketManager : MonoBehaviourSingleton<WebSocketManager>
 		});
 	}
 
-	// Token: 0x0600062D RID: 1581 RVA: 0x00025350 File Offset: 0x00023550
-	private void OnApplicationQuit()
+	// Token: 0x04000626 RID: 1574
+	private static readonly Logger Logger = new Logger("WebsocketManager");
+
+	// Token: 0x04000627 RID: 1575
+	public static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
 	{
-		WebSocketManager.<OnApplicationQuit>d__25 <OnApplicationQuit>d__;
-		<OnApplicationQuit>d__.<>t__builder = AsyncVoidMethodBuilder.Create();
-		<OnApplicationQuit>d__.<>4__this = this;
-		<OnApplicationQuit>d__.<>1__state = -1;
-		<OnApplicationQuit>d__.<>t__builder.Start<WebSocketManager.<OnApplicationQuit>d__25>(ref <OnApplicationQuit>d__);
-	}
-
-	// Token: 0x0400034D RID: 845
-	private string uri;
-
-	// Token: 0x0400034E RID: 846
-	private SocketIO socket;
-
-	// Token: 0x0400034F RID: 847
-	private SocketIOOptions options = new SocketIOOptions
-	{
-		ReconnectionDelay = 2500.0,
-		ReconnectionDelayMax = 5000
+		Converters = 
+		{
+			new JsonStringEnumConverter()
+		}
 	};
 
-	// Token: 0x04000350 RID: 848
-	private CancellationTokenSource cancellationTokenSource;
+	// Token: 0x04000628 RID: 1576
+	private static Dictionary<string, Action<Dictionary<string, object>>> events = new Dictionary<string, Action<Dictionary<string, object>>>();
 
-	// Token: 0x04000351 RID: 849
-	private readonly Dictionary<string, Action<Dictionary<string, object>>> events = new Dictionary<string, Action<Dictionary<string, object>>>();
+	// Token: 0x04000629 RID: 1577
+	private static SocketIO socket = null;
+
+	// Token: 0x0400062A RID: 1578
+	private static CancellationTokenSource cancellationTokenSource = null;
+
+	// Token: 0x0400062B RID: 1579
+	private static bool forcePolling = false;
 }

@@ -3,25 +3,25 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// Token: 0x0200016A RID: 362
+// Token: 0x020001FE RID: 510
 public struct SynchronizedObjectsSnapshot : Snapshot
 {
-	// Token: 0x1700012E RID: 302
-	// (get) Token: 0x06000C6E RID: 3182 RVA: 0x0000F183 File Offset: 0x0000D383
-	// (set) Token: 0x06000C6F RID: 3183 RVA: 0x0000F18B File Offset: 0x0000D38B
+	// Token: 0x1700012D RID: 301
+	// (get) Token: 0x06000EEC RID: 3820 RVA: 0x00045702 File Offset: 0x00043902
+	// (set) Token: 0x06000EED RID: 3821 RVA: 0x0004570A File Offset: 0x0004390A
 	public double remoteTime { readonly get; set; }
 
-	// Token: 0x1700012F RID: 303
-	// (get) Token: 0x06000C70 RID: 3184 RVA: 0x0000F194 File Offset: 0x0000D394
-	// (set) Token: 0x06000C71 RID: 3185 RVA: 0x0000F19C File Offset: 0x0000D39C
+	// Token: 0x1700012E RID: 302
+	// (get) Token: 0x06000EEE RID: 3822 RVA: 0x00045713 File Offset: 0x00043913
+	// (set) Token: 0x06000EEF RID: 3823 RVA: 0x0004571B File Offset: 0x0004391B
 	public double localTime { readonly get; set; }
 
-	// Token: 0x17000130 RID: 304
-	// (get) Token: 0x06000C72 RID: 3186 RVA: 0x0000F1A5 File Offset: 0x0000D3A5
-	// (set) Token: 0x06000C73 RID: 3187 RVA: 0x0000F1AD File Offset: 0x0000D3AD
+	// Token: 0x1700012F RID: 303
+	// (get) Token: 0x06000EF0 RID: 3824 RVA: 0x00045724 File Offset: 0x00043924
+	// (set) Token: 0x06000EF1 RID: 3825 RVA: 0x0004572C File Offset: 0x0004392C
 	public List<SynchronizedObjectSnapshot> snapshots { readonly get; set; }
 
-	// Token: 0x06000C74 RID: 3188 RVA: 0x0000F1B6 File Offset: 0x0000D3B6
+	// Token: 0x06000EF2 RID: 3826 RVA: 0x00045735 File Offset: 0x00043935
 	public SynchronizedObjectsSnapshot(double remoteTime, double localTime, List<SynchronizedObjectSnapshot> snapshots)
 	{
 		this.remoteTime = remoteTime;
@@ -29,10 +29,9 @@ public struct SynchronizedObjectsSnapshot : Snapshot
 		this.snapshots = snapshots;
 	}
 
-	// Token: 0x06000C75 RID: 3189 RVA: 0x00041F68 File Offset: 0x00040168
+	// Token: 0x06000EF3 RID: 3827 RVA: 0x0004574C File Offset: 0x0004394C
 	public static void Interpolate(SynchronizedObjectsSnapshot from, SynchronizedObjectsSnapshot to, double t)
 	{
-		new List<SynchronizedObjectSnapshot>();
 		using (List<SynchronizedObjectSnapshot>.Enumerator enumerator = to.snapshots.GetEnumerator())
 		{
 			while (enumerator.MoveNext())

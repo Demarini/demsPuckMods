@@ -2,17 +2,17 @@
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000E2 RID: 226
+// Token: 0x0200003B RID: 59
 [RequireComponent(typeof(Rigidbody))]
 public class VelocityLean : MonoBehaviour
 {
-	// Token: 0x0600071D RID: 1821 RVA: 0x0000B890 File Offset: 0x00009A90
+	// Token: 0x0600016E RID: 366 RVA: 0x00007C00 File Offset: 0x00005E00
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x0600071E RID: 1822 RVA: 0x00029A48 File Offset: 0x00027C48
+	// Token: 0x0600016F RID: 367 RVA: 0x00007C10 File Offset: 0x00005E10
 	private void FixedUpdate()
 	{
 		float d = this.UseWorldLinearVelocity ? this.Rigidbody.linearVelocity.magnitude : this.MovementDirection.InverseTransformVector(this.Rigidbody.linearVelocity).z;
@@ -25,36 +25,36 @@ public class VelocityLean : MonoBehaviour
 		this.Rigidbody.AddTorque(-y * (this.Inverted ? (-base.transform.forward) : base.transform.forward) * this.angularForceMultiplier * this.AngularIntensity, ForceMode.Acceleration);
 	}
 
-	// Token: 0x04000430 RID: 1072
+	// Token: 0x0400011D RID: 285
 	[Header("Settings")]
 	[SerializeField]
 	private float linearForceMultiplier = 1f;
 
-	// Token: 0x04000431 RID: 1073
+	// Token: 0x0400011E RID: 286
 	[SerializeField]
 	private float angularForceMultiplier = 6f;
 
-	// Token: 0x04000432 RID: 1074
+	// Token: 0x0400011F RID: 287
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000433 RID: 1075
+	// Token: 0x04000120 RID: 288
 	[HideInInspector]
 	public float LinearIntensity = 1f;
 
-	// Token: 0x04000434 RID: 1076
+	// Token: 0x04000121 RID: 289
 	[HideInInspector]
 	public float AngularIntensity = 1f;
 
-	// Token: 0x04000435 RID: 1077
+	// Token: 0x04000122 RID: 290
 	[HideInInspector]
 	public bool Inverted;
 
-	// Token: 0x04000436 RID: 1078
+	// Token: 0x04000123 RID: 291
 	[HideInInspector]
 	public bool UseWorldLinearVelocity;
 
-	// Token: 0x04000437 RID: 1079
+	// Token: 0x04000124 RID: 292
 	[HideInInspector]
 	public Transform MovementDirection;
 }

@@ -3,11 +3,11 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Token: 0x02000014 RID: 20
+// Token: 0x020001E8 RID: 488
 public class NetworkBehaviourSingleton<T> : NetworkBehaviour where T : NetworkBehaviour
 {
-	// Token: 0x17000009 RID: 9
-	// (get) Token: 0x06000093 RID: 147 RVA: 0x000071F9 File Offset: 0x000053F9
+	// Token: 0x17000128 RID: 296
+	// (get) Token: 0x06000E89 RID: 3721 RVA: 0x00044550 File Offset: 0x00042750
 	public static T Instance
 	{
 		get
@@ -16,42 +16,45 @@ public class NetworkBehaviourSingleton<T> : NetworkBehaviour where T : NetworkBe
 		}
 	}
 
-	// Token: 0x06000094 RID: 148 RVA: 0x00010C78 File Offset: 0x0000EE78
+	// Token: 0x06000E8A RID: 3722 RVA: 0x00044558 File Offset: 0x00042758
 	public virtual void Awake()
 	{
 		if (NetworkBehaviourSingleton<T>.instance != null && NetworkBehaviourSingleton<T>.instance != this)
 		{
-			UnityEngine.Object.Destroy(base.gameObject);
+			Object.Destroy(base.gameObject);
 			return;
 		}
-		NetworkBehaviourSingleton<T>.instance = UnityEngine.Object.FindFirstObjectByType<T>();
-		UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
+		if (NetworkBehaviourSingleton<T>.instance == null)
+		{
+			NetworkBehaviourSingleton<T>.instance = (this as T);
+			Object.DontDestroyOnLoad(base.gameObject);
+		}
 	}
 
-	// Token: 0x06000095 RID: 149 RVA: 0x000071E7 File Offset: 0x000053E7
-	public void DestroyOnLoad()
+	// Token: 0x06000E8B RID: 3723 RVA: 0x000444BA File Offset: 0x000426BA
+	public void AllowSceneDestruction()
 	{
 		UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(base.gameObject, UnityEngine.SceneManagement.SceneManager.GetActiveScene());
 	}
 
-	// Token: 0x06000097 RID: 151 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
+	// Token: 0x06000E8D RID: 3725 RVA: 0x000445C4 File Offset: 0x000427C4
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000098 RID: 152 RVA: 0x00006C33 File Offset: 0x00004E33
+	// Token: 0x06000E8E RID: 3726 RVA: 0x000021FA File Offset: 0x000003FA
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000099 RID: 153 RVA: 0x00007200 File Offset: 0x00005400
+	// Token: 0x06000E8F RID: 3727 RVA: 0x000445DA File Offset: 0x000427DA
 	protected internal override string __getTypeName()
 	{
 		return "NetworkBehaviourSingleton`1";
 	}
 
-	// Token: 0x04000041 RID: 65
+	// Token: 0x040008EA RID: 2282
 	private static T instance;
 }

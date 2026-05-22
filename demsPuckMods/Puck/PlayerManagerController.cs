@@ -1,76 +1,92 @@
 ﻿using System;
 using System.Collections.Generic;
-using Unity.Netcode;
+using UnityEngine;
 
-// Token: 0x02000070 RID: 112
-public class PlayerManagerController : NetworkBehaviour
+// Token: 0x020000F9 RID: 249
+public class PlayerManagerController : MonoBehaviour
 {
-	// Token: 0x060002FB RID: 763 RVA: 0x00008D6F File Offset: 0x00006F6F
+	// Token: 0x06000737 RID: 1847 RVA: 0x00023744 File Offset: 0x00021944
 	private void Awake()
 	{
 		this.playerManager = base.GetComponent<PlayerManager>();
+		EventManager.AddEventListener("Event_Everyone_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerSpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerDespawned));
+		EventManager.AddEventListener("Event_Server_OnApprovedClientConnected", new Action<Dictionary<string, object>>(this.Event_Server_OnApprovedClientConnected));
 	}
 
-	// Token: 0x060002FC RID: 764 RVA: 0x000183C4 File Offset: 0x000165C4
+	// Token: 0x06000738 RID: 1848 RVA: 0x00002111 File Offset: 0x00000311
 	private void Start()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_OnClientConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerDespawned));
 	}
 
-	// Token: 0x060002FD RID: 765 RVA: 0x00018424 File Offset: 0x00016624
-	public override void OnDestroy()
+	// Token: 0x06000739 RID: 1849 RVA: 0x000237A0 File Offset: 0x000219A0
+	private void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnClientConnected", new Action<Dictionary<string, object>>(this.Event_OnClientConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerDespawned));
-		base.OnDestroy();
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerSpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerDespawned));
+		EventManager.RemoveEventListener("Event_Server_OnApprovedClientConnected", new Action<Dictionary<string, object>>(this.Event_Server_OnApprovedClientConnected));
 	}
 
-	// Token: 0x060002FE RID: 766 RVA: 0x00018488 File Offset: 0x00016688
-	private void Event_OnClientConnected(Dictionary<string, object> message)
-	{
-		ulong clientId = (ulong)message["clientId"];
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		this.playerManager.Server_SpawnPlayer(clientId, false);
-	}
-
-	// Token: 0x060002FF RID: 767 RVA: 0x000184C0 File Offset: 0x000166C0
-	private void Event_OnPlayerSpawned(Dictionary<string, object> message)
+	// Token: 0x0600073A RID: 1850 RVA: 0x000237F0 File Offset: 0x000219F0
+	private void Event_Everyone_OnPlayerSpawned(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
 		this.playerManager.AddPlayer(player);
 	}
 
-	// Token: 0x06000300 RID: 768 RVA: 0x000184EC File Offset: 0x000166EC
-	private void Event_OnPlayerDespawned(Dictionary<string, object> message)
+	// Token: 0x0600073B RID: 1851 RVA: 0x0002381C File Offset: 0x00021A1C
+	private void Event_Everyone_OnPlayerDespawned(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
 		this.playerManager.RemovePlayer(player);
 	}
 
-	// Token: 0x06000302 RID: 770 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
-	protected override void __initializeVariables()
+	// Token: 0x0600073C RID: 1852 RVA: 0x00023848 File Offset: 0x00021A48
+	private void Event_Server_OnApprovedClientConnected(Dictionary<string, object> message)
 	{
-		base.__initializeVariables();
+		ulong clientId = (ulong)message["clientId"];
+		ConnectionApproval connectionApproval = (ConnectionApproval)message["connectionApproval"];
+		ConnectionData connectionData = connectionApproval.ConnectionData;
+		PlayerData playerData = connectionApproval.PlayerData;
+		PlayerGameState gameState = new PlayerGameState
+		{
+			Phase = PlayerPhase.TeamSelect,
+			Team = PlayerTeam.None,
+			Role = PlayerRole.None
+		};
+		PlayerCustomizationState customizationState = new PlayerCustomizationState
+		{
+			FlagID = connectionData.FlagID,
+			HeadgearIDBlueAttacker = connectionData.HeadgearIDBlueAttacker,
+			HeadgearIDRedAttacker = connectionData.HeadgearIDRedAttacker,
+			HeadgearIDBlueGoalie = connectionData.HeadgearIDBlueGoalie,
+			HeadgearIDRedGoalie = connectionData.HeadgearIDRedGoalie,
+			MustacheID = connectionData.MustacheID,
+			BeardID = connectionData.BeardID,
+			JerseyIDBlueAttacker = connectionData.JerseyIDBlueAttacker,
+			JerseyIDRedAttacker = connectionData.JerseyIDRedAttacker,
+			JerseyIDBlueGoalie = connectionData.JerseyIDBlueGoalie,
+			JerseyIDRedGoalie = connectionData.JerseyIDRedGoalie,
+			StickSkinIDBlueAttacker = connectionData.StickSkinIDBlueAttacker,
+			StickSkinIDRedAttacker = connectionData.StickSkinIDRedAttacker,
+			StickSkinIDBlueGoalie = connectionData.StickSkinIDBlueGoalie,
+			StickSkinIDRedGoalie = connectionData.StickSkinIDRedGoalie,
+			StickShaftTapeIDBlueAttacker = connectionData.StickShaftTapeIDBlueAttacker,
+			StickShaftTapeIDRedAttacker = connectionData.StickShaftTapeIDRedAttacker,
+			StickShaftTapeIDBlueGoalie = connectionData.StickShaftTapeIDBlueGoalie,
+			StickShaftTapeIDRedGoalie = connectionData.StickShaftTapeIDRedGoalie,
+			StickBladeTapeIDBlueAttacker = connectionData.StickBladeTapeIDBlueAttacker,
+			StickBladeTapeIDRedAttacker = connectionData.StickBladeTapeIDRedAttacker,
+			StickBladeTapeIDBlueGoalie = connectionData.StickBladeTapeIDBlueGoalie,
+			StickBladeTapeIDRedGoalie = connectionData.StickBladeTapeIDRedGoalie
+		};
+		bool isMuted = BackendUtils.GetActivePlayerDataMute(playerData) != null;
+		this.playerManager.Server_SpawnPlayer(clientId, gameState, customizationState, connectionData.Handedness, playerData.steamId, playerData.username, playerData.number, playerData.patreonLevel, playerData.adminLevel, isMuted, false);
 	}
 
-	// Token: 0x06000303 RID: 771 RVA: 0x00006C33 File Offset: 0x00004E33
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
+	// Token: 0x0400045C RID: 1116
+	private static readonly global::Logger Logger = new global::Logger("PlayerManagerController");
 
-	// Token: 0x06000304 RID: 772 RVA: 0x00008D7D File Offset: 0x00006F7D
-	protected internal override string __getTypeName()
-	{
-		return "PlayerManagerController";
-	}
-
-	// Token: 0x040001AD RID: 429
+	// Token: 0x0400045D RID: 1117
 	private PlayerManager playerManager;
 }

@@ -1,155 +1,269 @@
 ﻿using System;
 using System.Collections.Generic;
-using SocketIOClient;
 using Steamworks;
-using Unity.Netcode;
-using UnityEngine;
 
-// Token: 0x020000AD RID: 173
-public class SteamIntegrationManagerController : MonoBehaviour
+// Token: 0x0200013A RID: 314
+public static class SteamIntegrationManagerController
 {
-	// Token: 0x06000516 RID: 1302 RVA: 0x0000A289 File Offset: 0x00008489
-	private void Awake()
+	// Token: 0x06000955 RID: 2389 RVA: 0x0002CB88 File Offset: 0x0002AD88
+	public static void Initialize()
 	{
-		this.steamIntegrationManager = base.GetComponent<SteamIntegrationManager>();
+		EventManager.AddEventListener("Event_Everyone_OnGamePhaseChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_Everyone_OnGamePhaseChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerGameStateChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_Everyone_OnPlayerGameStateChanged));
+		EventManager.AddEventListener("Event_Everyone_OnServerChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_Everyone_OnServerChanged));
+		EventManager.AddEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnClientStopped));
+		EventManager.AddEventListener("Event_OnPlayerDataChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnPlayerDataChanged));
+		EventManager.AddEventListener("Event_OnPlayerPartyDataChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnPlayerPartyDataChanged));
+		EventManager.AddEventListener("Event_OnScoreboardClickPlayer", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnScoreboardClickPlayer));
+		EventManager.AddEventListener("Event_OnModsClickFindMods", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnModsClickFindMods));
+		EventManager.AddEventListener("Event_OnModPreviewLinkClicked", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnModPreviewLinkClicked));
+		EventManager.AddEventListener("Event_OnFriendInviteButtonClicked", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnFriendInviteButtonClicked));
+		EventManager.AddEventListener("Event_OnGameLobbyJoinRequested", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnGameLobbyJoinRequested));
+		EventManager.AddEventListener("Event_OnAppearanceClickPurchaseItem", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnAppearanceClickPurchaseItem));
+		EventManager.AddEventListener("Event_OnMicroTxnAuthorizationResponse", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnMicroTxnAuthorizationResponse));
+		WebSocketManager.AddMessageListener("connected", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.WebSocket_Event_OnConnected));
+		WebSocketManager.AddMessageListener("playerAuthenticateResponse", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.WebSocket_Event_OnPlayerAuthenticateResponse));
+		WebSocketManager.AddMessageListener("playerJoinPartyResponse", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.WebSocket_Event_OnPlayerJoinPartyResponse));
 	}
 
-	// Token: 0x06000517 RID: 1303 RVA: 0x00021098 File Offset: 0x0001F298
-	private void Start()
+	// Token: 0x06000956 RID: 2390 RVA: 0x0002CCF8 File Offset: 0x0002AEF8
+	public static void Dispose()
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnClientDisconnected", new Action<Dictionary<string, object>>(this.Event_OnClientDisconnected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnGamePhaseChanged", new Action<Dictionary<string, object>>(this.Event_OnGamePhaseChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerRoleChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerRoleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnGotAuthTicketForWebApi", new Action<Dictionary<string, object>>(this.Event_Client_OnGotAuthTicketForWebApi));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPlayerDataReady", new Action<Dictionary<string, object>>(this.Event_Client_OnPlayerDataReady));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnScoreboardClickPlayer", new Action<Dictionary<string, object>>(this.Event_Client_OnScoreboardClickPlayer));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnServerConfiguration", new Action<Dictionary<string, object>>(this.Event_Client_OnServerConfiguration));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnModsClickFindMods", new Action<Dictionary<string, object>>(this.Event_Client_OnModsClickFindMods));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("connect", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnConnect));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.AddMessageListener("playerAuthenticateResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerAuthenticateResponse));
+		EventManager.RemoveEventListener("Event_Everyone_OnGamePhaseChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_Everyone_OnGamePhaseChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerGameStateChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_Everyone_OnPlayerGameStateChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnServerChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_Everyone_OnServerChanged));
+		EventManager.RemoveEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnClientStopped));
+		EventManager.RemoveEventListener("Event_OnPlayerDataChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnPlayerDataChanged));
+		EventManager.RemoveEventListener("Event_OnPlayerPartyDataChanged", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnPlayerPartyDataChanged));
+		EventManager.RemoveEventListener("Event_OnScoreboardClickPlayer", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnScoreboardClickPlayer));
+		EventManager.RemoveEventListener("Event_OnModsClickFindMods", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnModsClickFindMods));
+		EventManager.RemoveEventListener("Event_OnModPreviewLinkClicked", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnModPreviewLinkClicked));
+		EventManager.RemoveEventListener("Event_OnFriendInviteButtonClicked", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnFriendInviteButtonClicked));
+		EventManager.RemoveEventListener("Event_OnGameLobbyJoinRequested", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnGameLobbyJoinRequested));
+		EventManager.RemoveEventListener("Event_OnAppearanceClickPurchaseItem", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnAppearanceClickPurchaseItem));
+		EventManager.RemoveEventListener("Event_OnMicroTxnAuthorizationResponse", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.Event_OnMicroTxnAuthorizationResponse));
+		WebSocketManager.RemoveMessageListener("connected", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.WebSocket_Event_OnConnected));
+		WebSocketManager.RemoveMessageListener("playerAuthenticateResponse", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.WebSocket_Event_OnPlayerAuthenticateResponse));
+		WebSocketManager.RemoveMessageListener("playerJoinPartyResponse", new Action<Dictionary<string, object>>(SteamIntegrationManagerController.WebSocket_Event_OnPlayerJoinPartyResponse));
 	}
 
-	// Token: 0x06000518 RID: 1304 RVA: 0x000211BC File Offset: 0x0001F3BC
-	private void OnDestroy()
-	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnClientDisconnected", new Action<Dictionary<string, object>>(this.Event_OnClientDisconnected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnGamePhaseChanged", new Action<Dictionary<string, object>>(this.Event_OnGamePhaseChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerRoleChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerRoleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnGotAuthTicketForWebApi", new Action<Dictionary<string, object>>(this.Event_Client_OnGotAuthTicketForWebApi));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPlayerDataReady", new Action<Dictionary<string, object>>(this.Event_Client_OnPlayerDataReady));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnScoreboardClickPlayer", new Action<Dictionary<string, object>>(this.Event_Client_OnScoreboardClickPlayer));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnServerConfiguration", new Action<Dictionary<string, object>>(this.Event_Client_OnServerConfiguration));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnModsClickFindMods", new Action<Dictionary<string, object>>(this.Event_Client_OnModsClickFindMods));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("connect", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnConnect));
-		MonoBehaviourSingleton<WebSocketManager>.Instance.RemoveMessageListener("playerAuthenticateResponse", new Action<Dictionary<string, object>>(this.WebSocket_Event_OnPlayerAuthenticateResponse));
-	}
-
-	// Token: 0x06000519 RID: 1305 RVA: 0x000212E0 File Offset: 0x0001F4E0
-	private void Event_OnClientDisconnected(Dictionary<string, object> message)
-	{
-		ulong num = (ulong)message["clientId"];
-		if (NetworkManager.Singleton.LocalClientId != num)
-		{
-			return;
-		}
-		this.steamIntegrationManager.SetRichPresenceMainMenu();
-	}
-
-	// Token: 0x0600051A RID: 1306 RVA: 0x00021318 File Offset: 0x0001F518
-	private void Event_OnGamePhaseChanged(Dictionary<string, object> message)
+	// Token: 0x06000957 RID: 2391 RVA: 0x0002CE68 File Offset: 0x0002B068
+	private static void Event_Everyone_OnGamePhaseChanged(Dictionary<string, object> message)
 	{
 		GameState gameState = (GameState)message["gameState"];
-		this.steamIntegrationManager.UpdateRichPresencePhase(gameState.Phase);
-		this.steamIntegrationManager.UpdateRichPresenceScore(gameState.Phase != GamePhase.Warmup, gameState.Period, gameState.BlueScore, gameState.RedScore);
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			return;
+		}
+		SteamIntegrationManager.UpdateRichPresencePhase(gameState.Phase);
+		SteamIntegrationManager.UpdateRichPresenceScore(gameState.Phase != GamePhase.Warmup, gameState.Period, gameState.BlueScore, gameState.RedScore);
 	}
 
-	// Token: 0x0600051B RID: 1307 RVA: 0x00021370 File Offset: 0x0001F570
-	private void Event_OnPlayerRoleChanged(Dictionary<string, object> message)
+	// Token: 0x06000958 RID: 2392 RVA: 0x0002CEBC File Offset: 0x0002B0BC
+	private static void Event_Everyone_OnPlayerGameStateChanged(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
-		Server server = NetworkBehaviourSingleton<ServerManager>.Instance.Server;
-		GameState value = NetworkBehaviourSingleton<GameManager>.Instance.GameState.Value;
+		Server value = NetworkBehaviourSingleton<ServerManager>.Instance.Server.Value;
+		GameState value2 = NetworkBehaviourSingleton<GameManager>.Instance.GameState.Value;
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			return;
+		}
 		if (!player.IsLocalPlayer)
 		{
 			return;
 		}
-		PlayerTeam value2 = player.Team.Value;
-		if (value2 - PlayerTeam.Blue <= 1)
+		PlayerTeam team = player.Team;
+		if (team - PlayerTeam.Blue <= 1)
 		{
-			this.steamIntegrationManager.UpdateRichPresencePhase(value.Phase);
-			this.steamIntegrationManager.UpdateRichPresenceTeam(player.Team.Value);
-			this.steamIntegrationManager.UpdateRichPresenceRole(player.Role.Value);
-			this.steamIntegrationManager.UpdateRichPresenceScore(value.Phase != GamePhase.Warmup, value.Period, value.BlueScore, value.RedScore);
-			this.steamIntegrationManager.SetRichPresencePlaying(server, NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
+			SteamIntegrationManager.UpdateRichPresencePhase(value2.Phase);
+			SteamIntegrationManager.UpdateRichPresenceTeam(player.Team);
+			SteamIntegrationManager.UpdateRichPresenceRole(player.Role);
+			SteamIntegrationManager.UpdateRichPresenceScore(value2.Phase != GamePhase.Warmup, value2.Period, value2.BlueScore, value2.RedScore);
+			SteamIntegrationManager.SetRichPresencePlaying(value, MonoBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
 			return;
 		}
-		this.steamIntegrationManager.UpdateRichPresenceScore(value.Phase != GamePhase.Warmup, value.Period, value.BlueScore, value.RedScore);
-		this.steamIntegrationManager.SetRichPresenceSpectating(server, NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
+		SteamIntegrationManager.UpdateRichPresenceScore(value2.Phase != GamePhase.Warmup, value2.Period, value2.BlueScore, value2.RedScore);
+		SteamIntegrationManager.SetRichPresenceSpectating(value, MonoBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
 	}
 
-	// Token: 0x0600051C RID: 1308 RVA: 0x00021490 File Offset: 0x0001F690
-	private void Event_Client_OnGotAuthTicketForWebApi(Dictionary<string, object> message)
+	// Token: 0x06000959 RID: 2393 RVA: 0x0002CFAC File Offset: 0x0002B1AC
+	private static void Event_Everyone_OnServerChanged(Dictionary<string, object> message)
 	{
-		string value = (string)message["ticket"];
-		MonoBehaviourSingleton<WebSocketManager>.Instance.Emit("playerAuthenticateRequest", new Dictionary<string, object>
+		if (ApplicationManager.IsDedicatedGameServer)
 		{
-			{
-				"ticket",
-				value
-			}
-		}, "playerAuthenticateResponse");
+			return;
+		}
+		SteamIntegrationManager.UpdateRichPresenceScore(false, 0, 0, 0);
+		SteamIntegrationManager.SetRichPresenceSpectating(NetworkBehaviourSingleton<ServerManager>.Instance.Server.Value, 1);
 	}
 
-	// Token: 0x0600051D RID: 1309 RVA: 0x0000A297 File Offset: 0x00008497
-	private void Event_Client_OnPlayerDataReady(Dictionary<string, object> message)
+	// Token: 0x0600095A RID: 2394 RVA: 0x0002CFD4 File Offset: 0x0002B1D4
+	private static void Event_OnClientStopped(Dictionary<string, object> message)
 	{
-		this.steamIntegrationManager.GetLaunchCommandLine();
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			return;
+		}
+		SteamIntegrationManager.SetRichPresenceMainMenu();
 	}
 
-	// Token: 0x0600051E RID: 1310 RVA: 0x000214D4 File Offset: 0x0001F6D4
-	private void Event_Client_OnScoreboardClickPlayer(Dictionary<string, object> message)
+	// Token: 0x0600095B RID: 2395 RVA: 0x0002CFE4 File Offset: 0x0002B1E4
+	private static void Event_OnPlayerDataChanged(Dictionary<string, object> message)
+	{
+		bool flag = (PlayerData)message["oldPlayerData"] != null;
+		PlayerData playerData = (PlayerData)message["newPlayerData"];
+		if (!flag && playerData != null)
+		{
+			SteamIntegrationManager.GetLaunchCommandLine();
+		}
+	}
+
+	// Token: 0x0600095C RID: 2396 RVA: 0x0002D01C File Offset: 0x0002B21C
+	private static void Event_OnPlayerPartyDataChanged(Dictionary<string, object> message)
+	{
+		PlayerPartyData playerPartyData = (PlayerPartyData)message["oldPlayerPartyData"];
+		PlayerPartyData playerPartyData2 = (PlayerPartyData)message["newPlayerPartyData"];
+		bool flag = playerPartyData != null;
+		bool flag2 = playerPartyData2 != null;
+		bool flag3 = flag && playerPartyData.steamLobbyId != null;
+		bool flag4 = flag2 && playerPartyData2.steamLobbyId != null;
+		bool flag5 = flag2 && playerPartyData2.ownerSteamId == BackendManager.PlayerState.PlayerData.steamId;
+		bool flag6 = ((playerPartyData != null) ? playerPartyData.steamLobbyId : null) != ((playerPartyData2 != null) ? playerPartyData2.steamLobbyId : null);
+		bool flag7 = flag4 && flag6;
+		bool flag8 = flag3 && flag6;
+		bool flag9 = flag2 && !flag4 && flag5;
+		if (flag8)
+		{
+			SteamIntegrationManager.LeaveLobby(playerPartyData.steamLobbyId);
+		}
+		if (flag9)
+		{
+			SteamIntegrationManager.CreateLobby();
+		}
+		if (flag7)
+		{
+			SteamIntegrationManager.JoinLobby(playerPartyData2.steamLobbyId);
+		}
+	}
+
+	// Token: 0x0600095D RID: 2397 RVA: 0x0002D0F4 File Offset: 0x0002B2F4
+	private static void Event_OnScoreboardClickPlayer(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
 		SteamFriends.ActivateGameOverlayToUser("steamID", new CSteamID(ulong.Parse(player.SteamId.Value.ToString())));
 	}
 
-	// Token: 0x0600051F RID: 1311 RVA: 0x00021520 File Offset: 0x0001F720
-	private void Event_Client_OnServerConfiguration(Dictionary<string, object> message)
-	{
-		Server server = (Server)message["server"];
-		this.steamIntegrationManager.UpdateRichPresenceScore(false, 0, 0, 0);
-		this.steamIntegrationManager.SetRichPresenceSpectating(server, 1);
-	}
-
-	// Token: 0x06000520 RID: 1312 RVA: 0x0000A2A4 File Offset: 0x000084A4
-	private void Event_Client_OnModsClickFindMods(Dictionary<string, object> message)
+	// Token: 0x0600095E RID: 2398 RVA: 0x0002D13F File Offset: 0x0002B33F
+	private static void Event_OnModsClickFindMods(Dictionary<string, object> message)
 	{
 		SteamFriends.ActivateGameOverlayToWebPage("https://steamcommunity.com/app/2994020/workshop/", EActivateGameOverlayToWebPageMode.k_EActivateGameOverlayToWebPageMode_Default);
 	}
 
-	// Token: 0x06000521 RID: 1313 RVA: 0x0000A2B1 File Offset: 0x000084B1
-	private void WebSocket_Event_OnConnect(Dictionary<string, object> message)
+	// Token: 0x0600095F RID: 2399 RVA: 0x0002D14C File Offset: 0x0002B34C
+	private static void Event_OnModPreviewLinkClicked(Dictionary<string, object> message)
 	{
-		this.steamIntegrationManager.GetAuthTicketForWebApi();
+		string str = (string)message["id"];
+		SteamFriends.ActivateGameOverlayToWebPage("https://steamcommunity.com/sharedfiles/filedetails/?id=" + str, EActivateGameOverlayToWebPageMode.k_EActivateGameOverlayToWebPageMode_Default);
 	}
 
-	// Token: 0x06000522 RID: 1314 RVA: 0x0000A2BE File Offset: 0x000084BE
-	private void WebSocket_Event_OnPlayerAuthenticateResponse(Dictionary<string, object> message)
+	// Token: 0x06000960 RID: 2400 RVA: 0x0002D17C File Offset: 0x0002B37C
+	private static void Event_OnFriendInviteButtonClicked(Dictionary<string, object> message)
 	{
-		if (((SocketIOResponse)message["response"]).GetValue<PlayerAuthenticateResponse>(0).success)
+		string invitedSteamId = (string)message["steamId"];
+		PlayerPartyData partyData = BackendManager.PlayerState.PartyData;
+		if (partyData == null)
 		{
-			this.steamIntegrationManager.SetRichPresenceMainMenu();
+			return;
+		}
+		if (partyData.steamLobbyId != null)
+		{
+			SteamIntegrationManager.InviteToLobby(BackendManager.PlayerState.PartyData.steamLobbyId, invitedSteamId);
 		}
 	}
 
-	// Token: 0x040002D1 RID: 721
-	private SteamIntegrationManager steamIntegrationManager;
+	// Token: 0x06000961 RID: 2401 RVA: 0x0002D1C6 File Offset: 0x0002B3C6
+	private static void Event_OnGameLobbyJoinRequested(Dictionary<string, object> message)
+	{
+		SteamIntegrationManager.JoinLobby((string)message["lobbyId"]);
+	}
+
+	// Token: 0x06000962 RID: 2402 RVA: 0x0002D1E0 File Offset: 0x0002B3E0
+	private static void Event_OnAppearanceClickPurchaseItem(Dictionary<string, object> message)
+	{
+		Item item = (Item)message["item"];
+		EventManager.TriggerEvent("Event_OnTransactionStarting", new Dictionary<string, object>
+		{
+			{
+				"itemId",
+				item.id
+			}
+		});
+		if (!SteamUtils.IsOverlayEnabled())
+		{
+			EventManager.TriggerEvent("Event_OnTransactionStartFailed", new Dictionary<string, object>
+			{
+				{
+					"error",
+					"Steam overlay disabled"
+				}
+			});
+			return;
+		}
+		WebSocketManager.Emit("playerStartPurchaseRequest", new Dictionary<string, object>
+		{
+			{
+				"itemId",
+				item.id
+			}
+		}, "playerStartPurchaseResponse");
+	}
+
+	// Token: 0x06000963 RID: 2403 RVA: 0x0002D274 File Offset: 0x0002B474
+	private static void Event_OnMicroTxnAuthorizationResponse(Dictionary<string, object> message)
+	{
+		bool flag = (bool)message["authorized"];
+		ulong num = (ulong)message["orderId"];
+		if (flag)
+		{
+			WebSocketManager.Emit("playerCompletePurchaseRequest", new Dictionary<string, object>
+			{
+				{
+					"orderId",
+					num
+				}
+			}, "playerCompletePurchaseResponse");
+		}
+	}
+
+	// Token: 0x06000964 RID: 2404 RVA: 0x0002D2C9 File Offset: 0x0002B4C9
+	private static void WebSocket_Event_OnConnected(Dictionary<string, object> message)
+	{
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			return;
+		}
+		SteamIntegrationManager.GetTicketForWebApi();
+	}
+
+	// Token: 0x06000965 RID: 2405 RVA: 0x0002D2D8 File Offset: 0x0002B4D8
+	private static void WebSocket_Event_OnPlayerAuthenticateResponse(Dictionary<string, object> message)
+	{
+		if (((InMessage)message["inMessage"]).GetData<PlayerAuthenticateResponse>().success)
+		{
+			SteamIntegrationManager.SetRichPresenceMainMenu();
+		}
+	}
+
+	// Token: 0x06000966 RID: 2406 RVA: 0x0002D2FC File Offset: 0x0002B4FC
+	private static void WebSocket_Event_OnPlayerJoinPartyResponse(Dictionary<string, object> message)
+	{
+		OutMessage outMessage = (OutMessage)message["outMessage"];
+		Response<object, BaseErrorResponseData> data = ((InMessage)message["inMessage"]).GetData<PlayerJoinPartyResponse>();
+		string text = (string)outMessage.Data["steamLobbyId"];
+		if (!data.success && text != null)
+		{
+			SteamIntegrationManager.LeaveLobby(text);
+		}
+	}
 }

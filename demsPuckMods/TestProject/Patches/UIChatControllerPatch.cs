@@ -68,8 +68,11 @@ namespace MOTD.Patches
                 if (_chatManagerInstance == null) { Debug.LogWarning("[MOTD] ChatManager.Instance is null"); return; }
 
                 var targets = new ulong[] { clientId };
+                // Post-2026-05 game update: Server_SendChatMessage takes (string content, string color, ulong[] clientIds).
+                // null color → default. These payloads are never user-visible — they're intercepted by the
+                // AddChatMessage prefix below as "!MOTD"/"!ENDMOTD" wire frames — so color is moot.
                 for (int i = 0; i < messages.Length; i++)
-                    _sendChatMethod.Invoke(_chatManagerInstance, new object[] { messages[i], targets });
+                    _sendChatMethod.Invoke(_chatManagerInstance, new object[] { messages[i], null, targets });
             }
             catch (Exception e)
             {
@@ -148,8 +151,9 @@ namespace MOTD.Patches
             _chatManagerType = AccessTools.TypeByName("ChatManager");
             if (_chatManagerType == null) { Debug.LogWarning("[MOTD] ChatManager not found"); return; }
             _chatManagerInstanceGetter = AccessTools.PropertyGetter(_chatManagerType.BaseType, "Instance");
-            _sendChatMethod = AccessTools.Method(_chatManagerType, "Server_SendChatMessageToClients", new Type[] { typeof(string), typeof(ulong[]) });
-            if (_sendChatMethod == null) Debug.LogWarning("[MOTD] Server_SendChatMessageToClients not found");
+            // Post-2026-05 game update: renamed from Server_SendChatMessageToClients and gained a color parameter.
+            _sendChatMethod = AccessTools.Method(_chatManagerType, "Server_SendChatMessage", new Type[] { typeof(string), typeof(string), typeof(ulong[]) });
+            if (_sendChatMethod == null) Debug.LogWarning("[MOTD] Server_SendChatMessage(string, string, ulong[]) not found");
         }
 
         static List<string> ChunkString(string s, int maxBytesPerChunk)

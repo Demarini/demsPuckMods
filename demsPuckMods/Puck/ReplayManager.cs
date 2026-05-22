@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// Token: 0x02000089 RID: 137
-public class ReplayManager : NetworkBehaviourSingleton<ReplayManager>
+// Token: 0x0200010C RID: 268
+public class ReplayManager : MonoBehaviourSingleton<ReplayManager>
 {
-	// Token: 0x0600035C RID: 860 RVA: 0x0000921E File Offset: 0x0000741E
+	// Token: 0x06000762 RID: 1890 RVA: 0x00023FCE File Offset: 0x000221CE
 	public override void Awake()
 	{
 		base.Awake();
@@ -14,19 +14,19 @@ public class ReplayManager : NetworkBehaviourSingleton<ReplayManager>
 		this.ReplayPlayer = base.GetComponent<ReplayPlayer>();
 	}
 
-	// Token: 0x0600035D RID: 861 RVA: 0x0000923E File Offset: 0x0000743E
+	// Token: 0x06000763 RID: 1891 RVA: 0x00023FEE File Offset: 0x000221EE
 	public void Server_StartRecording()
 	{
 		this.ReplayRecorder.Server_StartRecording(this.tickRate);
 	}
 
-	// Token: 0x0600035E RID: 862 RVA: 0x00009251 File Offset: 0x00007451
+	// Token: 0x06000764 RID: 1892 RVA: 0x00024001 File Offset: 0x00022201
 	public void Server_StopRecording()
 	{
 		this.ReplayRecorder.Server_StopRecording();
 	}
 
-	// Token: 0x0600035F RID: 863 RVA: 0x00018EFC File Offset: 0x000170FC
+	// Token: 0x06000765 RID: 1893 RVA: 0x00024010 File Offset: 0x00022210
 	public void Server_StartReplaying(float secondsToReplay)
 	{
 		SortedList<int, List<ValueTuple<string, object>>> sortedList = new SortedList<int, List<ValueTuple<string, object>>>(this.ReplayRecorder.EventMap);
@@ -40,38 +40,23 @@ public class ReplayManager : NetworkBehaviourSingleton<ReplayManager>
 		this.ReplayPlayer.Server_StartReplay(sortedList, this.tickRate, fromTick);
 	}
 
-	// Token: 0x06000360 RID: 864 RVA: 0x0000925E File Offset: 0x0000745E
+	// Token: 0x06000766 RID: 1894 RVA: 0x00024063 File Offset: 0x00022263
 	public void Server_StopReplaying()
 	{
 		this.ReplayPlayer.Server_StopReplay();
 	}
 
-	// Token: 0x06000362 RID: 866 RVA: 0x00018F50 File Offset: 0x00017150
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
+	// Token: 0x0400049B RID: 1179
+	private static readonly global::Logger Logger = new global::Logger("ReplayManager");
 
-	// Token: 0x06000363 RID: 867 RVA: 0x0000927B File Offset: 0x0000747B
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000364 RID: 868 RVA: 0x00009285 File Offset: 0x00007485
-	protected internal override string __getTypeName()
-	{
-		return "ReplayManager";
-	}
-
-	// Token: 0x04000201 RID: 513
+	// Token: 0x0400049C RID: 1180
 	[Header("Settings")]
 	[SerializeField]
 	private int tickRate = 15;
 
-	// Token: 0x04000202 RID: 514
+	// Token: 0x0400049D RID: 1181
 	public ReplayRecorder ReplayRecorder;
 
-	// Token: 0x04000203 RID: 515
+	// Token: 0x0400049E RID: 1182
 	public ReplayPlayer ReplayPlayer;
 }

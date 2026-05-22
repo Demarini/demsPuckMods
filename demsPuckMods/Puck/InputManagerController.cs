@@ -1,69 +1,65 @@
 ﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
 
-// Token: 0x02000043 RID: 67
-public class InputManagerController : MonoBehaviour
+// Token: 0x020000BF RID: 191
+public static class InputManagerController
 {
-	// Token: 0x060001E4 RID: 484 RVA: 0x00008189 File Offset: 0x00006389
-	private void Awake()
+	// Token: 0x060005E1 RID: 1505 RVA: 0x00020201 File Offset: 0x0001E401
+	public static void Initialize()
 	{
-		this.inputManager = base.GetComponent<InputManager>();
+		if (!ApplicationManager.IsDedicatedGameServer)
+		{
+			InputManager.LoadKeyBinds();
+		}
+		InputManagerController.AddSettingsEventListeners();
 	}
 
-	// Token: 0x060001E5 RID: 485 RVA: 0x0001580C File Offset: 0x00013A0C
-	private void Start()
+	// Token: 0x060005E2 RID: 1506 RVA: 0x00020214 File Offset: 0x0001E414
+	public static void Dispose()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsKeyBindClicked", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsKeyBindClicked));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsKeyBindTypeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsKeyBindTypeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsResetToDefault", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsResetToDefault));
-		this.inputManager.LoadKeyBinds();
+		InputManagerController.RemoveSettingsEventListeners();
+		if (!ApplicationManager.IsDedicatedGameServer)
+		{
+			InputManager.SaveKeyBinds();
+		}
 	}
 
-	// Token: 0x060001E6 RID: 486 RVA: 0x00015878 File Offset: 0x00013A78
-	private void OnDestroy()
+	// Token: 0x060005E3 RID: 1507 RVA: 0x00020228 File Offset: 0x0001E428
+	private static void AddSettingsEventListeners()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsKeyBindClicked", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsKeyBindClicked));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsKeyBindTypeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsKeyBindTypeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsResetToDefault", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsResetToDefault));
+		EventManager.AddEventListener("Event_OnSettingsKeyBindInputClicked", new Action<Dictionary<string, object>>(InputManagerController.Event_OnSettingsKeyBindInputClicked));
+		EventManager.AddEventListener("Event_OnSettingsKeyBindInputInteractionChanged", new Action<Dictionary<string, object>>(InputManagerController.Event_OnSettingsKeyBindInputInteractionChanged));
+		EventManager.AddEventListener("Event_OnPopupClickOk", new Action<Dictionary<string, object>>(InputManagerController.Event_OnPopupClickOk));
 	}
 
-	// Token: 0x060001E7 RID: 487 RVA: 0x000158D8 File Offset: 0x00013AD8
-	private void Event_Client_OnSettingsKeyBindClicked(Dictionary<string, object> message)
+	// Token: 0x060005E4 RID: 1508 RVA: 0x00020278 File Offset: 0x0001E478
+	private static void RemoveSettingsEventListeners()
+	{
+		EventManager.RemoveEventListener("Event_OnSettingsKeyBindInputClicked", new Action<Dictionary<string, object>>(InputManagerController.Event_OnSettingsKeyBindInputClicked));
+		EventManager.RemoveEventListener("Event_OnSettingsKeyBindInputInteractionChanged", new Action<Dictionary<string, object>>(InputManagerController.Event_OnSettingsKeyBindInputInteractionChanged));
+		EventManager.RemoveEventListener("Event_OnPopupClickOk", new Action<Dictionary<string, object>>(InputManagerController.Event_OnPopupClickOk));
+	}
+
+	// Token: 0x060005E5 RID: 1509 RVA: 0x000202C7 File Offset: 0x0001E4C7
+	private static void Event_OnSettingsKeyBindInputClicked(Dictionary<string, object> message)
+	{
+		InputManager.RebindButtonInteractively((string)message["actionName"]);
+	}
+
+	// Token: 0x060005E6 RID: 1510 RVA: 0x000202E0 File Offset: 0x0001E4E0
+	private static void Event_OnSettingsKeyBindInputInteractionChanged(Dictionary<string, object> message)
 	{
 		string actionName = (string)message["actionName"];
-		this.inputManager.RebindButtonInteractively(actionName);
+		KeyBindInteraction keyBindInteraction = (KeyBindInteraction)message["interaction"];
+		InputManager.SetActionInteractions(actionName, Utils.GetInteractionFromKeyBindInteraction(keyBindInteraction));
 	}
 
-	// Token: 0x060001E8 RID: 488 RVA: 0x00015904 File Offset: 0x00013B04
-	private void Event_Client_OnSettingsKeyBindTypeChanged(Dictionary<string, object> message)
+	// Token: 0x060005E7 RID: 1511 RVA: 0x00020319 File Offset: 0x0001E519
+	private static void Event_OnPopupClickOk(Dictionary<string, object> message)
 	{
-		string text = (string)message["actionName"];
-		string humanizedInteraction = (string)message["type"];
-		if (!this.inputManager.RebindableInputActions.ContainsKey(text))
+		if (((Popup)message["popup"]).Name == "settingsResetToDefault")
 		{
-			return;
+			InputManager.ResetToDefault();
 		}
-		if (this.inputManager.RebindableInputActions[text].bindings[0].effectiveInteractions == Utils.GetInteractionFromHumanizedInteraction(humanizedInteraction))
-		{
-			return;
-		}
-		this.inputManager.SetActionInteractions(text, Utils.GetInteractionFromHumanizedInteraction(humanizedInteraction));
-		this.inputManager.SaveKeyBinds();
 	}
-
-	// Token: 0x060001E9 RID: 489 RVA: 0x00008197 File Offset: 0x00006397
-	private void OnApplicationQuit()
-	{
-		this.inputManager.SaveKeyBinds();
-	}
-
-	// Token: 0x060001EA RID: 490 RVA: 0x000081A4 File Offset: 0x000063A4
-	private void Event_Client_OnSettingsResetToDefault(Dictionary<string, object> message)
-	{
-		this.inputManager.ResetToDefault();
-	}
-
-	// Token: 0x04000126 RID: 294
-	private InputManager inputManager;
 }

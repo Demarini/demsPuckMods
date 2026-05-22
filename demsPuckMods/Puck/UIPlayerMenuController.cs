@@ -1,25 +1,21 @@
 ﻿using System;
-using UnityEngine;
 
-// Token: 0x02000120 RID: 288
-public class UIPlayerMenuController : MonoBehaviour
+// Token: 0x020001AF RID: 431
+public class UIPlayerMenuController : UIViewController<UIPlayerMenu>
 {
-	// Token: 0x06000A2C RID: 2604 RVA: 0x0000D7EE File Offset: 0x0000B9EE
-	private void Awake()
+	// Token: 0x06000CB9 RID: 3257 RVA: 0x0003C234 File Offset: 0x0003A434
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiPlayerMenu = base.GetComponent<UIPlayerMenu>();
 	}
 
-	// Token: 0x06000A2D RID: 2605 RVA: 0x00006C1B File Offset: 0x00004E1B
-	private void Start()
+	// Token: 0x06000CBA RID: 3258 RVA: 0x0003C248 File Offset: 0x0003A448
+	public override void OnDestroy()
 	{
+		base.OnDestroy();
 	}
 
-	// Token: 0x06000A2E RID: 2606 RVA: 0x00006C1B File Offset: 0x00004E1B
-	private void OnDestroy()
-	{
-	}
-
-	// Token: 0x04000603 RID: 1539
+	// Token: 0x0400079F RID: 1951
 	private UIPlayerMenu uiPlayerMenu;
 }

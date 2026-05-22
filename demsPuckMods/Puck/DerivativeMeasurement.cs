@@ -1,10 +1,10 @@
 ﻿using System;
 
-// Token: 0x02000163 RID: 355
+// Token: 0x020001F3 RID: 499
 public enum DerivativeMeasurement
 {
-	// Token: 0x04000713 RID: 1811
+	// Token: 0x040008FA RID: 2298
 	Velocity,
-	// Token: 0x04000714 RID: 1812
+	// Token: 0x040008FB RID: 2299
 	ErrorRateOfChange
 }

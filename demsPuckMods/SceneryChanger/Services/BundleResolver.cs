@@ -125,6 +125,30 @@ namespace SceneryChanger.Services
                     info = JsonUtility.FromJson<AssetInformation>(json);
                     Debug.Log($"[BundleResolver] Loaded AssetInformation via JsonUtility: music={info.musicEnabled} ambient={info.ambientAudioEnabled} glass={info.useGlass}");
                 }
+
+                // Apply user overlay if present. AssetInformation.local.json sits next to the
+                // base file and only needs to contain the fields the user wants to override —
+                // PopulateObject merges those onto the base, leaving missing fields untouched.
+                // Steam doesn't manage files it didn't place, so .local.json survives workshop
+                // updates.
+                try
+                {
+                    var localPath = Path.Combine(folder, "AssetInformation.local.json");
+                    if (File.Exists(localPath))
+                    {
+                        var localJson = File.ReadAllText(localPath);
+                        if (!string.IsNullOrWhiteSpace(localJson))
+                        {
+                            Newtonsoft.Json.JsonConvert.PopulateObject(localJson, info);
+                            Debug.Log($"[BundleResolver] Applied AssetInformation.local.json overrides: music={info.musicEnabled}/{info.musicVolume} ambient={info.ambientAudioEnabled}/{info.ambientAudioVolume} glass={info.useGlass}");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[BundleResolver] AssetInformation.local.json overlay failed: {ex.Message}");
+                }
+
                 return info;
             }
             catch (Exception ex)

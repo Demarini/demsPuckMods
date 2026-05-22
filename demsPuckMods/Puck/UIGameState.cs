@@ -1,98 +1,70 @@
 ﻿using System;
-using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x0200010A RID: 266
-public class UIGameState : UIComponent<UIGameState>
+// Token: 0x02000191 RID: 401
+public class UIGameState : UIView
 {
-	// Token: 0x0600094B RID: 2379 RVA: 0x00039064 File Offset: 0x00037264
+	// Token: 0x06000BAC RID: 2988 RVA: 0x00037580 File Offset: 0x00035780
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("GameStateContainer", null);
-		this.gameTimeLabel = this.container.Query("GameTime", null);
-		this.gamePhaseLabel = this.container.Query("GamePhase", null);
-		this.blueScoreLabel = this.container.Query("BlueScore", null);
-		this.redScoreLabel = this.container.Query("RedScore", null);
+		base.View = rootVisualElement.Query("GameStateView", null);
+		this.gameState = base.View.Query("GameState", null);
+		this.blueScoreLabel = this.gameState.Query("BlueScoreLabel", null);
+		this.redScoreLabel = this.gameState.Query("RedScoreLabel", null);
+		this.timeLabel = this.gameState.Query("TimeLabel", null);
+		this.phaseLabel = this.gameState.Query("PhaseLabel", null);
 	}
 
-	// Token: 0x0600094C RID: 2380 RVA: 0x0000CD2B File Offset: 0x0000AF2B
-	public override void Show()
+	// Token: 0x06000BAD RID: 2989 RVA: 0x0003311A File Offset: 0x0003131A
+	public override bool Show()
 	{
-		if (MonoBehaviourSingleton<SettingsManager>.Instance.ShowGameUserInterface == 0)
+		return SettingsManager.ShowGameUserInterface && base.Show();
+	}
+
+	// Token: 0x06000BAE RID: 2990 RVA: 0x00037630 File Offset: 0x00035830
+	public void SetScore(PlayerTeam team, int score)
+	{
+		if (team == PlayerTeam.Blue)
 		{
+			this.blueScoreLabel.text = string.Format("{0}", score);
 			return;
 		}
-		base.Show();
+		if (team == PlayerTeam.Red)
+		{
+			this.redScoreLabel.text = string.Format("{0}", score);
+		}
 	}
 
-	// Token: 0x0600094D RID: 2381 RVA: 0x0000CD40 File Offset: 0x0000AF40
-	public void SetBlueTeamScore(int score)
+	// Token: 0x06000BAF RID: 2991 RVA: 0x0003767C File Offset: 0x0003587C
+	public void SetTick(int tick)
 	{
-		if (Application.isBatchMode)
+		TimeSpan timeSpan = TimeSpan.FromSeconds((double)tick);
+		if (timeSpan.TotalHours < 1.0)
 		{
+			this.timeLabel.text = string.Format("{0:D2}:{1:D2}", timeSpan.Minutes, timeSpan.Seconds);
 			return;
 		}
-		this.blueScoreLabel.text = string.Format("{0}", score);
+		this.timeLabel.text = string.Format("{0:D2}:{1:D2}:{2:D2}", (int)timeSpan.TotalHours, timeSpan.Minutes, timeSpan.Seconds);
 	}
 
-	// Token: 0x0600094E RID: 2382 RVA: 0x0000CD65 File Offset: 0x0000AF65
-	public void SetRedTeamScore(int score)
+	// Token: 0x06000BB0 RID: 2992 RVA: 0x0003770B File Offset: 0x0003590B
+	public void SetPhase(string text)
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		this.redScoreLabel.text = string.Format("{0}", score);
+		this.phaseLabel.text = text;
 	}
 
-	// Token: 0x0600094F RID: 2383 RVA: 0x000390F8 File Offset: 0x000372F8
-	public void SetGameTime(float time)
-	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		TimeSpan timeSpan = TimeSpan.FromSeconds((double)time);
-		this.gameTimeLabel.text = (timeSpan.ToString("mm':'ss") ?? "");
-	}
+	// Token: 0x04000701 RID: 1793
+	private VisualElement gameState;
 
-	// Token: 0x06000950 RID: 2384 RVA: 0x0000CD8A File Offset: 0x0000AF8A
-	public void SetGamePhase(string text)
-	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		this.gamePhaseLabel.text = text;
-	}
-
-	// Token: 0x06000952 RID: 2386 RVA: 0x00039138 File Offset: 0x00037338
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
-
-	// Token: 0x06000953 RID: 2387 RVA: 0x0000CDA8 File Offset: 0x0000AFA8
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000954 RID: 2388 RVA: 0x0000CDB2 File Offset: 0x0000AFB2
-	protected internal override string __getTypeName()
-	{
-		return "UIGameState";
-	}
-
-	// Token: 0x040005A2 RID: 1442
-	private Label gameTimeLabel;
-
-	// Token: 0x040005A3 RID: 1443
-	private Label gamePhaseLabel;
-
-	// Token: 0x040005A4 RID: 1444
+	// Token: 0x04000702 RID: 1794
 	private Label blueScoreLabel;
 
-	// Token: 0x040005A5 RID: 1445
+	// Token: 0x04000703 RID: 1795
 	private Label redScoreLabel;
+
+	// Token: 0x04000704 RID: 1796
+	private Label timeLabel;
+
+	// Token: 0x04000705 RID: 1797
+	private Label phaseLabel;
 }

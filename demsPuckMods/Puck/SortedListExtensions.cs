@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 
-// Token: 0x02000166 RID: 358
+// Token: 0x020001F7 RID: 503
 public static class SortedListExtensions
 {
-	// Token: 0x06000C62 RID: 3170 RVA: 0x00041C44 File Offset: 0x0003FE44
+	// Token: 0x06000ED0 RID: 3792 RVA: 0x00044E40 File Offset: 0x00043040
 	public static void RemoveRange<T, U>(this SortedList<T, U> list, int amount)
 	{
 		int num = 0;

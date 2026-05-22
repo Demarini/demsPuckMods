@@ -1,25 +1,29 @@
 ﻿using System;
-using UnityEngine;
+using System.Collections.Generic;
 
-// Token: 0x020000D0 RID: 208
-public class WebSocketManagerController : MonoBehaviour
+// Token: 0x02000165 RID: 357
+public static class WebSocketManagerController
 {
-	// Token: 0x0600063B RID: 1595 RVA: 0x0000AF0E File Offset: 0x0000910E
-	private void Awake()
+	// Token: 0x06000AAD RID: 2733 RVA: 0x00032E5A File Offset: 0x0003105A
+	public static void Initialize()
 	{
-		this.webSocketManager = base.GetComponent<WebSocketManager>();
+		EventManager.AddEventListener("Event_OnSteamConnected", new Action<Dictionary<string, object>>(WebSocketManagerController.Event_OnSteamConnected));
 	}
 
-	// Token: 0x0600063C RID: 1596 RVA: 0x00006C1B File Offset: 0x00004E1B
-	private void Start()
+	// Token: 0x06000AAE RID: 2734 RVA: 0x00032E72 File Offset: 0x00031072
+	public static void Dispose()
 	{
+		WebSocketManager.Disconnect();
+		EventManager.RemoveEventListener("Event_OnSteamConnected", new Action<Dictionary<string, object>>(WebSocketManagerController.Event_OnSteamConnected));
 	}
 
-	// Token: 0x0600063D RID: 1597 RVA: 0x00006C1B File Offset: 0x00004E1B
-	private void OnDestroy()
+	// Token: 0x06000AAF RID: 2735 RVA: 0x00032E90 File Offset: 0x00031090
+	private static void Event_OnSteamConnected(Dictionary<string, object> message)
 	{
+		if (WebSocketManager.IsConnected || WebSocketManager.IsConnectionInProgress || WebSocketManager.IsReconnecting)
+		{
+			return;
+		}
+		WebSocketManager.Connect("wss://puck1.nasejevs.com");
 	}
-
-	// Token: 0x04000365 RID: 869
-	private WebSocketManager webSocketManager;
 }

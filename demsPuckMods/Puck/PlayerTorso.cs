@@ -1,54 +1,72 @@
 ﻿using System;
-using System.Linq;
-using AYellowpaper.SerializedCollections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
-// Token: 0x020000DE RID: 222
+// Token: 0x02000036 RID: 54
 [RequireComponent(typeof(MeshRendererTexturer))]
+[ExecuteInEditMode]
 public class PlayerTorso : MonoBehaviour
 {
-	// Token: 0x1700009D RID: 157
-	// (get) Token: 0x060006B9 RID: 1721 RVA: 0x0000B5F8 File Offset: 0x000097F8
-	public string[] TextureNames
-	{
-		get
-		{
-			return this.textureMap.Keys.ToArray<string>();
-		}
-	}
-
-	// Token: 0x060006BA RID: 1722 RVA: 0x0000B60A File Offset: 0x0000980A
+	// Token: 0x06000111 RID: 273 RVA: 0x00005510 File Offset: 0x00003710
 	private void Awake()
 	{
 		this.meshRendererTexturer = base.GetComponent<MeshRendererTexturer>();
 	}
 
-	// Token: 0x060006BB RID: 1723 RVA: 0x0000B618 File Offset: 0x00009818
-	public void SetTexture(string name)
+	// Token: 0x06000112 RID: 274 RVA: 0x0000551E File Offset: 0x0000371E
+	public void SetUsername(string username)
 	{
-		if (!this.textureMap.ContainsKey(name))
+		if (string.IsNullOrEmpty(username))
 		{
+			this.usernameText.gameObject.SetActive(false);
 			return;
 		}
-		if (!this.meshRendererTexturer)
+		this.usernameText.text = username;
+		this.usernameText.gameObject.SetActive(true);
+	}
+
+	// Token: 0x06000113 RID: 275 RVA: 0x00005557 File Offset: 0x00003757
+	public void SetNumber(string number)
+	{
+		if (string.IsNullOrEmpty(number))
 		{
+			this.numberText.gameObject.SetActive(false);
 			return;
 		}
-		this.meshRendererTexturer.SetTexture(this.textureMap[name]);
+		this.numberText.text = number;
+		this.numberText.gameObject.SetActive(true);
 	}
 
-	// Token: 0x060006BC RID: 1724 RVA: 0x0000B64E File Offset: 0x0000984E
-	private void OnDestroy()
+	// Token: 0x06000114 RID: 276 RVA: 0x00005590 File Offset: 0x00003790
+	public void SetJerseyID(int jerseyID, PlayerTeam team)
 	{
-		this.textureMap.Clear();
-		this.textureMap = null;
+		Jersey jersey = this.jerseys.Find((Jersey j) => j.ID == jerseyID && j.IsForTeam(team));
+		if (jersey == null)
+		{
+			PlayerTorso.Logger.Warning(string.Format("Tried to set invalid jerseyID {0} for team {1}", jerseyID, team));
+			return;
+		}
+		this.meshRendererTexturer.SetTexture(jersey.Texture);
 	}
 
-	// Token: 0x040003E3 RID: 995
+	// Token: 0x040000CA RID: 202
+	private static readonly global::Logger Logger = new global::Logger("PlayerTorso");
+
+	// Token: 0x040000CB RID: 203
+	[Header("Settings")]
+	[SerializeField]
+	private List<Jersey> jerseys = new List<Jersey>();
+
+	// Token: 0x040000CC RID: 204
 	[Header("References")]
 	[SerializeField]
-	private SerializedDictionary<string, Texture> textureMap = new SerializedDictionary<string, Texture>();
+	private TMP_Text usernameText;
 
-	// Token: 0x040003E4 RID: 996
+	// Token: 0x040000CD RID: 205
+	[SerializeField]
+	private TMP_Text numberText;
+
+	// Token: 0x040000CE RID: 206
 	private MeshRendererTexturer meshRendererTexturer;
 }

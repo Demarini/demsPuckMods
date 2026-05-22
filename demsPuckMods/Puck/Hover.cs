@@ -2,17 +2,17 @@
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000D5 RID: 213
+// Token: 0x02000021 RID: 33
 [RequireComponent(typeof(Rigidbody))]
 public class Hover : MonoBehaviour
 {
-	// Token: 0x06000672 RID: 1650 RVA: 0x0000B152 File Offset: 0x00009352
+	// Token: 0x060000BD RID: 189 RVA: 0x00004148 File Offset: 0x00002348
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x06000673 RID: 1651 RVA: 0x0002633C File Offset: 0x0002453C
+	// Token: 0x060000BE RID: 190 RVA: 0x00004158 File Offset: 0x00002358
 	private void FixedUpdate()
 	{
 		this.pidController.proportionalGain = this.proportionalGain;
@@ -40,51 +40,51 @@ public class Hover : MonoBehaviour
 		this.Rigidbody.AddForce(Vector3.up * num, ForceMode.Acceleration);
 	}
 
-	// Token: 0x04000381 RID: 897
+	// Token: 0x04000054 RID: 84
 	[Header("Settings")]
 	[SerializeField]
 	private float maxForce = 40f;
 
-	// Token: 0x04000382 RID: 898
+	// Token: 0x04000055 RID: 85
 	[SerializeField]
 	private Vector3 raycastOffset = new Vector3(0f, 1f, 0f);
 
-	// Token: 0x04000383 RID: 899
+	// Token: 0x04000056 RID: 86
 	[SerializeField]
 	private float raycastDistance = 1.45f;
 
-	// Token: 0x04000384 RID: 900
+	// Token: 0x04000057 RID: 87
 	[SerializeField]
 	private LayerMask raycastLayerMask;
 
-	// Token: 0x04000385 RID: 901
+	// Token: 0x04000058 RID: 88
 	[Space(20f)]
 	[SerializeField]
 	private float proportionalGain = 100f;
 
-	// Token: 0x04000386 RID: 902
+	// Token: 0x04000059 RID: 89
 	[SerializeField]
 	private float integralGain;
 
-	// Token: 0x04000387 RID: 903
+	// Token: 0x0400005A RID: 90
 	[SerializeField]
 	private float derivativeGain = 15f;
 
-	// Token: 0x04000388 RID: 904
+	// Token: 0x0400005B RID: 91
 	[Space(20f)]
 	public float TargetDistance = 1f;
 
-	// Token: 0x04000389 RID: 905
+	// Token: 0x0400005C RID: 92
 	[HideInInspector]
 	public bool IsGrounded;
 
-	// Token: 0x0400038A RID: 906
+	// Token: 0x0400005D RID: 93
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x0400038B RID: 907
+	// Token: 0x0400005E RID: 94
 	private PIDController pidController = new PIDController(0f, 0f, 0f);
 
-	// Token: 0x0400038C RID: 908
+	// Token: 0x0400005F RID: 95
 	private float currentDistance;
 }

@@ -1,189 +1,134 @@
 ﻿using System;
-using System.Collections;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Playables;
 
-// Token: 0x0200002E RID: 46
+// Token: 0x0200006D RID: 109
 public class Spectator : MonoBehaviour
 {
-	// Token: 0x1700001B RID: 27
-	// (get) Token: 0x06000142 RID: 322 RVA: 0x00007AB8 File Offset: 0x00005CB8
-	[HideInInspector]
-	private float AnimationUpdateInterval
-	{
-		get
-		{
-			return 1f / this.animationUpdateRate;
-		}
-	}
-
-	// Token: 0x1700001C RID: 28
-	// (get) Token: 0x06000143 RID: 323 RVA: 0x00007AC6 File Offset: 0x00005CC6
-	[HideInInspector]
-	private float LookAtUpdateInterval
-	{
-		get
-		{
-			return 1f / this.lookAtUpdateRate;
-		}
-	}
-
-	// Token: 0x06000144 RID: 324 RVA: 0x00007AD4 File Offset: 0x00005CD4
+	// Token: 0x06000384 RID: 900 RVA: 0x000147DC File Offset: 0x000129DC
 	private void Awake()
 	{
-		this.animationUpdateAccumulator = UnityEngine.Random.Range(0f, this.AnimationUpdateInterval);
-		this.lookAtUpdateAccumulator = UnityEngine.Random.Range(0f, this.LookAtUpdateInterval);
-	}
-
-	// Token: 0x06000145 RID: 325 RVA: 0x00012468 File Offset: 0x00010668
-	private void Start()
-	{
-		this.Randomize();
+		this.animator = base.GetComponent<Animator>();
 		this.animator.playableGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-		this.PlayAnimation("Seated", 0f);
 	}
 
-	// Token: 0x06000146 RID: 326 RVA: 0x00007B02 File Offset: 0x00005D02
-	private void OnDestroy()
+	// Token: 0x06000385 RID: 901 RVA: 0x00014809 File Offset: 0x00012A09
+	public void PlayAnimation(string animationName)
 	{
-		if (this.animationCoroutine != null)
-		{
-			base.StopCoroutine(this.animationCoroutine);
-		}
-	}
-
-	// Token: 0x06000147 RID: 327 RVA: 0x000124A0 File Offset: 0x000106A0
-	private void Update()
-	{
-		if (!this.playerMesh)
-		{
-			return;
-		}
-		this.animationUpdateAccumulator += Time.deltaTime;
-		if (this.animationUpdateAccumulator >= this.AnimationUpdateInterval)
-		{
-			this.animator.Update(this.animationUpdateAccumulator);
-			while (this.animationUpdateAccumulator >= this.AnimationUpdateInterval)
-			{
-				this.animationUpdateAccumulator -= this.AnimationUpdateInterval;
-			}
-		}
-		this.lookAtUpdateAccumulator += Time.deltaTime;
-		if (this.lookAtUpdateAccumulator >= this.LookAtUpdateInterval)
-		{
-			if (this.LookTarget)
-			{
-				this.playerMesh.LookAt(this.LookTarget.position, this.lookAtUpdateAccumulator);
-			}
-			else
-			{
-				this.playerMesh.LookAt(new Vector3(0f, 0f, 0f), this.lookAtUpdateAccumulator);
-			}
-			while (this.lookAtUpdateAccumulator >= this.LookAtUpdateInterval)
-			{
-				this.lookAtUpdateAccumulator -= this.LookAtUpdateInterval;
-			}
-		}
-	}
-
-	// Token: 0x06000148 RID: 328 RVA: 0x00007B18 File Offset: 0x00005D18
-	private IEnumerator IAnimate()
-	{
-		this.PlayAnimation("Seated", UnityEngine.Random.Range(0f, 0.25f));
-		yield return new WaitForSeconds(3f);
-		if (UnityEngine.Random.Range(0, 3) == 0)
-		{
-			this.PlayAnimation("Standing", UnityEngine.Random.Range(0f, 0.25f));
-		}
-		else
-		{
-			this.PlayAnimation("Cheering", UnityEngine.Random.Range(0f, 0.25f));
-		}
-		yield return new WaitForSeconds(3f);
-		base.StartCoroutine(this.IAnimate());
-		yield break;
-	}
-
-	// Token: 0x06000149 RID: 329 RVA: 0x00007B27 File Offset: 0x00005D27
-	public void PlayAnimation(string animationName, float delay = 0f)
-	{
-		if (this.animationCoroutine != null)
-		{
-			base.StopCoroutine(this.animationCoroutine);
-		}
-		this.animationCoroutine = this.IPlayAnimation(animationName, delay);
-		base.StartCoroutine(this.animationCoroutine);
-	}
-
-	// Token: 0x0600014A RID: 330 RVA: 0x00007B58 File Offset: 0x00005D58
-	private IEnumerator IPlayAnimation(string animationName, float delay)
-	{
-		yield return new WaitForSeconds(delay);
 		this.StopAnimations();
 		this.animator.SetBool(animationName, true);
-		yield break;
+		this.animationRequested = true;
 	}
 
-	// Token: 0x0600014B RID: 331 RVA: 0x00007B75 File Offset: 0x00005D75
+	// Token: 0x06000386 RID: 902 RVA: 0x00014825 File Offset: 0x00012A25
 	public void StopAnimations()
 	{
 		this.animator.SetBool("Seated", false);
 		this.animator.SetBool("Cheering", false);
 		this.animator.SetBool("Standing", false);
+		this.animationRequested = true;
 	}
 
-	// Token: 0x0600014C RID: 332 RVA: 0x000125A4 File Offset: 0x000107A4
-	private void Randomize()
+	// Token: 0x06000387 RID: 903 RVA: 0x00014864 File Offset: 0x00012A64
+	public void UpdateAnimation()
 	{
-		this.playerMesh.IsUsernameActive = false;
-		this.playerMesh.IsNumberActive = false;
-		this.playerMesh.IsLegPadsActive = false;
-		string[] array = this.playerMesh.PlayerGroin.TextureNames.ToList<string>().FindAll((string texture) => texture.Contains("spectator")).ToArray();
-		string texture3 = array[UnityEngine.Random.Range(0, array.Length)];
-		string texture2 = this.playerMesh.PlayerTorso.TextureNames[UnityEngine.Random.Range(0, this.playerMesh.PlayerTorso.TextureNames.Length)];
-		this.playerMesh.PlayerGroin.SetTexture(texture3);
-		this.playerMesh.PlayerTorso.SetTexture(texture2);
-		string text = this.playerMesh.PlayerHead.HairTypes[UnityEngine.Random.Range(0, this.playerMesh.PlayerHead.HairTypes.Length)];
-		if (text != "hair_pony_tail")
+		if (!this.playerMesh)
 		{
-			string mustache = this.playerMesh.PlayerHead.MustacheTypes[UnityEngine.Random.Range(0, this.playerMesh.PlayerHead.MustacheTypes.Length)];
-			string beard = this.playerMesh.PlayerHead.BeardTypes[UnityEngine.Random.Range(0, this.playerMesh.PlayerHead.BeardTypes.Length)];
-			this.playerMesh.PlayerHead.SetBeard(beard);
-			this.playerMesh.PlayerHead.SetMustache(mustache);
+			return;
 		}
-		this.playerMesh.PlayerHead.HeadType = PlayerHeadType.Spectator;
-		this.playerMesh.PlayerHead.SetHair(text);
+		AnimatorStateInfo currentAnimatorStateInfo = this.animator.GetCurrentAnimatorStateInfo(0);
+		bool flag = currentAnimatorStateInfo.loop || currentAnimatorStateInfo.normalizedTime < 1f || this.animator.IsInTransition(0) || this.animationRequested;
+		double num = Time.timeAsDouble - this.lastUpdateTime;
+		if (flag)
+		{
+			this.animator.Update((float)num);
+		}
+		else
+		{
+			this.playerMesh.LookAt(this.LookTarget ? this.LookTarget.position : Vector3.zero, (float)num, false, true);
+		}
+		if (this.animationRequested)
+		{
+			this.animationRequested = false;
+		}
+		this.lastUpdateTime = Time.timeAsDouble;
 	}
 
-	// Token: 0x040000AC RID: 172
+	// Token: 0x06000388 RID: 904 RVA: 0x00014920 File Offset: 0x00012B20
+	public void RandomizeAppearance()
+	{
+		this.playerMesh.SetUsername(null);
+		this.playerMesh.SetNumber(null);
+		this.playerMesh.SetLegsPadsActive(false);
+		int headgearID = this.headgearOptions[Random.Range(0, this.headgearOptions.Length)];
+		this.playerMesh.SetHeadgearID(headgearID, PlayerRole.None);
+		int jerseyID = this.jerseyOptions[Random.Range(0, this.jerseyOptions.Length)];
+		this.playerMesh.SetJerseyID(jerseyID, PlayerTeam.None);
+		int mustacheID = this.mustacheOptions[Random.Range(0, this.mustacheOptions.Length)];
+		this.playerMesh.SetMustacheID(mustacheID);
+		int beardID = this.beardOptions[Random.Range(0, this.beardOptions.Length)];
+		this.playerMesh.SetBeardID(beardID);
+	}
+
+	// Token: 0x0400027E RID: 638
 	[Header("References")]
 	[SerializeField]
 	private PlayerMesh playerMesh;
 
-	// Token: 0x040000AD RID: 173
+	// Token: 0x0400027F RID: 639
 	[SerializeField]
 	private Animator animator;
 
-	// Token: 0x040000AE RID: 174
-	[Header("Settings")]
-	[SerializeField]
-	private float animationUpdateRate = 30f;
-
-	// Token: 0x040000AF RID: 175
-	[SerializeField]
-	private float lookAtUpdateRate = 15f;
-
-	// Token: 0x040000B0 RID: 176
+	// Token: 0x04000280 RID: 640
 	[HideInInspector]
 	public Transform LookTarget;
 
-	// Token: 0x040000B1 RID: 177
-	private float animationUpdateAccumulator;
+	// Token: 0x04000281 RID: 641
+	private bool animationRequested;
 
-	// Token: 0x040000B2 RID: 178
-	private float lookAtUpdateAccumulator;
+	// Token: 0x04000282 RID: 642
+	private double lastUpdateTime;
 
-	// Token: 0x040000B3 RID: 179
-	private IEnumerator animationCoroutine;
+	// Token: 0x04000283 RID: 643
+	private int[] headgearOptions = new int[]
+	{
+		-1,
+		537,
+		538,
+		539
+	};
+
+	// Token: 0x04000284 RID: 644
+	private int[] jerseyOptions = new int[]
+	{
+		2118,
+		2119,
+		2120,
+		2121,
+		2122
+	};
+
+	// Token: 0x04000285 RID: 645
+	private int[] mustacheOptions = new int[]
+	{
+		-1,
+		1024,
+		1025,
+		1026,
+		1027,
+		1028,
+		1029,
+		1030
+	};
+
+	// Token: 0x04000286 RID: 646
+	private int[] beardOptions = new int[]
+	{
+		-1,
+		1536,
+		1537,
+		1538,
+		1539,
+		1540
+	};
 }

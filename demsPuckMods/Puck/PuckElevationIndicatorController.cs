@@ -2,35 +2,35 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Token: 0x0200001A RID: 26
+// Token: 0x0200005B RID: 91
 public class PuckElevationIndicatorController : MonoBehaviour
 {
-	// Token: 0x060000C1 RID: 193 RVA: 0x000074AB File Offset: 0x000056AB
-	public void Awake()
+	// Token: 0x06000309 RID: 777 RVA: 0x00012CFC File Offset: 0x00010EFC
+	private void Awake()
 	{
 		this.puckElevationIndicator = base.GetComponent<PuckElevationIndicator>();
 	}
 
-	// Token: 0x060000C2 RID: 194 RVA: 0x000074B9 File Offset: 0x000056B9
-	public void Start()
+	// Token: 0x0600030A RID: 778 RVA: 0x00012D0A File Offset: 0x00010F0A
+	private void Start()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnShowPuckElevationChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnShowPuckElevationChanged));
-		this.puckElevationIndicator.IsVisible = (MonoBehaviourSingleton<SettingsManager>.Instance.ShowPuckElevation > 0);
+		EventManager.AddEventListener("Event_OnShowPuckElevationChanged", new Action<Dictionary<string, object>>(this.Event_OnShowPuckElevationChanged));
+		this.puckElevationIndicator.IsVisible = SettingsManager.ShowPuckElevation;
 	}
 
-	// Token: 0x060000C3 RID: 195 RVA: 0x000074EE File Offset: 0x000056EE
-	public void OnDestroy()
+	// Token: 0x0600030B RID: 779 RVA: 0x00012D32 File Offset: 0x00010F32
+	private void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnShowPuckElevationChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnShowPuckElevationChanged));
+		EventManager.RemoveEventListener("Event_OnShowPuckElevationChanged", new Action<Dictionary<string, object>>(this.Event_OnShowPuckElevationChanged));
 	}
 
-	// Token: 0x060000C4 RID: 196 RVA: 0x0001121C File Offset: 0x0000F41C
-	private void Event_Client_OnShowPuckElevationChanged(Dictionary<string, object> message)
+	// Token: 0x0600030C RID: 780 RVA: 0x00012D4C File Offset: 0x00010F4C
+	private void Event_OnShowPuckElevationChanged(Dictionary<string, object> message)
 	{
 		bool isVisible = (bool)message["value"];
 		this.puckElevationIndicator.IsVisible = isVisible;
 	}
 
-	// Token: 0x04000055 RID: 85
+	// Token: 0x04000224 RID: 548
 	private PuckElevationIndicator puckElevationIndicator;
 }

@@ -4,11 +4,11 @@ using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x0200000C RID: 12
+// Token: 0x0200000B RID: 11
 public class Goal : MonoBehaviour
 {
-	// Token: 0x17000007 RID: 7
-	// (get) Token: 0x0600006F RID: 111 RVA: 0x0000706E File Offset: 0x0000526E
+	// Token: 0x17000003 RID: 3
+	// (get) Token: 0x0600002F RID: 47 RVA: 0x00002744 File Offset: 0x00000944
 	public Cloth NetCloth
 	{
 		get
@@ -17,14 +17,14 @@ public class Goal : MonoBehaviour
 		}
 	}
 
-	// Token: 0x06000070 RID: 112 RVA: 0x00010870 File Offset: 0x0000EA70
+	// Token: 0x06000030 RID: 48 RVA: 0x0000274C File Offset: 0x0000094C
 	public void Server_OnPuckEnterGoal(Puck puck)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnPuckEnterTeamGoal", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Server_OnPuckEnterGoal", new Dictionary<string, object>
 		{
 			{
 				"puck",
@@ -37,7 +37,7 @@ public class Goal : MonoBehaviour
 		});
 	}
 
-	// Token: 0x06000071 RID: 113 RVA: 0x000108C0 File Offset: 0x0000EAC0
+	// Token: 0x06000031 RID: 49 RVA: 0x0000278C File Offset: 0x0000098C
 	public void Client_AddNetClothSphereCollider(SphereCollider sphereCollider)
 	{
 		if (!NetworkManager.Singleton.IsClient)
@@ -53,7 +53,7 @@ public class Goal : MonoBehaviour
 		this.netCloth.sphereColliders = list.ToArray();
 	}
 
-	// Token: 0x06000072 RID: 114 RVA: 0x00010914 File Offset: 0x0000EB14
+	// Token: 0x06000032 RID: 50 RVA: 0x000027E0 File Offset: 0x000009E0
 	public void Client_RemoveNetClothSphereCollider(SphereCollider sphereCollider)
 	{
 		if (!NetworkManager.Singleton.IsClient)
@@ -69,13 +69,13 @@ public class Goal : MonoBehaviour
 		this.netCloth.sphereColliders = list.ToArray();
 	}
 
-	// Token: 0x04000033 RID: 51
-	[Header("References")]
-	[SerializeField]
-	private Cloth netCloth;
-
-	// Token: 0x04000034 RID: 52
+	// Token: 0x0400001A RID: 26
 	[Header("Settings")]
 	[SerializeField]
 	private PlayerTeam Team;
+
+	// Token: 0x0400001B RID: 27
+	[Header("References")]
+	[SerializeField]
+	private Cloth netCloth;
 }

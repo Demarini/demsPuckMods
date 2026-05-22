@@ -1,10 +1,10 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x0200000F RID: 15
+// Token: 0x0200000E RID: 14
 public class GoalNetCollider : MonoBehaviour
 {
-	// Token: 0x06000081 RID: 129 RVA: 0x00010A58 File Offset: 0x0000EC58
+	// Token: 0x0600003B RID: 59 RVA: 0x00002940 File Offset: 0x00000B40
 	private void OnCollisionEnter(Collision collision)
 	{
 		Puck componentInParent = collision.gameObject.GetComponentInParent<Puck>();
@@ -28,16 +28,16 @@ public class GoalNetCollider : MonoBehaviour
 		}
 	}
 
-	// Token: 0x04000037 RID: 55
+	// Token: 0x0400001E RID: 30
 	[Header("Settings")]
 	[SerializeField]
 	private float damping = 0.25f;
 
-	// Token: 0x04000038 RID: 56
+	// Token: 0x0400001F RID: 31
 	[SerializeField]
 	private float linearVelocityMaximumMagnitude = 2f;
 
-	// Token: 0x04000039 RID: 57
+	// Token: 0x04000020 RID: 32
 	[SerializeField]
 	private float angularVelocityMaximumMagnitude = 2f;
 }

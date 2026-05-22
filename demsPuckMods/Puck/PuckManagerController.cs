@@ -1,103 +1,57 @@
 ﻿using System;
 using System.Collections.Generic;
-using Unity.Netcode;
+using UnityEngine;
 
-// Token: 0x0200007A RID: 122
-public class PuckManagerController : NetworkBehaviour
+// Token: 0x020000FF RID: 255
+public class PuckManagerController : MonoBehaviour
 {
-	// Token: 0x06000346 RID: 838 RVA: 0x000090E0 File Offset: 0x000072E0
+	// Token: 0x0600075B RID: 1883 RVA: 0x00023E44 File Offset: 0x00022044
 	private void Awake()
 	{
 		this.puckManager = base.GetComponent<PuckManager>();
+		EventManager.AddEventListener("Event_Everyone_OnPuckPositionSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckPositionSpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPuckPositionDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckPositionDespawned));
+		EventManager.AddEventListener("Event_Everyone_OnPuckSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckSpawned));
+		EventManager.AddEventListener("Event_Everyone_OnPuckDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckDespawned));
 	}
 
-	// Token: 0x06000347 RID: 839 RVA: 0x00018CA4 File Offset: 0x00016EA4
-	private void Start()
+	// Token: 0x0600075C RID: 1884 RVA: 0x00023EB8 File Offset: 0x000220B8
+	private void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnLevelStarted", new Action<Dictionary<string, object>>(this.Event_OnLevelStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPuckSpawned", new Action<Dictionary<string, object>>(this.Event_OnPuckSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPuckDespawned", new Action<Dictionary<string, object>>(this.Event_OnPuckDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnGamePhaseChanged", new Action<Dictionary<string, object>>(this.Event_OnGamePhaseChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPuckPositionSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckPositionSpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPuckPositionDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckPositionDespawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPuckSpawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckSpawned));
+		EventManager.RemoveEventListener("Event_Everyone_OnPuckDespawned", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPuckDespawned));
 	}
 
-	// Token: 0x06000348 RID: 840 RVA: 0x000090EE File Offset: 0x000072EE
-	public override void OnNetworkDespawn()
+	// Token: 0x0600075D RID: 1885 RVA: 0x00023F20 File Offset: 0x00022120
+	private void Event_Everyone_OnPuckPositionSpawned(Dictionary<string, object> message)
 	{
-		this.puckManager.ClearPuckPositions();
-		base.OnNetworkDespawn();
+		PuckPosition puckPosition = (PuckPosition)message["puckPosition"];
+		this.puckManager.AddPuckPosition(puckPosition);
 	}
 
-	// Token: 0x06000349 RID: 841 RVA: 0x00018D20 File Offset: 0x00016F20
-	public override void OnDestroy()
+	// Token: 0x0600075E RID: 1886 RVA: 0x00023F4C File Offset: 0x0002214C
+	private void Event_Everyone_OnPuckPositionDespawned(Dictionary<string, object> message)
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnLevelStarted", new Action<Dictionary<string, object>>(this.Event_OnLevelStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPuckSpawned", new Action<Dictionary<string, object>>(this.Event_OnPuckSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPuckDespawned", new Action<Dictionary<string, object>>(this.Event_OnPuckDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnGamePhaseChanged", new Action<Dictionary<string, object>>(this.Event_OnGamePhaseChanged));
-		base.OnDestroy();
+		PuckPosition puckPosition = (PuckPosition)message["puckPosition"];
+		this.puckManager.RemovePuckPosition(puckPosition);
 	}
 
-	// Token: 0x0600034A RID: 842 RVA: 0x00018DA0 File Offset: 0x00016FA0
-	private void Event_OnLevelStarted(Dictionary<string, object> message)
-	{
-		List<PuckPosition> puckPositions = (List<PuckPosition>)message["puckPositions"];
-		this.puckManager.SetPuckPositions(puckPositions);
-	}
-
-	// Token: 0x0600034B RID: 843 RVA: 0x00018DCC File Offset: 0x00016FCC
-	private void Event_OnPuckSpawned(Dictionary<string, object> message)
+	// Token: 0x0600075F RID: 1887 RVA: 0x00023F78 File Offset: 0x00022178
+	private void Event_Everyone_OnPuckSpawned(Dictionary<string, object> message)
 	{
 		Puck puck = (Puck)message["puck"];
 		this.puckManager.AddPuck(puck);
 	}
 
-	// Token: 0x0600034C RID: 844 RVA: 0x00018DF8 File Offset: 0x00016FF8
-	private void Event_OnPuckDespawned(Dictionary<string, object> message)
+	// Token: 0x06000760 RID: 1888 RVA: 0x00023FA4 File Offset: 0x000221A4
+	private void Event_Everyone_OnPuckDespawned(Dictionary<string, object> message)
 	{
 		Puck puck = (Puck)message["puck"];
 		this.puckManager.RemovePuck(puck);
 	}
 
-	// Token: 0x0600034D RID: 845 RVA: 0x00018E24 File Offset: 0x00017024
-	private void Event_OnGamePhaseChanged(Dictionary<string, object> message)
-	{
-		GamePhase gamePhase = (GamePhase)message["newGamePhase"];
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		if (gamePhase - GamePhase.Warmup > 1)
-		{
-			if (gamePhase == GamePhase.Replay)
-			{
-				this.puckManager.Server_DespawnPucks(false);
-			}
-		}
-		else
-		{
-			this.puckManager.Server_DespawnPucks(false);
-		}
-		this.puckManager.Server_SpawnPucksForPhase(gamePhase);
-	}
-
-	// Token: 0x0600034F RID: 847 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
-
-	// Token: 0x06000350 RID: 848 RVA: 0x00006C33 File Offset: 0x00004E33
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000351 RID: 849 RVA: 0x00009101 File Offset: 0x00007301
-	protected internal override string __getTypeName()
-	{
-		return "PuckManagerController";
-	}
-
-	// Token: 0x040001C1 RID: 449
+	// Token: 0x0400046A RID: 1130
 	private PuckManager puckManager;
 }

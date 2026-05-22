@@ -1,489 +1,328 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Token: 0x02000041 RID: 65
-public class InputManager : MonoBehaviourSingleton<InputManager>
+// Token: 0x020000B9 RID: 185
+public static class InputManager
 {
-	// Token: 0x060001D3 RID: 467 RVA: 0x000145F4 File Offset: 0x000127F4
-	public override void Awake()
+	// Token: 0x060005C6 RID: 1478 RVA: 0x0001F160 File Offset: 0x0001D360
+	public static void Initialize()
 	{
-		base.Awake();
-		this.playerInput = base.GetComponent<UnityEngine.InputSystem.PlayerInput>();
-		this.actions = this.playerInput.actions;
 		InputSystem.RegisterInteraction<DoublePressInteraction>(null);
 		InputSystem.RegisterInteraction<ToggleInteraction>(null);
-		this.MoveForwardAction = this.actions.FindAction("Move Forward", false);
-		this.MoveBackwardAction = this.actions.FindAction("Move Backward", false);
-		this.TurnLeftAction = this.actions.FindAction("Turn Left", false);
-		this.TurnRightAction = this.actions.FindAction("Turn Right", false);
-		this.StickAction = this.actions.FindAction("Stick", false);
-		this.BladeAngleUpAction = this.actions.FindAction("Blade Angle Up", false);
-		this.BladeAngleDownAction = this.actions.FindAction("Blade Angle Down", false);
-		this.SlideAction = this.actions.FindAction("Slide", false);
-		this.SprintAction = this.actions.FindAction("Sprint", false);
-		this.TrackAction = this.actions.FindAction("Track", false);
-		this.LookAction = this.actions.FindAction("Look", false);
-		this.JumpAction = this.actions.FindAction("Jump", false);
-		this.StopAction = this.actions.FindAction("Stop", false);
-		this.TwistLeftAction = this.actions.FindAction("Twist Left", false);
-		this.TwistRightAction = this.actions.FindAction("Twist Right", false);
-		this.DashLeftAction = this.actions.FindAction("Dash Left", false);
-		this.DashRightAction = this.actions.FindAction("Dash Right", false);
-		this.ExtendLeftAction = this.actions.FindAction("Extend Left", false);
-		this.ExtendRightAction = this.actions.FindAction("Extend Right", false);
-		this.LateralLeftAction = this.actions.FindAction("Lateral Left", false);
-		this.LateralRightAction = this.actions.FindAction("Lateral Right", false);
-		this.TalkAction = this.actions.FindAction("Talk", false);
-		this.AllChatAction = this.actions.FindAction("All Chat", false);
-		this.TeamChatAction = this.actions.FindAction("Team Chat", false);
-		this.PauseAction = this.actions.FindAction("Pause", false);
-		this.PositionSelectAction = this.actions.FindAction("Position Select", false);
-		this.ScoreboardAction = this.actions.FindAction("Scoreboard", false);
-		this.QuickChat1Action = this.actions.FindAction("Quick Chat 1", false);
-		this.QuickChat2Action = this.actions.FindAction("Quick Chat 2", false);
-		this.QuickChat3Action = this.actions.FindAction("Quick Chat 3", false);
-		this.QuickChat4Action = this.actions.FindAction("Quick Chat 4", false);
-		this.DebugAction = this.actions.FindAction("Debug", false);
-		this.DebugInputsAction = this.actions.FindAction("Debug Inputs", false);
-		this.DebugTackleAction = this.actions.FindAction("Debug Tackle", false);
-		this.DebugGameStateAction = this.actions.FindAction("Debug Game State", false);
-		this.DebugShootAction = this.actions.FindAction("Debug Shoot", false);
-		this.PointAction = this.actions.FindAction("Point", false);
-		this.ClickAction = this.actions.FindAction("Click", false);
-		this.InputActions = new Dictionary<string, InputAction>
+		InputActionAsset actions = InputSystem.actions;
+		InputManager.MoveForwardAction = actions.FindAction("Move Forward", false);
+		InputManager.MoveBackwardAction = actions.FindAction("Move Backward", false);
+		InputManager.TurnLeftAction = actions.FindAction("Turn Left", false);
+		InputManager.TurnRightAction = actions.FindAction("Turn Right", false);
+		InputManager.StickAction = actions.FindAction("Stick", false);
+		InputManager.BladeAngleUpAction = actions.FindAction("Blade Angle Up", false);
+		InputManager.BladeAngleDownAction = actions.FindAction("Blade Angle Down", false);
+		InputManager.SlideAction = actions.FindAction("Slide", false);
+		InputManager.SprintAction = actions.FindAction("Sprint", false);
+		InputManager.TrackAction = actions.FindAction("Track", false);
+		InputManager.LookAction = actions.FindAction("Look", false);
+		InputManager.JumpAction = actions.FindAction("Jump", false);
+		InputManager.StopAction = actions.FindAction("Stop", false);
+		InputManager.TwistLeftAction = actions.FindAction("Twist Left", false);
+		InputManager.TwistRightAction = actions.FindAction("Twist Right", false);
+		InputManager.DashLeftAction = actions.FindAction("Dash Left", false);
+		InputManager.DashRightAction = actions.FindAction("Dash Right", false);
+		InputManager.ExtendLeftAction = actions.FindAction("Extend Left", false);
+		InputManager.ExtendRightAction = actions.FindAction("Extend Right", false);
+		InputManager.LateralLeftAction = actions.FindAction("Lateral Left", false);
+		InputManager.LateralRightAction = actions.FindAction("Lateral Right", false);
+		InputManager.TalkAction = actions.FindAction("Talk", false);
+		InputManager.AllChatAction = actions.FindAction("All Chat", false);
+		InputManager.TeamChatAction = actions.FindAction("Team Chat", false);
+		InputManager.PauseAction = actions.FindAction("Pause", false);
+		InputManager.PositionSelectAction = actions.FindAction("Position Select", false);
+		InputManager.ScoreboardAction = actions.FindAction("Scoreboard", false);
+		InputManager.QuickChat1Action = actions.FindAction("Quick Chat 1", false);
+		InputManager.QuickChat2Action = actions.FindAction("Quick Chat 2", false);
+		InputManager.QuickChat3Action = actions.FindAction("Quick Chat 3", false);
+		InputManager.QuickChat4Action = actions.FindAction("Quick Chat 4", false);
+		InputManager.QuickChat5Action = actions.FindAction("Quick Chat 5", false);
+		InputManager.Debug1Action = actions.FindAction("Debug 1", false);
+		InputManager.Debug2Action = actions.FindAction("Debug 2", false);
+		InputManager.Debug3Action = actions.FindAction("Debug 3", false);
+		InputManager.Debug4Action = actions.FindAction("Debug 4", false);
+		InputManager.PointAction = actions.FindAction("Point", false);
+		InputManager.ClickAction = actions.FindAction("Click", false);
+		InputManager.InputActions = new List<InputAction>
 		{
-			{
-				"Move Forward",
-				this.MoveForwardAction
-			},
-			{
-				"Move Backward",
-				this.MoveBackwardAction
-			},
-			{
-				"Turn Left",
-				this.TurnLeftAction
-			},
-			{
-				"Turn Right",
-				this.TurnRightAction
-			},
-			{
-				"Stick",
-				this.StickAction
-			},
-			{
-				"Blade Angle Up",
-				this.BladeAngleUpAction
-			},
-			{
-				"Blade Angle Down",
-				this.BladeAngleDownAction
-			},
-			{
-				"Slide",
-				this.SlideAction
-			},
-			{
-				"Sprint",
-				this.SprintAction
-			},
-			{
-				"Track",
-				this.TrackAction
-			},
-			{
-				"Look",
-				this.LookAction
-			},
-			{
-				"Jump",
-				this.JumpAction
-			},
-			{
-				"Stop",
-				this.StopAction
-			},
-			{
-				"Twist Left",
-				this.TwistLeftAction
-			},
-			{
-				"Twist Right",
-				this.TwistRightAction
-			},
-			{
-				"Dash Left",
-				this.DashLeftAction
-			},
-			{
-				"Dash Right",
-				this.DashRightAction
-			},
-			{
-				"Extend Left",
-				this.ExtendLeftAction
-			},
-			{
-				"Extend Right",
-				this.ExtendRightAction
-			},
-			{
-				"Lateral Left",
-				this.LateralLeftAction
-			},
-			{
-				"Lateral Right",
-				this.LateralRightAction
-			},
-			{
-				"Talk",
-				this.TalkAction
-			},
-			{
-				"All Chat",
-				this.AllChatAction
-			},
-			{
-				"Team Chat",
-				this.TeamChatAction
-			},
-			{
-				"Pause",
-				this.PauseAction
-			},
-			{
-				"Position Select",
-				this.PositionSelectAction
-			},
-			{
-				"Scoreboard",
-				this.ScoreboardAction
-			},
-			{
-				"Quick Chat 1",
-				this.QuickChat1Action
-			},
-			{
-				"Quick Chat 2",
-				this.QuickChat2Action
-			},
-			{
-				"Quick Chat 3",
-				this.QuickChat3Action
-			},
-			{
-				"Quick Chat 4",
-				this.QuickChat4Action
-			},
-			{
-				"Debug",
-				this.DebugAction
-			},
-			{
-				"Debug Inputs",
-				this.DebugInputsAction
-			},
-			{
-				"Debug Tackle",
-				this.DebugTackleAction
-			},
-			{
-				"Debug Game State",
-				this.DebugGameStateAction
-			},
-			{
-				"Debug Shoot",
-				this.DebugShootAction
-			},
-			{
-				"Point",
-				this.PointAction
-			},
-			{
-				"Click",
-				this.ClickAction
-			}
+			InputManager.MoveForwardAction,
+			InputManager.MoveBackwardAction,
+			InputManager.TurnLeftAction,
+			InputManager.TurnRightAction,
+			InputManager.StickAction,
+			InputManager.BladeAngleUpAction,
+			InputManager.BladeAngleDownAction,
+			InputManager.SlideAction,
+			InputManager.SprintAction,
+			InputManager.TrackAction,
+			InputManager.LookAction,
+			InputManager.JumpAction,
+			InputManager.StopAction,
+			InputManager.TwistLeftAction,
+			InputManager.TwistRightAction,
+			InputManager.DashLeftAction,
+			InputManager.DashRightAction,
+			InputManager.ExtendLeftAction,
+			InputManager.ExtendRightAction,
+			InputManager.LateralLeftAction,
+			InputManager.LateralRightAction,
+			InputManager.TalkAction,
+			InputManager.AllChatAction,
+			InputManager.TeamChatAction,
+			InputManager.PauseAction,
+			InputManager.PositionSelectAction,
+			InputManager.ScoreboardAction,
+			InputManager.QuickChat1Action,
+			InputManager.QuickChat2Action,
+			InputManager.QuickChat3Action,
+			InputManager.QuickChat4Action,
+			InputManager.QuickChat5Action,
+			InputManager.Debug1Action,
+			InputManager.Debug2Action,
+			InputManager.Debug3Action,
+			InputManager.Debug4Action,
+			InputManager.PointAction,
+			InputManager.ClickAction
 		};
-		this.RebindableInputActions = new Dictionary<string, InputAction>
+		InputManager.RebindableInputActions = new List<InputAction>
 		{
-			{
-				"Move Forward",
-				this.MoveForwardAction
-			},
-			{
-				"Move Backward",
-				this.MoveBackwardAction
-			},
-			{
-				"Turn Left",
-				this.TurnLeftAction
-			},
-			{
-				"Turn Right",
-				this.TurnRightAction
-			},
-			{
-				"Stick",
-				this.StickAction
-			},
-			{
-				"Blade Angle Up",
-				this.BladeAngleUpAction
-			},
-			{
-				"Blade Angle Down",
-				this.BladeAngleDownAction
-			},
-			{
-				"Slide",
-				this.SlideAction
-			},
-			{
-				"Sprint",
-				this.SprintAction
-			},
-			{
-				"Track",
-				this.TrackAction
-			},
-			{
-				"Look",
-				this.LookAction
-			},
-			{
-				"Jump",
-				this.JumpAction
-			},
-			{
-				"Stop",
-				this.StopAction
-			},
-			{
-				"Twist Left",
-				this.TwistLeftAction
-			},
-			{
-				"Twist Right",
-				this.TwistRightAction
-			},
-			{
-				"Dash Left",
-				this.DashLeftAction
-			},
-			{
-				"Dash Right",
-				this.DashRightAction
-			},
-			{
-				"Extend Left",
-				this.ExtendLeftAction
-			},
-			{
-				"Extend Right",
-				this.ExtendRightAction
-			},
-			{
-				"Lateral Left",
-				this.LateralLeftAction
-			},
-			{
-				"Lateral Right",
-				this.LateralRightAction
-			},
-			{
-				"Talk",
-				this.TalkAction
-			},
-			{
-				"All Chat",
-				this.AllChatAction
-			},
-			{
-				"Team Chat",
-				this.TeamChatAction
-			},
-			{
-				"Position Select",
-				this.PositionSelectAction
-			},
-			{
-				"Scoreboard",
-				this.ScoreboardAction
-			}
+			InputManager.MoveForwardAction,
+			InputManager.MoveBackwardAction,
+			InputManager.TurnLeftAction,
+			InputManager.TurnRightAction,
+			InputManager.BladeAngleUpAction,
+			InputManager.BladeAngleDownAction,
+			InputManager.SlideAction,
+			InputManager.SprintAction,
+			InputManager.TrackAction,
+			InputManager.LookAction,
+			InputManager.JumpAction,
+			InputManager.StopAction,
+			InputManager.TwistLeftAction,
+			InputManager.TwistRightAction,
+			InputManager.DashLeftAction,
+			InputManager.DashRightAction,
+			InputManager.ExtendLeftAction,
+			InputManager.ExtendRightAction,
+			InputManager.LateralLeftAction,
+			InputManager.LateralRightAction,
+			InputManager.TalkAction,
+			InputManager.AllChatAction,
+			InputManager.TeamChatAction,
+			InputManager.PositionSelectAction,
+			InputManager.ScoreboardAction
 		};
-		this.Reset();
+		InputManagerController.Initialize();
 	}
 
-	// Token: 0x060001D4 RID: 468 RVA: 0x00014DF8 File Offset: 0x00012FF8
-	public void LoadKeyBinds()
+	// Token: 0x060005C7 RID: 1479 RVA: 0x0001F6D1 File Offset: 0x0001D8D1
+	public static void Dispose()
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		string @string = PlayerPrefs.GetString("keyBinds", null);
-		if (string.IsNullOrEmpty(@string))
-		{
-			Debug.Log("[InputManager] No keybinds founds during loading, saving default keybinds");
-			this.SaveKeyBinds();
-			return;
-		}
-		this.KeyBinds = JsonSerializer.Deserialize<Dictionary<string, KeyBind>>(@string, null);
-		Debug.Log("[InputManager] Loading keybinds: " + @string);
-		bool flag = false;
-		foreach (KeyValuePair<string, InputAction> keyValuePair in this.RebindableInputActions)
-		{
-			if (this.KeyBinds.ContainsKey(keyValuePair.Key))
-			{
-				KeyBind keyBind = this.KeyBinds[keyValuePair.Key];
-				this.RebindButton(keyValuePair.Key, keyBind.ModifierPath, keyBind.Path);
-				this.SetActionInteractions(keyValuePair.Key, keyBind.Interactions);
-			}
-			else
-			{
-				flag = true;
-			}
-		}
-		if (flag)
-		{
-			Debug.Log("[InputManager] Some keybinds were missing, saving default keybinds");
-			this.SaveKeyBinds();
-			return;
-		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindsLoaded", new Dictionary<string, object>
-		{
-			{
-				"keyBinds",
-				this.KeyBinds
-			}
-		});
+		InputManagerController.Dispose();
 	}
 
-	// Token: 0x060001D5 RID: 469 RVA: 0x00014F24 File Offset: 0x00013124
-	public void SaveKeyBinds()
+	// Token: 0x060005C8 RID: 1480 RVA: 0x0001F6D8 File Offset: 0x0001D8D8
+	public static void LoadKeyBinds()
 	{
-		if (Application.isBatchMode)
+		try
 		{
-			return;
-		}
-		Dictionary<string, KeyBind> dictionary = new Dictionary<string, KeyBind>();
-		foreach (KeyValuePair<string, InputAction> keyValuePair in this.RebindableInputActions)
-		{
-			if (keyValuePair.Value.bindings[0].isComposite)
+			string @string = SaveManager.GetString("keyBinds", null);
+			if (string.IsNullOrEmpty(@string))
 			{
-				dictionary.Add(keyValuePair.Key, new KeyBind
+				throw new Exception("No saved key binds found");
+			}
+			Dictionary<string, KeyBind> dictionary = JsonSerializer.Deserialize<Dictionary<string, KeyBind>>(@string, null);
+			List<string> list = new List<string>();
+			foreach (InputAction inputAction in InputManager.RebindableInputActions)
+			{
+				if (!dictionary.ContainsKey(inputAction.name))
 				{
-					ModifierPath = keyValuePair.Value.bindings[1].effectivePath,
-					Path = keyValuePair.Value.bindings[2].effectivePath,
-					Interactions = keyValuePair.Value.bindings[0].effectiveInteractions
-				});
+					list.Add(inputAction.name);
+				}
 			}
-			else
+			if (list.Count > 0)
 			{
-				dictionary.Add(keyValuePair.Key, new KeyBind
-				{
-					ModifierPath = null,
-					Path = keyValuePair.Value.bindings[0].effectivePath,
-					Interactions = keyValuePair.Value.bindings[0].effectiveInteractions
-				});
+				throw new Exception("Missing keys in loaded key binds (" + string.Join(", ", list) + ")");
 			}
+			InputManager.KeyBinds.Clear();
+			foreach (KeyValuePair<string, KeyBind> keyValuePair in dictionary)
+			{
+				string actionName = keyValuePair.Key;
+				KeyBind value = keyValuePair.Value;
+				InputAction inputAction2 = InputManager.RebindableInputActions.Find((InputAction action) => action.name == actionName);
+				value.InputAction = inputAction2;
+				if (value.InputAction == null)
+				{
+					InputManager.Logger.Warning("Cannot load key bind for " + actionName + " because it is not rebindable");
+				}
+				else
+				{
+					InputManager.KeyBinds.Add(actionName, value);
+					InputManager.ApplyKeyBind(value);
+				}
+			}
+			InputManager.Logger.Info(string.Format("Loaded {0} key binds: {1}", InputManager.KeyBinds.Count, @string));
+			EventManager.TriggerEvent("Event_OnKeyBindsLoaded", new Dictionary<string, object>
+			{
+				{
+					"keyBinds",
+					InputManager.KeyBinds
+				}
+			});
 		}
-		string value = JsonSerializer.Serialize<Dictionary<string, KeyBind>>(dictionary, new JsonSerializerOptions
+		catch (Exception ex)
 		{
-			WriteIndented = true
-		});
-		PlayerPrefs.SetString("keyBinds", value);
-		Debug.Log("[InputManager] Saved key binds, reloading...");
-		this.LoadKeyBinds();
+			InputManager.Logger.Warning("Failed to load key binds: " + ex.Message);
+			InputManager.SaveKeyBinds();
+			InputManager.LoadKeyBinds();
+		}
 	}
 
-	// Token: 0x060001D6 RID: 470 RVA: 0x000150C8 File Offset: 0x000132C8
-	public void ResetToDefault()
+	// Token: 0x060005C9 RID: 1481 RVA: 0x0001F904 File Offset: 0x0001DB04
+	public static void ApplyKeyBinds()
 	{
-		PlayerPrefs.DeleteKey("keyBinds");
-		foreach (KeyValuePair<string, InputAction> keyValuePair in this.RebindableInputActions)
+		foreach (KeyBind keyBind in InputManager.KeyBinds.Values)
 		{
-			keyValuePair.Value.RemoveAllBindingOverrides();
+			InputManager.ApplyKeyBind(keyBind);
 		}
-		this.LoadKeyBinds();
 	}
 
-	// Token: 0x060001D7 RID: 471 RVA: 0x00015130 File Offset: 0x00013330
-	public void RebindButtonInteractively(string actionName)
+	// Token: 0x060005CA RID: 1482 RVA: 0x0001F958 File Offset: 0x0001DB58
+	public static void ApplyKeyBind(KeyBind keyBind)
 	{
-		InputManager.<>c__DisplayClass47_0 CS$<>8__locals1 = new InputManager.<>c__DisplayClass47_0();
+		string name = keyBind.InputAction.name;
+		InputManager.RebindAction(name, keyBind.ModifierPath, keyBind.Path);
+		InputManager.SetActionInteractions(name, keyBind.Interactions);
+	}
+
+	// Token: 0x060005CB RID: 1483 RVA: 0x0001F984 File Offset: 0x0001DB84
+	public static void SaveKeyBinds()
+	{
+		try
+		{
+			foreach (InputAction inputAction in InputManager.RebindableInputActions)
+			{
+				if (!InputManager.KeyBinds.ContainsKey(inputAction.name))
+				{
+					KeyBind value = new KeyBind(inputAction);
+					InputManager.KeyBinds.Add(inputAction.name, value);
+				}
+				else
+				{
+					InputManager.KeyBinds[inputAction.name].Update(inputAction);
+				}
+			}
+			string text = JsonSerializer.Serialize<Dictionary<string, KeyBind>>(InputManager.KeyBinds, new JsonSerializerOptions
+			{
+				WriteIndented = true
+			});
+			SaveManager.SetString("keyBinds", text);
+			InputManager.Logger.Info(string.Format("Saved {0} key binds: {1}", InputManager.KeyBinds.Count, text));
+			EventManager.TriggerEvent("Event_OnKeyBindsSaved", new Dictionary<string, object>
+			{
+				{
+					"keyBinds",
+					InputManager.KeyBinds
+				}
+			});
+		}
+		catch (Exception ex)
+		{
+			InputManager.Logger.Error("Failed to save key binds: " + ex.Message);
+		}
+	}
+
+	// Token: 0x060005CC RID: 1484 RVA: 0x0001FAA4 File Offset: 0x0001DCA4
+	public static void ResetToDefault()
+	{
+		InputManager.Logger.Info("Resetting key binds to default");
+		foreach (InputAction action in InputManager.RebindableInputActions)
+		{
+			action.RemoveAllBindingOverrides();
+		}
+		InputManager.SaveKeyBinds();
+	}
+
+	// Token: 0x060005CD RID: 1485 RVA: 0x0001FB08 File Offset: 0x0001DD08
+	public static void RebindButtonInteractively(string actionName)
+	{
+		InputManager.<>c__DisplayClass49_0 CS$<>8__locals1 = new InputManager.<>c__DisplayClass49_0();
 		CS$<>8__locals1.actionName = actionName;
-		CS$<>8__locals1.<>4__this = this;
-		if (!this.RebindableInputActions.ContainsKey(CS$<>8__locals1.actionName))
+		CS$<>8__locals1.inputAction = InputManager.RebindableInputActions.Find((InputAction action) => action.name == CS$<>8__locals1.actionName);
+		if (CS$<>8__locals1.inputAction == null)
 		{
+			InputManager.Logger.Warning("Cannot rebind action " + CS$<>8__locals1.actionName + " because it is not rebindable");
 			return;
 		}
-		CS$<>8__locals1.inputAction = this.actions.FindAction(CS$<>8__locals1.actionName, false);
 		CS$<>8__locals1.inputAction.Disable();
+		InputActionRebindingExtensions.RebindingOperation rebindingOperation = CS$<>8__locals1.<RebindButtonInteractively>g__GenerateRebindingOperation|1();
+		CS$<>8__locals1.rebindingOperation = CS$<>8__locals1.<RebindButtonInteractively>g__GenerateRebindingOperation|1();
+		bool isComposite = CS$<>8__locals1.inputAction.bindings[0].isComposite;
 		CS$<>8__locals1.interactions = CS$<>8__locals1.inputAction.bindings[0].effectiveInteractions;
-		InputActionRebindingExtensions.RebindingOperation rebindingOperation = CS$<>8__locals1.<RebindButtonInteractively>g__GenerateRebindingOperation|0();
-		Debug.Log("[InputManager] Rebinding " + CS$<>8__locals1.actionName + "...");
-		if (CS$<>8__locals1.inputAction.bindings[0].isComposite)
+		InputManager.Logger.Info("Rebinding " + CS$<>8__locals1.actionName);
+		if (isComposite)
 		{
-			rebindingOperation.WithTargetBinding(1).OnComplete(delegate(InputActionRebindingExtensions.RebindingOperation operation)
+			InputManager.Logger.Info("Rebinding " + CS$<>8__locals1.actionName + " as composite");
+			rebindingOperation.WithTargetBinding(1).OnComplete(delegate(InputActionRebindingExtensions.RebindingOperation modifierOperation)
 			{
-				Debug.Log("[InputManager] Rebound " + CS$<>8__locals1.actionName + " modifierPath to " + operation.action.bindings[1].effectivePath);
-				InputActionRebindingExtensions.RebindingOperation rebindingOperation2 = base.<RebindButtonInteractively>g__GenerateRebindingOperation|0().WithControlsExcluding(operation.action.bindings[1].effectivePath).WithTargetBinding(2).WithTimeout(0.5f);
-				Action<InputActionRebindingExtensions.RebindingOperation> callback;
-				if ((callback = CS$<>8__locals1.<>9__5) == null)
+				string modifierPath = modifierOperation.action.bindings[1].effectivePath;
+				InputManager.Logger.Info("Rebound " + CS$<>8__locals1.actionName + " modifierPath to " + modifierPath);
+				CS$<>8__locals1.rebindingOperation.WithControlsExcluding(modifierPath).WithTargetBinding(2).WithTimeout(0.5f).OnComplete(delegate(InputActionRebindingExtensions.RebindingOperation operation)
 				{
-					callback = (CS$<>8__locals1.<>9__5 = delegate(InputActionRebindingExtensions.RebindingOperation operation)
+					CS$<>8__locals1.inputAction.Enable();
+					string effectivePath = operation.action.bindings[2].effectivePath;
+					InputManager.RebindAction(CS$<>8__locals1.actionName, modifierPath, effectivePath);
+					InputManager.SetActionInteractions(CS$<>8__locals1.actionName, CS$<>8__locals1.interactions);
+					InputManager.Logger.Info(string.Concat(new string[]
 					{
-						Debug.Log("[InputManager] Rebound " + CS$<>8__locals1.actionName + " path to " + operation.action.bindings[2].effectivePath);
-						CS$<>8__locals1.inputAction.Enable();
-						CS$<>8__locals1.<>4__this.RebindButton(CS$<>8__locals1.actionName, operation.action.bindings[1].effectivePath, operation.action.bindings[2].effectivePath);
-						CS$<>8__locals1.<>4__this.SetActionInteractions(CS$<>8__locals1.actionName, CS$<>8__locals1.interactions);
-						CS$<>8__locals1.<>4__this.SaveKeyBinds();
-						MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindRebindComplete", new Dictionary<string, object>
+						"Rebound ",
+						CS$<>8__locals1.actionName,
+						" to ",
+						modifierPath,
+						" + ",
+						effectivePath
+					}));
+					EventManager.TriggerEvent("Event_OnKeyBindRebindComplete", new Dictionary<string, object>
+					{
 						{
-							{
-								"actionName",
-								CS$<>8__locals1.actionName
-							}
-						});
+							"actionName",
+							CS$<>8__locals1.actionName
+						}
 					});
-				}
-				InputActionRebindingExtensions.RebindingOperation rebindingOperation3 = rebindingOperation2.OnComplete(callback);
-				Action<InputActionRebindingExtensions.RebindingOperation> callback2;
-				if ((callback2 = CS$<>8__locals1.<>9__6) == null)
+					InputManager.SaveKeyBinds();
+				}).OnCancel(delegate(InputActionRebindingExtensions.RebindingOperation operation)
 				{
-					callback2 = (CS$<>8__locals1.<>9__6 = delegate(InputActionRebindingExtensions.RebindingOperation operation)
+					CS$<>8__locals1.inputAction.Enable();
+					InputManager.RebindAction(CS$<>8__locals1.actionName, null, modifierPath);
+					InputManager.SetActionInteractions(CS$<>8__locals1.actionName, CS$<>8__locals1.interactions);
+					InputManager.Logger.Info("Rebinding " + CS$<>8__locals1.actionName + " path was cancelled, using modifier path as path " + modifierPath);
+					EventManager.TriggerEvent("Event_OnKeyBindRebindComplete", new Dictionary<string, object>
 					{
-						Debug.Log("[InputManager] Rebinding " + CS$<>8__locals1.actionName + " path was cancelled, using modifier path as path " + operation.action.bindings[1].effectivePath);
-						CS$<>8__locals1.inputAction.Enable();
-						CS$<>8__locals1.<>4__this.RebindButton(CS$<>8__locals1.actionName, null, operation.action.bindings[1].effectivePath);
-						CS$<>8__locals1.<>4__this.SetActionInteractions(CS$<>8__locals1.actionName, CS$<>8__locals1.interactions);
-						CS$<>8__locals1.<>4__this.SaveKeyBinds();
-						MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindRebindComplete", new Dictionary<string, object>
 						{
-							{
-								"actionName",
-								CS$<>8__locals1.actionName
-							}
-						});
+							"actionName",
+							CS$<>8__locals1.actionName
+						}
 					});
-				}
-				rebindingOperation3.OnCancel(callback2).Start();
+					InputManager.SaveKeyBinds();
+				}).Start();
 			}).OnCancel(delegate(InputActionRebindingExtensions.RebindingOperation operation)
 			{
 				CS$<>8__locals1.inputAction.Enable();
-				MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindRebindCancel", new Dictionary<string, object>
+				InputManager.Logger.Info("Rebinding " + CS$<>8__locals1.actionName + " was cancelled");
+				EventManager.TriggerEvent("Event_OnKeyBindRebindCancel", new Dictionary<string, object>
 				{
 					{
 						"actionName",
 						CS$<>8__locals1.actionName
 					}
 				});
-				Debug.Log("[InputManager] Rebinding " + CS$<>8__locals1.actionName + " was cancelled");
 			});
 		}
 		else
@@ -491,32 +330,33 @@ public class InputManager : MonoBehaviourSingleton<InputManager>
 			rebindingOperation.OnComplete(delegate(InputActionRebindingExtensions.RebindingOperation operation)
 			{
 				CS$<>8__locals1.inputAction.Enable();
-				CS$<>8__locals1.<>4__this.RebindButton(CS$<>8__locals1.actionName, null, operation.action.bindings[0].effectivePath);
-				CS$<>8__locals1.<>4__this.SetActionInteractions(CS$<>8__locals1.actionName, CS$<>8__locals1.interactions);
-				CS$<>8__locals1.<>4__this.SaveKeyBinds();
-				MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindRebindComplete", new Dictionary<string, object>
+				string effectivePath = operation.action.bindings[0].effectivePath;
+				InputManager.RebindAction(CS$<>8__locals1.actionName, effectivePath, null);
+				InputManager.SetActionInteractions(CS$<>8__locals1.actionName, CS$<>8__locals1.interactions);
+				InputManager.Logger.Info("Rebound " + CS$<>8__locals1.actionName + " to " + effectivePath);
+				EventManager.TriggerEvent("Event_OnKeyBindRebindComplete", new Dictionary<string, object>
 				{
 					{
 						"actionName",
 						CS$<>8__locals1.actionName
 					}
 				});
-				Debug.Log("[InputManager] Rebound " + CS$<>8__locals1.actionName + " to " + operation.action.bindings[0].effectivePath);
+				InputManager.SaveKeyBinds();
 			}).OnCancel(delegate(InputActionRebindingExtensions.RebindingOperation operation)
 			{
 				CS$<>8__locals1.inputAction.Enable();
-				MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindRebindCancel", new Dictionary<string, object>
+				InputManager.Logger.Info("Rebinding " + CS$<>8__locals1.actionName + " was cancelled");
+				EventManager.TriggerEvent("Event_OnKeyBindRebindCancel", new Dictionary<string, object>
 				{
 					{
 						"actionName",
 						CS$<>8__locals1.actionName
 					}
 				});
-				Debug.Log("[InputManager] Rebinding " + CS$<>8__locals1.actionName + " was cancelled");
 			});
 		}
 		rebindingOperation.Start();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnKeyBindRebindStart", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnKeyBindRebindStart", new Dictionary<string, object>
 		{
 			{
 				"actionName",
@@ -524,19 +364,20 @@ public class InputManager : MonoBehaviourSingleton<InputManager>
 			},
 			{
 				"isComposite",
-				CS$<>8__locals1.inputAction.bindings[0].isComposite
+				isComposite
 			}
 		});
 	}
 
-	// Token: 0x060001D8 RID: 472 RVA: 0x00015294 File Offset: 0x00013494
-	public void RebindButton(string actionName, string modifierPath = null, string path = null)
+	// Token: 0x060005CE RID: 1486 RVA: 0x0001FC8C File Offset: 0x0001DE8C
+	public static void RebindAction(string actionName, string modifierPath = null, string path = null)
 	{
-		if (!this.RebindableInputActions.ContainsKey(actionName))
+		InputAction inputAction = InputManager.RebindableInputActions.Find((InputAction action) => action.name == actionName);
+		if (inputAction == null)
 		{
+			InputManager.Logger.Warning("Cannot rebind action " + actionName + " because it is not rebindable");
 			return;
 		}
-		InputAction inputAction = this.actions.FindAction(actionName, false);
 		if (inputAction.bindings[0].isComposite)
 		{
 			inputAction.ApplyBindingOverride(1, new InputBinding
@@ -555,16 +396,13 @@ public class InputManager : MonoBehaviourSingleton<InputManager>
 		});
 	}
 
-	// Token: 0x060001D9 RID: 473 RVA: 0x00015320 File Offset: 0x00013520
-	public void SetActionInteractions(string actionName, string interactions)
+	// Token: 0x060005CF RID: 1487 RVA: 0x0001FD44 File Offset: 0x0001DF44
+	public static void SetActionInteractions(string actionName, string interactions)
 	{
-		if (!this.RebindableInputActions.ContainsKey(actionName))
+		InputAction inputAction = InputManager.RebindableInputActions.Find((InputAction action) => action.name == actionName);
+		if (inputAction == null)
 		{
-			return;
-		}
-		InputAction inputAction = this.RebindableInputActions[actionName];
-		if (inputAction.bindings[0].effectiveInteractions == interactions)
-		{
+			InputManager.Logger.Warning("Cannot set interactions for action " + actionName + " because it is not rebindable");
 			return;
 		}
 		inputAction.ApplyBindingOverride(0, new InputBinding
@@ -573,188 +411,129 @@ public class InputManager : MonoBehaviourSingleton<InputManager>
 		});
 	}
 
-	// Token: 0x060001DA RID: 474 RVA: 0x00015384 File Offset: 0x00013584
-	public void Reset()
-	{
-		foreach (KeyValuePair<string, InputAction> keyValuePair in this.InputActions)
-		{
-			keyValuePair.Value.Reset();
-			keyValuePair.Value.Disable();
-			keyValuePair.Value.Enable();
-		}
-		if (!Application.isEditor)
-		{
-			this.DebugInputsAction.Disable();
-			this.DebugTackleAction.Disable();
-			this.DebugGameStateAction.Disable();
-			this.DebugShootAction.Disable();
-		}
-	}
+	// Token: 0x04000396 RID: 918
+	private static readonly Logger Logger = new Logger("InputManager");
 
-	// Token: 0x040000F5 RID: 245
-	private UnityEngine.InputSystem.PlayerInput playerInput;
+	// Token: 0x04000397 RID: 919
+	public static InputAction MoveForwardAction;
 
-	// Token: 0x040000F6 RID: 246
-	private InputActionAsset actions;
+	// Token: 0x04000398 RID: 920
+	public static InputAction MoveBackwardAction;
 
-	// Token: 0x040000F7 RID: 247
-	[HideInInspector]
-	public InputAction MoveForwardAction;
+	// Token: 0x04000399 RID: 921
+	public static InputAction TurnLeftAction;
 
-	// Token: 0x040000F8 RID: 248
-	[HideInInspector]
-	public InputAction MoveBackwardAction;
+	// Token: 0x0400039A RID: 922
+	public static InputAction TurnRightAction;
 
-	// Token: 0x040000F9 RID: 249
-	[HideInInspector]
-	public InputAction TurnLeftAction;
+	// Token: 0x0400039B RID: 923
+	public static InputAction StickAction;
 
-	// Token: 0x040000FA RID: 250
-	[HideInInspector]
-	public InputAction TurnRightAction;
+	// Token: 0x0400039C RID: 924
+	public static InputAction BladeAngleUpAction;
 
-	// Token: 0x040000FB RID: 251
-	[HideInInspector]
-	public InputAction StickAction;
+	// Token: 0x0400039D RID: 925
+	public static InputAction BladeAngleDownAction;
 
-	// Token: 0x040000FC RID: 252
-	[HideInInspector]
-	public InputAction BladeAngleUpAction;
+	// Token: 0x0400039E RID: 926
+	public static InputAction SlideAction;
 
-	// Token: 0x040000FD RID: 253
-	[HideInInspector]
-	public InputAction BladeAngleDownAction;
+	// Token: 0x0400039F RID: 927
+	public static InputAction SprintAction;
 
-	// Token: 0x040000FE RID: 254
-	[HideInInspector]
-	public InputAction SlideAction;
+	// Token: 0x040003A0 RID: 928
+	public static InputAction TrackAction;
 
-	// Token: 0x040000FF RID: 255
-	[HideInInspector]
-	public InputAction SprintAction;
+	// Token: 0x040003A1 RID: 929
+	public static InputAction LookAction;
 
-	// Token: 0x04000100 RID: 256
-	[HideInInspector]
-	public InputAction TrackAction;
+	// Token: 0x040003A2 RID: 930
+	public static InputAction JumpAction;
 
-	// Token: 0x04000101 RID: 257
-	[HideInInspector]
-	public InputAction LookAction;
+	// Token: 0x040003A3 RID: 931
+	public static InputAction StopAction;
 
-	// Token: 0x04000102 RID: 258
-	[HideInInspector]
-	public InputAction JumpAction;
+	// Token: 0x040003A4 RID: 932
+	public static InputAction TwistLeftAction;
 
-	// Token: 0x04000103 RID: 259
-	[HideInInspector]
-	public InputAction StopAction;
+	// Token: 0x040003A5 RID: 933
+	public static InputAction TwistRightAction;
 
-	// Token: 0x04000104 RID: 260
-	[HideInInspector]
-	public InputAction TwistLeftAction;
+	// Token: 0x040003A6 RID: 934
+	public static InputAction DashLeftAction;
 
-	// Token: 0x04000105 RID: 261
-	[HideInInspector]
-	public InputAction TwistRightAction;
+	// Token: 0x040003A7 RID: 935
+	public static InputAction DashRightAction;
 
-	// Token: 0x04000106 RID: 262
-	[HideInInspector]
-	public InputAction DashLeftAction;
+	// Token: 0x040003A8 RID: 936
+	public static InputAction ExtendLeftAction;
 
-	// Token: 0x04000107 RID: 263
-	[HideInInspector]
-	public InputAction DashRightAction;
+	// Token: 0x040003A9 RID: 937
+	public static InputAction ExtendRightAction;
 
-	// Token: 0x04000108 RID: 264
-	[HideInInspector]
-	public InputAction ExtendLeftAction;
+	// Token: 0x040003AA RID: 938
+	public static InputAction LateralLeftAction;
 
-	// Token: 0x04000109 RID: 265
-	[HideInInspector]
-	public InputAction ExtendRightAction;
+	// Token: 0x040003AB RID: 939
+	public static InputAction LateralRightAction;
 
-	// Token: 0x0400010A RID: 266
-	[HideInInspector]
-	public InputAction LateralLeftAction;
+	// Token: 0x040003AC RID: 940
+	public static InputAction TalkAction;
 
-	// Token: 0x0400010B RID: 267
-	[HideInInspector]
-	public InputAction LateralRightAction;
+	// Token: 0x040003AD RID: 941
+	public static InputAction AllChatAction;
 
-	// Token: 0x0400010C RID: 268
-	[HideInInspector]
-	public InputAction TalkAction;
+	// Token: 0x040003AE RID: 942
+	public static InputAction TeamChatAction;
 
-	// Token: 0x0400010D RID: 269
-	[HideInInspector]
-	public InputAction AllChatAction;
+	// Token: 0x040003AF RID: 943
+	public static InputAction PauseAction;
 
-	// Token: 0x0400010E RID: 270
-	[HideInInspector]
-	public InputAction TeamChatAction;
+	// Token: 0x040003B0 RID: 944
+	public static InputAction PositionSelectAction;
 
-	// Token: 0x0400010F RID: 271
-	[HideInInspector]
-	public InputAction PauseAction;
+	// Token: 0x040003B1 RID: 945
+	public static InputAction ScoreboardAction;
 
-	// Token: 0x04000110 RID: 272
-	[HideInInspector]
-	public InputAction PositionSelectAction;
+	// Token: 0x040003B2 RID: 946
+	public static InputAction QuickChat1Action;
 
-	// Token: 0x04000111 RID: 273
-	[HideInInspector]
-	public InputAction ScoreboardAction;
+	// Token: 0x040003B3 RID: 947
+	public static InputAction QuickChat2Action;
 
-	// Token: 0x04000112 RID: 274
-	[HideInInspector]
-	public InputAction QuickChat1Action;
+	// Token: 0x040003B4 RID: 948
+	public static InputAction QuickChat3Action;
 
-	// Token: 0x04000113 RID: 275
-	[HideInInspector]
-	public InputAction QuickChat2Action;
+	// Token: 0x040003B5 RID: 949
+	public static InputAction QuickChat4Action;
 
-	// Token: 0x04000114 RID: 276
-	[HideInInspector]
-	public InputAction QuickChat3Action;
+	// Token: 0x040003B6 RID: 950
+	public static InputAction QuickChat5Action;
 
-	// Token: 0x04000115 RID: 277
-	[HideInInspector]
-	public InputAction QuickChat4Action;
+	// Token: 0x040003B7 RID: 951
+	public static InputAction Debug1Action;
 
-	// Token: 0x04000116 RID: 278
-	[HideInInspector]
-	public InputAction DebugAction;
+	// Token: 0x040003B8 RID: 952
+	public static InputAction Debug2Action;
 
-	// Token: 0x04000117 RID: 279
-	[HideInInspector]
-	public InputAction DebugInputsAction;
+	// Token: 0x040003B9 RID: 953
+	public static InputAction Debug3Action;
 
-	// Token: 0x04000118 RID: 280
-	[HideInInspector]
-	public InputAction DebugTackleAction;
+	// Token: 0x040003BA RID: 954
+	public static InputAction Debug4Action;
 
-	// Token: 0x04000119 RID: 281
-	[HideInInspector]
-	public InputAction DebugGameStateAction;
+	// Token: 0x040003BB RID: 955
+	public static InputAction PointAction;
 
-	// Token: 0x0400011A RID: 282
-	[HideInInspector]
-	public InputAction DebugShootAction;
+	// Token: 0x040003BC RID: 956
+	public static InputAction ClickAction;
 
-	// Token: 0x0400011B RID: 283
-	[HideInInspector]
-	public InputAction PointAction;
+	// Token: 0x040003BD RID: 957
+	public static Dictionary<string, KeyBind> KeyBinds = new Dictionary<string, KeyBind>();
 
-	// Token: 0x0400011C RID: 284
-	[HideInInspector]
-	public InputAction ClickAction;
+	// Token: 0x040003BE RID: 958
+	public static List<InputAction> InputActions = new List<InputAction>();
 
-	// Token: 0x0400011D RID: 285
-	public Dictionary<string, InputAction> InputActions = new Dictionary<string, InputAction>();
-
-	// Token: 0x0400011E RID: 286
-	public Dictionary<string, InputAction> RebindableInputActions = new Dictionary<string, InputAction>();
-
-	// Token: 0x0400011F RID: 287
-	public Dictionary<string, KeyBind> KeyBinds = new Dictionary<string, KeyBind>();
+	// Token: 0x040003BF RID: 959
+	public static List<InputAction> RebindableInputActions = new List<InputAction>();
 }

@@ -1,147 +1,159 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using UnityEngine;
-using UnityEngine.Audio;
 
-// Token: 0x020000A4 RID: 164
-public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
+// Token: 0x02000134 RID: 308
+public static class SettingsManager
 {
-	// Token: 0x06000463 RID: 1123 RVA: 0x0001D9DC File Offset: 0x0001BBDC
-	public void LoadSettings()
+	// Token: 0x060008B2 RID: 2226 RVA: 0x0002950C File Offset: 0x0002770C
+	public static void Initialize()
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		this.Debug = PlayerPrefs.GetInt("debug", 0);
-		this.CameraAngle = PlayerPrefs.GetFloat("cameraAngle", 30f);
-		this.Handedness = PlayerPrefs.GetString("handedness", "RIGHT");
-		this.ShowPuckSilhouette = PlayerPrefs.GetInt("showPuckSilhouette", 1);
-		this.ShowPuckOutline = PlayerPrefs.GetInt("showPuckOutline", 0);
-		this.ShowPuckElevation = PlayerPrefs.GetInt("showPuckElevation", 1);
-		this.ShowPlayerUsernames = PlayerPrefs.GetInt("showPlayerUsernames", 0);
-		this.PlayerUsernamesFadeThreshold = PlayerPrefs.GetFloat("playerUsernamesFadeThreshold", 1f);
-		this.UseNetworkSmoothing = PlayerPrefs.GetInt("useNetworkSmoothing", 0);
-		this.NetworkSmoothingStrength = PlayerPrefs.GetFloat("networkSmoothingStrength", 1f);
-		this.FilterChatProfanity = PlayerPrefs.GetInt("filterChatProfanity", 1);
-		this.Units = PlayerPrefs.GetString("units", "METRIC");
-		this.ShowGameUserInterface = PlayerPrefs.GetInt("showGameUserInterface", 1);
-		this.UserInterfaceScale = PlayerPrefs.GetFloat("userInterfaceScale", 1f);
-		this.ChatOpacity = PlayerPrefs.GetFloat("chatOpacity", 1f);
-		this.ChatScale = PlayerPrefs.GetFloat("chatScale", 1f);
-		this.MinimapOpacity = PlayerPrefs.GetFloat("minimapOpacity", 1f);
-		this.MinimapBackgroundOpacity = PlayerPrefs.GetFloat("minimapBackgroundOpacity", 0.25f);
-		this.MinimapHorizontalPosition = PlayerPrefs.GetFloat("minimapHorizontalPosition", 100f);
-		this.MinimapVerticalPosition = PlayerPrefs.GetFloat("minimapVerticalPosition", 100f);
-		this.MinimapScale = PlayerPrefs.GetFloat("minimapScale", 1f);
-		this.GlobalStickSensitivity = PlayerPrefs.GetFloat("globalStickSensitivity", 0.2f);
-		this.HorizontalStickSensitivity = PlayerPrefs.GetFloat("horizontalStickSensitivity", 1f);
-		this.VerticalStickSensitivity = PlayerPrefs.GetFloat("verticalStickSensitivity", 1f);
-		this.LookSensitivity = PlayerPrefs.GetFloat("lookSensitivity", 0.2f);
-		this.GlobalVolume = PlayerPrefs.GetFloat("globalVolume", 0.5f);
-		this.AmbientVolume = PlayerPrefs.GetFloat("ambientVolume", 1f);
-		this.GameVolume = PlayerPrefs.GetFloat("gameVolume", 1f);
-		this.VoiceVolume = PlayerPrefs.GetFloat("voiceVolume", 1f);
-		this.UIVolume = PlayerPrefs.GetFloat("uiVolume", 0.5f);
-		this.WindowMode = PlayerPrefs.GetString("windowMode", "BORDERLESS");
-		this.DisplayIndex = PlayerPrefs.GetInt("displayIndex", -1);
-		this.ResolutionIndex = PlayerPrefs.GetInt("resolutionIndex", -1);
-		this.VSync = PlayerPrefs.GetInt("vSync", 0);
-		this.FpsLimit = PlayerPrefs.GetInt("fpsLimit", 240);
-		this.Fov = PlayerPrefs.GetFloat("fov", 90f);
-		this.Quality = PlayerPrefs.GetString("quality", "HIGH");
-		this.MotionBlur = PlayerPrefs.GetInt("motionBlur", 1);
-		this.Country = PlayerPrefs.GetString("country", "none");
-		this.VisorAttackerBlueSkin = PlayerPrefs.GetString("visorAttackerBlueSkin", "visor_default_attacker");
-		this.VisorAttackerRedSkin = PlayerPrefs.GetString("visorAttackerRedSkin", "visor_default_attacker");
-		this.VisorGoalieBlueSkin = PlayerPrefs.GetString("visorGoalieBlueSkin", "visor_default_attacker");
-		this.VisorGoalieRedSkin = PlayerPrefs.GetString("visorGoalieRedSkin", "visor_default_attacker");
-		this.Mustache = PlayerPrefs.GetString("mustache", "none");
-		this.Beard = PlayerPrefs.GetString("beard", "none");
-		this.JerseyAttackerBlueSkin = PlayerPrefs.GetString("jerseyAttackerBlueSkin", "default");
-		this.JerseyAttackerRedSkin = PlayerPrefs.GetString("jerseyAttackerRedSkin", "default");
-		this.JerseyGoalieBlueSkin = PlayerPrefs.GetString("jerseyGoalieBlueSkin", "default");
-		this.JerseyGoalieRedSkin = PlayerPrefs.GetString("jerseyGoalieRedSkin", "default");
-		this.StickAttackerBlueSkin = PlayerPrefs.GetString("stickAttackerBlueSkin", "classic_attacker");
-		this.StickAttackerRedSkin = PlayerPrefs.GetString("stickAttackerRedSkin", "classic_attacker");
-		this.StickGoalieBlueSkin = PlayerPrefs.GetString("stickGoalieBlueSkin", "classic_goalie");
-		this.StickGoalieRedSkin = PlayerPrefs.GetString("stickGoalieRedSkin", "classic_goalie");
-		this.StickShaftAttackerBlueTapeSkin = PlayerPrefs.GetString("stickShaftAttackerBlueTapeSkin", "gray_cloth");
-		this.StickShaftAttackerRedTapeSkin = PlayerPrefs.GetString("stickShaftAttackerRedTapeSkin", "gray_cloth");
-		this.StickShaftGoalieBlueTapeSkin = PlayerPrefs.GetString("stickShaftGoalieBlueTapeSkin", "gray_cloth");
-		this.StickShaftGoalieRedTapeSkin = PlayerPrefs.GetString("stickShaftGoalieRedTapeSkin", "gray_cloth");
-		this.StickBladeAttackerBlueTapeSkin = PlayerPrefs.GetString("stickBladeAttackerBlueTapeSkin", "gray_cloth");
-		this.StickBladeAttackerRedTapeSkin = PlayerPrefs.GetString("stickBladeAttackerRedTapeSkin", "gray_cloth");
-		this.StickBladeGoalieBlueTapeSkin = PlayerPrefs.GetString("stickBladeGoalieBlueTapeSkin", "gray_cloth");
-		this.StickBladeGoalieRedTapeSkin = PlayerPrefs.GetString("stickBladeGoalieRedTapeSkin", "gray_cloth");
+		SettingsManager.Debug = SaveManager.GetBool("debug", false);
+		SettingsManager.CameraAngle = SaveManager.GetFloat("cameraAngle", 30f);
+		SettingsManager.Handedness = SaveManager.GetEnum<PlayerHandedness>("handedness", PlayerHandedness.Right);
+		SettingsManager.ShowPuckSilhouette = SaveManager.GetBool("showPuckSilhouette", true);
+		SettingsManager.ShowPuckOutline = SaveManager.GetBool("showPuckOutline", false);
+		SettingsManager.ShowPuckElevation = SaveManager.GetBool("showPuckElevation", true);
+		SettingsManager.ShowPlayerUsernames = SaveManager.GetBool("showPlayerUsernames", false);
+		SettingsManager.PlayerUsernamesFadeThreshold = SaveManager.GetFloat("playerUsernamesFadeThreshold", 1f);
+		SettingsManager.UseNetworkSmoothing = SaveManager.GetBool("useNetworkSmoothing", false);
+		SettingsManager.NetworkSmoothingStrength = SaveManager.GetInt("networkSmoothingStrength", 1);
+		SettingsManager.MaxMatchmakingPing = SaveManager.GetInt("maxMatchmakingPing", 50);
+		SettingsManager.FilterChatProfanity = SaveManager.GetBool("filterChatProfanity", true);
+		SettingsManager.Units = SaveManager.GetEnum<Units>("units", Units.Metric);
+		SettingsManager.ShowGameUserInterface = SaveManager.GetBool("showGameUserInterface", true);
+		SettingsManager.UserInterfaceScale = SaveManager.GetFloat("userInterfaceScale", 1f);
+		SettingsManager.ChatOpacity = SaveManager.GetFloat("chatOpacity", 1f);
+		SettingsManager.ChatScale = SaveManager.GetFloat("chatScale", 1f);
+		SettingsManager.MinimapOpacity = SaveManager.GetFloat("minimapOpacity", 1f);
+		SettingsManager.MinimapBackgroundOpacity = SaveManager.GetFloat("minimapBackgroundOpacity", 1f);
+		SettingsManager.MinimapHorizontalPosition = SaveManager.GetFloat("minimapHorizontalPosition", 100f);
+		SettingsManager.MinimapVerticalPosition = SaveManager.GetFloat("minimapVerticalPosition", 0f);
+		SettingsManager.MinimapScale = SaveManager.GetFloat("minimapScale", 1f);
+		SettingsManager.GlobalStickSensitivity = SaveManager.GetFloat("globalStickSensitivity", 0.2f);
+		SettingsManager.HorizontalStickSensitivity = SaveManager.GetFloat("horizontalStickSensitivity", 1f);
+		SettingsManager.VerticalStickSensitivity = SaveManager.GetFloat("verticalStickSensitivity", 1f);
+		SettingsManager.LookSensitivity = SaveManager.GetFloat("lookSensitivity", 0.2f);
+		SettingsManager.GlobalVolume = SaveManager.GetFloat("globalVolume", 0.5f);
+		SettingsManager.AmbientVolume = SaveManager.GetFloat("ambientVolume", 1f);
+		SettingsManager.GameVolume = SaveManager.GetFloat("gameVolume", 1f);
+		SettingsManager.VoiceVolume = SaveManager.GetFloat("voiceVolume", 1f);
+		SettingsManager.UIVolume = SaveManager.GetFloat("uiVolume", 0.5f);
+		SettingsManager.FullScreenMode = SaveManager.GetEnum<FullScreenMode>("fullScreenMode", FullScreenMode.FullScreenWindow);
+		SettingsManager.DisplayIndex = SaveManager.GetInt("displayIndex", 0);
+		SettingsManager.ResolutionIndex = SaveManager.GetInt("resolutionIndex", -1);
+		SettingsManager.VSync = SaveManager.GetBool("vSync", false);
+		SettingsManager.FpsLimit = SaveManager.GetInt("fpsLimit", 240);
+		SettingsManager.Fov = SaveManager.GetFloat("fov", 90f);
+		SettingsManager.Quality = SaveManager.GetEnum<ApplicationQuality>("quality", ApplicationQuality.High);
+		SettingsManager.MotionBlur = SaveManager.GetBool("motionBlur", true);
+		SettingsManager.Team = SaveManager.GetEnum<PlayerTeam>("team", PlayerTeam.Blue);
+		SettingsManager.Role = SaveManager.GetEnum<PlayerRole>("role", PlayerRole.Attacker);
+		SettingsManager.ApplyForBothTeams = SaveManager.GetBool("applyForBothTeams", false);
+		SettingsManager.FlagID = SaveManager.GetInt("flagID", -1);
+		SettingsManager.HeadgearIDBlueAttacker = SaveManager.GetInt("headgearIDBlueAttacker", 513);
+		SettingsManager.HeadgearIDRedAttacker = SaveManager.GetInt("headgearIDRedAttacker", 513);
+		SettingsManager.HeadgearIDBlueGoalie = SaveManager.GetInt("headgearIDBlueGoalie", 527);
+		SettingsManager.HeadgearIDRedGoalie = SaveManager.GetInt("headgearIDRedGoalie", 527);
+		SettingsManager.MustacheID = SaveManager.GetInt("mustacheID", -1);
+		SettingsManager.BeardID = SaveManager.GetInt("beardID", -1);
+		SettingsManager.JerseyIDBlueAttacker = SaveManager.GetInt("jerseyIDBlueAttacker", 2048);
+		SettingsManager.JerseyIDRedAttacker = SaveManager.GetInt("jerseyIDRedAttacker", 2048);
+		SettingsManager.JerseyIDBlueGoalie = SaveManager.GetInt("jerseyIDBlueGoalie", 2048);
+		SettingsManager.JerseyIDRedGoalie = SaveManager.GetInt("jerseyIDRedGoalie", 2048);
+		SettingsManager.StickSkinIDBlueAttacker = SaveManager.GetInt("stickSkinIDBlueAttacker", 2621);
+		SettingsManager.StickSkinIDRedAttacker = SaveManager.GetInt("stickSkinIDRedAttacker", 2621);
+		SettingsManager.StickSkinIDBlueGoalie = SaveManager.GetInt("stickSkinIDBlueGoalie", 2621);
+		SettingsManager.StickSkinIDRedGoalie = SaveManager.GetInt("stickSkinIDRedGoalie", 2621);
+		SettingsManager.StickShaftTapeIDBlueAttacker = SaveManager.GetInt("stickShaftTapeIDBlueAttacker", -1);
+		SettingsManager.StickShaftTapeIDRedAttacker = SaveManager.GetInt("stickShaftTapeIDRedAttacker", -1);
+		SettingsManager.StickShaftTapeIDBlueGoalie = SaveManager.GetInt("stickShaftTapeIDBlueGoalie", -1);
+		SettingsManager.StickShaftTapeIDRedGoalie = SaveManager.GetInt("stickShaftTapeIDRedGoalie", -1);
+		SettingsManager.StickBladeTapeIDBlueAttacker = SaveManager.GetInt("stickBladeTapeIDBlueAttacker", -1);
+		SettingsManager.StickBladeTapeIDRedAttacker = SaveManager.GetInt("stickBladeTapeIDRedAttacker", -1);
+		SettingsManager.StickBladeTapeIDBlueGoalie = SaveManager.GetInt("stickBladeTapeIDBlueGoalie", -1);
+		SettingsManager.StickBladeTapeIDRedGoalie = SaveManager.GetInt("stickBladeTapeIDRedGoalie", -1);
+		SettingsManagerController.Initialize();
 	}
 
-	// Token: 0x06000464 RID: 1124 RVA: 0x0001DEC4 File Offset: 0x0001C0C4
-	public void ApplySettings()
+	// Token: 0x060008B3 RID: 2227 RVA: 0x000299B3 File Offset: 0x00027BB3
+	public static void Dispose()
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		this.UpdateDebug(this.Debug > 0);
-		this.UpdateCameraAngle(this.CameraAngle);
-		this.UpdateHandedness(this.Handedness);
-		this.UpdateShowPuckSilhouette(this.ShowPuckSilhouette > 0);
-		this.UpdateShowPuckOutline(this.ShowPuckOutline > 0);
-		this.UpdateShowPuckElevation(this.ShowPuckElevation > 0);
-		this.UpdateShowPlayerUsernames(this.ShowPlayerUsernames > 0);
-		this.UpdatePlayerUsernamesFadeThreshold(this.PlayerUsernamesFadeThreshold);
-		this.UpdateUseNetworkSmoothing(this.UseNetworkSmoothing > 0);
-		this.UpdateNetworkSmoothingStrength(this.NetworkSmoothingStrength);
-		this.UpdateFilterChatProfanity(this.FilterChatProfanity > 0);
-		this.UpdateUnits(this.Units);
-		this.UpdateShowGameUserInterface(this.ShowGameUserInterface > 0);
-		this.UpdateUserInterfaceScale(this.UserInterfaceScale);
-		this.UpdateChatOpacity(this.ChatOpacity);
-		this.UpdateChatScale(this.ChatScale);
-		this.UpdateMinimapOpacity(this.MinimapOpacity);
-		this.UpdateMinimapBackgroundOpacity(this.MinimapBackgroundOpacity);
-		this.UpdateMinimapHorizontalPosition(this.MinimapHorizontalPosition);
-		this.UpdateMinimapVerticalPosition(this.MinimapVerticalPosition);
-		this.UpdateMinimapScale(this.MinimapScale);
-		this.UpdateGlobalStickSensitivity(this.GlobalStickSensitivity);
-		this.UpdateHorizontalStickSensitivity(this.HorizontalStickSensitivity);
-		this.UpdateVerticalStickSensitivity(this.VerticalStickSensitivity);
-		this.UpdateLookSensitivity(this.LookSensitivity);
-		this.UpdateGlobalVolume(this.GlobalVolume);
-		this.UpdateAmbientVolume(this.AmbientVolume);
-		this.UpdateGameVolume(this.GameVolume);
-		this.UpdateVoiceVolume(this.VoiceVolume);
-		this.UpdateUIVolume(this.UIVolume);
-		this.UpdateWindowMode(this.WindowMode);
-		this.UpdateDisplayIndex(this.DisplayIndex, true);
-		this.UpdateVSync(this.VSync > 0);
-		this.UpdateFpsLimit(this.FpsLimit);
-		this.UpdateFov(this.Fov);
-		this.UpdateQuality(this.Quality);
-		this.UpdateMotionBlur(this.MotionBlur > 0);
-		this.UpdateCountry(this.Country);
-		this.UpdateVisorSkin(PlayerTeam.Blue, PlayerRole.Attacker, this.VisorAttackerBlueSkin);
-		this.UpdateMustache(this.Mustache);
-		this.UpdateBeard(this.Beard);
-		this.UpdateJerseySkin(PlayerTeam.Blue, PlayerRole.Attacker, this.JerseyAttackerBlueSkin);
-		this.UpdateStickSkin(PlayerTeam.Blue, PlayerRole.Attacker, this.StickAttackerBlueSkin);
-		this.UpdateStickShaftSkin(PlayerTeam.Blue, PlayerRole.Attacker, this.StickShaftAttackerBlueTapeSkin);
+		SettingsManagerController.Dispose();
 	}
 
-	// Token: 0x06000465 RID: 1125 RVA: 0x00009B12 File Offset: 0x00007D12
-	public void SaveSettings()
+	// Token: 0x060008B4 RID: 2228 RVA: 0x000299BC File Offset: 0x00027BBC
+	public static void ResetToDefault()
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
-		PlayerPrefs.Save();
+		SettingsManager.UpdateDebug(false);
+		SettingsManager.UpdateCameraAngle(30f);
+		SettingsManager.UpdateHandedness(PlayerHandedness.Right);
+		SettingsManager.UpdateShowPuckSilhouette(true);
+		SettingsManager.UpdateShowPuckOutline(false);
+		SettingsManager.UpdateShowPuckElevation(true);
+		SettingsManager.UpdateShowPlayerUsernames(false);
+		SettingsManager.UpdatePlayerUsernamesFadeThreshold(1f);
+		SettingsManager.UpdateUseNetworkSmoothing(false);
+		SettingsManager.UpdateNetworkSmoothingStrength(1);
+		SettingsManager.UpdateMaxMatchmakingPing(50);
+		SettingsManager.UpdateFilterChatProfanity(true);
+		SettingsManager.UpdateUnits(Units.Metric);
+		SettingsManager.UpdateShowGameUserInterface(true);
+		SettingsManager.UpdateUserInterfaceScale(1f);
+		SettingsManager.UpdateChatOpacity(1f);
+		SettingsManager.UpdateChatScale(1f);
+		SettingsManager.UpdateMinimapOpacity(1f);
+		SettingsManager.UpdateMinimapBackgroundOpacity(1f);
+		SettingsManager.UpdateMinimapHorizontalPosition(100f);
+		SettingsManager.UpdateMinimapVerticalPosition(0f);
+		SettingsManager.UpdateMinimapScale(1f);
+		SettingsManager.UpdateGlobalStickSensitivity(0.2f);
+		SettingsManager.UpdateHorizontalStickSensitivity(1f);
+		SettingsManager.UpdateVerticalStickSensitivity(1f);
+		SettingsManager.UpdateLookSensitivity(0.2f);
+		SettingsManager.UpdateGlobalVolume(0.5f);
+		SettingsManager.UpdateAmbientVolume(1f);
+		SettingsManager.UpdateGameVolume(1f);
+		SettingsManager.UpdateVoiceVolume(1f);
+		SettingsManager.UpdateUIVolume(0.5f);
+		SettingsManager.UpdateFullScreenMode(FullScreenMode.FullScreenWindow);
+		SettingsManager.UpdateDisplayIndex(0);
+		SettingsManager.UpdateResolutionIndex(-1);
+		SettingsManager.UpdateVSync(false);
+		SettingsManager.UpdateFpsLimit(240);
+		SettingsManager.UpdateFov(90f);
+		SettingsManager.UpdateQuality(ApplicationQuality.High);
+		SettingsManager.UpdateMotionBlur(true);
+		SettingsManager.UpdateTeam(PlayerTeam.Blue);
+		SettingsManager.UpdateRole(PlayerRole.Attacker);
+		SettingsManager.UpdateApplyForBothTeams(false);
+		SettingsManager.UpdateFlagID(-1);
+		SettingsManager.UpdateHeadgearID(PlayerTeam.Blue, PlayerRole.Attacker, 513);
+		SettingsManager.UpdateHeadgearID(PlayerTeam.Red, PlayerRole.Attacker, 513);
+		SettingsManager.UpdateHeadgearID(PlayerTeam.Blue, PlayerRole.Goalie, 527);
+		SettingsManager.UpdateHeadgearID(PlayerTeam.Red, PlayerRole.Goalie, 527);
+		SettingsManager.UpdateMustacheID(-1);
+		SettingsManager.UpdateBeardID(-1);
+		SettingsManager.UpdateJerseyID(PlayerTeam.Blue, PlayerRole.Attacker, 2048);
+		SettingsManager.UpdateJerseyID(PlayerTeam.Red, PlayerRole.Attacker, 2048);
+		SettingsManager.UpdateJerseyID(PlayerTeam.Blue, PlayerRole.Goalie, 2048);
+		SettingsManager.UpdateJerseyID(PlayerTeam.Red, PlayerRole.Goalie, 2048);
+		SettingsManager.UpdateStickSkinID(PlayerTeam.Blue, PlayerRole.Attacker, 2621);
+		SettingsManager.UpdateStickSkinID(PlayerTeam.Red, PlayerRole.Attacker, 2621);
+		SettingsManager.UpdateStickSkinID(PlayerTeam.Blue, PlayerRole.Goalie, 2621);
+		SettingsManager.UpdateStickSkinID(PlayerTeam.Red, PlayerRole.Goalie, 2621);
+		SettingsManager.UpdateStickShaftTapeID(PlayerTeam.Blue, PlayerRole.Attacker, -1);
+		SettingsManager.UpdateStickShaftTapeID(PlayerTeam.Red, PlayerRole.Attacker, -1);
+		SettingsManager.UpdateStickShaftTapeID(PlayerTeam.Blue, PlayerRole.Goalie, -1);
+		SettingsManager.UpdateStickShaftTapeID(PlayerTeam.Red, PlayerRole.Goalie, -1);
+		SettingsManager.UpdateStickBladeTapeID(PlayerTeam.Blue, PlayerRole.Attacker, -1);
+		SettingsManager.UpdateStickBladeTapeID(PlayerTeam.Red, PlayerRole.Attacker, -1);
+		SettingsManager.UpdateStickBladeTapeID(PlayerTeam.Blue, PlayerRole.Goalie, -1);
+		SettingsManager.UpdateStickBladeTapeID(PlayerTeam.Red, PlayerRole.Goalie, -1);
 	}
 
-	// Token: 0x06000466 RID: 1126 RVA: 0x0001E138 File Offset: 0x0001C338
-	public string GetVisorSkin(PlayerTeam team, PlayerRole role)
+	// Token: 0x060008B5 RID: 2229 RVA: 0x00029BFC File Offset: 0x00027DFC
+	public static int GetHeadgearID(PlayerTeam team, PlayerRole role)
 	{
 		if (role != PlayerRole.Attacker)
 		{
@@ -149,11 +161,11 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 			{
 				if (team == PlayerTeam.Blue)
 				{
-					return this.VisorGoalieBlueSkin;
+					return SettingsManager.HeadgearIDBlueGoalie;
 				}
 				if (team == PlayerTeam.Red)
 				{
-					return this.VisorGoalieRedSkin;
+					return SettingsManager.HeadgearIDRedGoalie;
 				}
 			}
 		}
@@ -161,18 +173,18 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Blue)
 			{
-				return this.VisorAttackerBlueSkin;
+				return SettingsManager.HeadgearIDBlueAttacker;
 			}
 			if (team == PlayerTeam.Red)
 			{
-				return this.VisorAttackerRedSkin;
+				return SettingsManager.HeadgearIDRedAttacker;
 			}
 		}
-		return "default";
+		return -1;
 	}
 
-	// Token: 0x06000467 RID: 1127 RVA: 0x0001E184 File Offset: 0x0001C384
-	public string GetJerseySkin(PlayerTeam team, PlayerRole role)
+	// Token: 0x060008B6 RID: 2230 RVA: 0x00029C35 File Offset: 0x00027E35
+	public static int GetJerseyID(PlayerTeam team, PlayerRole role)
 	{
 		if (role != PlayerRole.Attacker)
 		{
@@ -180,11 +192,11 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 			{
 				if (team == PlayerTeam.Blue)
 				{
-					return this.JerseyGoalieBlueSkin;
+					return SettingsManager.JerseyIDBlueGoalie;
 				}
 				if (team == PlayerTeam.Red)
 				{
-					return this.JerseyGoalieRedSkin;
+					return SettingsManager.JerseyIDRedGoalie;
 				}
 			}
 		}
@@ -192,18 +204,18 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Blue)
 			{
-				return this.JerseyAttackerBlueSkin;
+				return SettingsManager.JerseyIDBlueAttacker;
 			}
 			if (team == PlayerTeam.Red)
 			{
-				return this.JerseyAttackerRedSkin;
+				return SettingsManager.JerseyIDRedAttacker;
 			}
 		}
-		return "default";
+		return 2048;
 	}
 
-	// Token: 0x06000468 RID: 1128 RVA: 0x0001E1D0 File Offset: 0x0001C3D0
-	public string GetStickSkin(PlayerTeam team, PlayerRole role)
+	// Token: 0x060008B7 RID: 2231 RVA: 0x00029C72 File Offset: 0x00027E72
+	public static int GetStickSkinID(PlayerTeam team, PlayerRole role)
 	{
 		if (role != PlayerRole.Attacker)
 		{
@@ -211,11 +223,11 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 			{
 				if (team == PlayerTeam.Blue)
 				{
-					return this.StickGoalieBlueSkin;
+					return SettingsManager.StickSkinIDBlueGoalie;
 				}
 				if (team == PlayerTeam.Red)
 				{
-					return this.StickGoalieRedSkin;
+					return SettingsManager.StickSkinIDRedGoalie;
 				}
 			}
 		}
@@ -223,18 +235,18 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Blue)
 			{
-				return this.StickAttackerBlueSkin;
+				return SettingsManager.StickSkinIDBlueAttacker;
 			}
 			if (team == PlayerTeam.Red)
 			{
-				return this.StickAttackerRedSkin;
+				return SettingsManager.StickSkinIDRedAttacker;
 			}
 		}
-		return "classic";
+		return 2621;
 	}
 
-	// Token: 0x06000469 RID: 1129 RVA: 0x0001E21C File Offset: 0x0001C41C
-	public string GetStickShaftSkin(PlayerTeam team, PlayerRole role)
+	// Token: 0x060008B8 RID: 2232 RVA: 0x00029CAF File Offset: 0x00027EAF
+	public static int GetStickShaftTapeID(PlayerTeam team, PlayerRole role)
 	{
 		if (role != PlayerRole.Attacker)
 		{
@@ -242,11 +254,11 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 			{
 				if (team == PlayerTeam.Blue)
 				{
-					return this.StickShaftGoalieBlueTapeSkin;
+					return SettingsManager.StickShaftTapeIDBlueGoalie;
 				}
 				if (team == PlayerTeam.Red)
 				{
-					return this.StickShaftGoalieRedTapeSkin;
+					return SettingsManager.StickShaftTapeIDRedGoalie;
 				}
 			}
 		}
@@ -254,18 +266,18 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Blue)
 			{
-				return this.StickShaftAttackerBlueTapeSkin;
+				return SettingsManager.StickShaftTapeIDBlueAttacker;
 			}
 			if (team == PlayerTeam.Red)
 			{
-				return this.StickShaftAttackerRedTapeSkin;
+				return SettingsManager.StickShaftTapeIDRedAttacker;
 			}
 		}
-		return "gray";
+		return -1;
 	}
 
-	// Token: 0x0600046A RID: 1130 RVA: 0x0001E268 File Offset: 0x0001C468
-	public string GetStickBladeSkin(PlayerTeam team, PlayerRole role)
+	// Token: 0x060008B9 RID: 2233 RVA: 0x00029CE8 File Offset: 0x00027EE8
+	public static int GetStickBladeTapeID(PlayerTeam team, PlayerRole role)
 	{
 		if (role != PlayerRole.Attacker)
 		{
@@ -273,11 +285,11 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 			{
 				if (team == PlayerTeam.Blue)
 				{
-					return this.StickBladeGoalieBlueTapeSkin;
+					return SettingsManager.StickBladeTapeIDBlueGoalie;
 				}
 				if (team == PlayerTeam.Red)
 				{
-					return this.StickBladeGoalieRedTapeSkin;
+					return SettingsManager.StickBladeTapeIDRedGoalie;
 				}
 			}
 		}
@@ -285,503 +297,80 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Blue)
 			{
-				return this.StickBladeAttackerBlueTapeSkin;
+				return SettingsManager.StickBladeTapeIDBlueAttacker;
 			}
 			if (team == PlayerTeam.Red)
 			{
-				return this.StickBladeAttackerRedTapeSkin;
+				return SettingsManager.StickBladeTapeIDRedAttacker;
 			}
 		}
-		return "gray";
+		return -1;
 	}
 
-	// Token: 0x0600046B RID: 1131 RVA: 0x0001E2B4 File Offset: 0x0001C4B4
-	public void UpdateDebug(bool value)
+	// Token: 0x060008BA RID: 2234 RVA: 0x00029D24 File Offset: 0x00027F24
+	public static void UpdateDebug(bool value)
 	{
-		this.Debug = (value ? 1 : 0);
-		PlayerPrefs.SetInt("debug", this.Debug);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnDebugChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				this.Debug
-			}
-		});
-	}
-
-	// Token: 0x0600046C RID: 1132 RVA: 0x0001E308 File Offset: 0x0001C508
-	public void UpdateCameraAngle(float value)
-	{
-		this.CameraAngle = value;
-		PlayerPrefs.SetFloat("cameraAngle", this.CameraAngle);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnCameraAngleChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				this.CameraAngle
-			}
-		});
-	}
-
-	// Token: 0x0600046D RID: 1133 RVA: 0x00009B21 File Offset: 0x00007D21
-	public void UpdateHandedness(string value)
-	{
-		this.Handedness = value;
-		PlayerPrefs.SetString("handedness", this.Handedness);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnHandednessChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				this.Handedness
-			}
-		});
-	}
-
-	// Token: 0x0600046E RID: 1134 RVA: 0x0001E358 File Offset: 0x0001C558
-	public void UpdateShowPuckSilhouette(bool value)
-	{
-		this.ShowPuckSilhouette = (value ? 1 : 0);
-		PlayerPrefs.SetInt("showPuckSilhouette", this.ShowPuckSilhouette);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnShowPuckSilhouetteChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600046F RID: 1135 RVA: 0x0001E3A8 File Offset: 0x0001C5A8
-	public void UpdateShowPuckOutline(bool value)
-	{
-		this.ShowPuckOutline = (value ? 1 : 0);
-		PlayerPrefs.SetInt("showPuckOutline", this.ShowPuckOutline);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnShowPuckOutlineChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000470 RID: 1136 RVA: 0x0001E3F8 File Offset: 0x0001C5F8
-	public void UpdateShowPuckElevation(bool value)
-	{
-		this.ShowPuckElevation = (value ? 1 : 0);
-		PlayerPrefs.SetInt("showPuckElevation", this.ShowPuckElevation);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnShowPuckElevationChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000471 RID: 1137 RVA: 0x0001E448 File Offset: 0x0001C648
-	public void UpdateShowPlayerUsernames(bool value)
-	{
-		this.ShowPlayerUsernames = (value ? 1 : 0);
-		PlayerPrefs.SetInt("showPlayerUsernames", this.ShowPlayerUsernames);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnShowPlayerUsernamesChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000472 RID: 1138 RVA: 0x00009B5F File Offset: 0x00007D5F
-	public void UpdatePlayerUsernamesFadeThreshold(float value)
-	{
-		this.PlayerUsernamesFadeThreshold = value;
-		PlayerPrefs.SetFloat("playerUsernamesFadeThreshold", this.PlayerUsernamesFadeThreshold);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerUsernamesFadeThresholdChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000473 RID: 1139 RVA: 0x0001E498 File Offset: 0x0001C698
-	public void UpdateUseNetworkSmoothing(bool value)
-	{
-		this.UseNetworkSmoothing = (value ? 1 : 0);
-		PlayerPrefs.SetInt("useNetworkSmoothing", this.UseNetworkSmoothing);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnUseNetworkSmoothingChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000474 RID: 1140 RVA: 0x00009B9D File Offset: 0x00007D9D
-	public void UpdateNetworkSmoothingStrength(float value)
-	{
-		this.NetworkSmoothingStrength = value;
-		PlayerPrefs.SetFloat("networkSmoothingStrength", this.NetworkSmoothingStrength);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnNetworkSmoothingStrengthChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000475 RID: 1141 RVA: 0x0001E4E8 File Offset: 0x0001C6E8
-	public void UpdateFilterChatProfanity(bool value)
-	{
-		this.FilterChatProfanity = (value ? 1 : 0);
-		PlayerPrefs.SetInt("filterChatProfanity", this.FilterChatProfanity);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnFilterChatProfanityChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000476 RID: 1142 RVA: 0x00009BDB File Offset: 0x00007DDB
-	public void UpdateUnits(string value)
-	{
-		this.Units = value;
-		PlayerPrefs.SetString("units", this.Units);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnUnitsChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				this.Units
-			}
-		});
-	}
-
-	// Token: 0x06000477 RID: 1143 RVA: 0x0001E538 File Offset: 0x0001C738
-	public void UpdateShowGameUserInterface(bool value)
-	{
-		this.ShowGameUserInterface = (value ? 1 : 0);
-		PlayerPrefs.SetInt("showGameUserInterface", this.ShowGameUserInterface);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnShowGameUserInterfaceChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000478 RID: 1144 RVA: 0x00009C19 File Offset: 0x00007E19
-	public void UpdateUserInterfaceScale(float value)
-	{
-		this.UserInterfaceScale = value;
-		PlayerPrefs.SetFloat("userInterfaceScale", this.UserInterfaceScale);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnUserInterfaceScaleChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000479 RID: 1145 RVA: 0x00009C57 File Offset: 0x00007E57
-	public void UpdateChatOpacity(float value)
-	{
-		this.ChatOpacity = value;
-		PlayerPrefs.SetFloat("chatOpacity", this.ChatOpacity);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnChatOpacityChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600047A RID: 1146 RVA: 0x00009C95 File Offset: 0x00007E95
-	public void UpdateChatScale(float value)
-	{
-		this.ChatScale = value;
-		PlayerPrefs.SetFloat("chatScale", this.ChatScale);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnChatScaleChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600047B RID: 1147 RVA: 0x00009CD3 File Offset: 0x00007ED3
-	public void UpdateMinimapOpacity(float value)
-	{
-		this.MinimapOpacity = value;
-		PlayerPrefs.SetFloat("minimapOpacity", this.MinimapOpacity);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMinimapOpacityChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600047C RID: 1148 RVA: 0x00009D11 File Offset: 0x00007F11
-	public void UpdateMinimapBackgroundOpacity(float value)
-	{
-		this.MinimapBackgroundOpacity = value;
-		PlayerPrefs.SetFloat("minimapBackgroundOpacity", this.MinimapBackgroundOpacity);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMinimapBackgroundOpacityChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600047D RID: 1149 RVA: 0x00009D4F File Offset: 0x00007F4F
-	public void UpdateMinimapHorizontalPosition(float value)
-	{
-		this.MinimapHorizontalPosition = value;
-		PlayerPrefs.SetFloat("minimapHorizontalPosition", this.MinimapHorizontalPosition);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMinimapHorizontalPositionChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600047E RID: 1150 RVA: 0x00009D8D File Offset: 0x00007F8D
-	public void UpdateMinimapVerticalPosition(float value)
-	{
-		this.MinimapVerticalPosition = value;
-		PlayerPrefs.SetFloat("minimapVerticalPosition", this.MinimapVerticalPosition);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMinimapVerticalPositionChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x0600047F RID: 1151 RVA: 0x00009DCB File Offset: 0x00007FCB
-	public void UpdateMinimapScale(float value)
-	{
-		this.MinimapScale = value;
-		PlayerPrefs.SetFloat("minimapScale", this.MinimapScale);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMinimapScaleChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				value
-			}
-		});
-	}
-
-	// Token: 0x06000480 RID: 1152 RVA: 0x00009E09 File Offset: 0x00008009
-	public void UpdateGlobalStickSensitivity(float value)
-	{
-		this.GlobalStickSensitivity = value;
-		PlayerPrefs.SetFloat("globalStickSensitivity", this.GlobalStickSensitivity);
-	}
-
-	// Token: 0x06000481 RID: 1153 RVA: 0x00009E22 File Offset: 0x00008022
-	public void UpdateHorizontalStickSensitivity(float value)
-	{
-		this.HorizontalStickSensitivity = value;
-		PlayerPrefs.SetFloat("horizontalStickSensitivity", this.HorizontalStickSensitivity);
-	}
-
-	// Token: 0x06000482 RID: 1154 RVA: 0x00009E3B File Offset: 0x0000803B
-	public void UpdateVerticalStickSensitivity(float value)
-	{
-		this.VerticalStickSensitivity = value;
-		PlayerPrefs.SetFloat("verticalStickSensitivity", this.VerticalStickSensitivity);
-	}
-
-	// Token: 0x06000483 RID: 1155 RVA: 0x00009E54 File Offset: 0x00008054
-	public void UpdateLookSensitivity(float value)
-	{
-		this.LookSensitivity = value;
-		PlayerPrefs.SetFloat("lookSensitivity", this.LookSensitivity);
-	}
-
-	// Token: 0x06000484 RID: 1156 RVA: 0x0001E588 File Offset: 0x0001C788
-	public void UpdateGlobalVolume(float value)
-	{
-		this.GlobalVolume = value;
-		PlayerPrefs.SetFloat("globalVolume", this.GlobalVolume);
-		this.audioMixer.SetFloat("globalVolume", Mathf.Log(this.GlobalVolume + 0.001f) * 20f);
-	}
-
-	// Token: 0x06000485 RID: 1157 RVA: 0x0001E5D4 File Offset: 0x0001C7D4
-	public void UpdateAmbientVolume(float value)
-	{
-		this.AmbientVolume = value;
-		PlayerPrefs.SetFloat("ambientVolume", this.AmbientVolume);
-		this.audioMixer.SetFloat("ambientVolume", Mathf.Log(this.AmbientVolume + 0.001f) * 20f);
-	}
-
-	// Token: 0x06000486 RID: 1158 RVA: 0x0001E620 File Offset: 0x0001C820
-	public void UpdateGameVolume(float value)
-	{
-		this.GameVolume = value;
-		PlayerPrefs.SetFloat("gameVolume", this.GameVolume);
-		this.audioMixer.SetFloat("gameVolume", Mathf.Log(this.GameVolume + 0.001f) * 20f);
-	}
-
-	// Token: 0x06000487 RID: 1159 RVA: 0x0001E66C File Offset: 0x0001C86C
-	public void UpdateVoiceVolume(float value)
-	{
-		this.VoiceVolume = value;
-		PlayerPrefs.SetFloat("voiceVolume", this.VoiceVolume);
-		this.audioMixer.SetFloat("voiceVolume", Mathf.Log(this.VoiceVolume + 0.001f) * 20f);
-	}
-
-	// Token: 0x06000488 RID: 1160 RVA: 0x0001E6B8 File Offset: 0x0001C8B8
-	public void UpdateUIVolume(float value)
-	{
-		this.UIVolume = value;
-		PlayerPrefs.SetFloat("uiVolume", this.UIVolume);
-		this.audioMixer.SetFloat("uiVolume", Mathf.Log(this.UIVolume + 0.001f) * 20f);
-	}
-
-	// Token: 0x06000489 RID: 1161 RVA: 0x0001E704 File Offset: 0x0001C904
-	public void UpdateWindowMode(string value)
-	{
-		this.WindowMode = value;
-		PlayerPrefs.SetString("windowMode", this.WindowMode);
-		string windowMode = this.WindowMode;
-		if (windowMode == "FULLSCREEN")
-		{
-			Screen.fullScreenMode = FullScreenMode.ExclusiveFullScreen;
-			return;
-		}
-		if (windowMode == "BORDERLESS")
-		{
-			Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
-			return;
-		}
-		if (!(windowMode == "WINDOWED"))
+		if (SettingsManager.Debug == value)
 		{
 			return;
 		}
-		Screen.fullScreenMode = FullScreenMode.MaximizedWindow;
-	}
-
-	// Token: 0x0600048A RID: 1162 RVA: 0x0001E76C File Offset: 0x0001C96C
-	public void UpdateDisplayIndex(int value, bool isInitialLoad = false)
-	{
-		SettingsManager.<UpdateDisplayIndex>d__101 <UpdateDisplayIndex>d__;
-		<UpdateDisplayIndex>d__.<>t__builder = AsyncVoidMethodBuilder.Create();
-		<UpdateDisplayIndex>d__.<>4__this = this;
-		<UpdateDisplayIndex>d__.value = value;
-		<UpdateDisplayIndex>d__.isInitialLoad = isInitialLoad;
-		<UpdateDisplayIndex>d__.<>1__state = -1;
-		<UpdateDisplayIndex>d__.<>t__builder.Start<SettingsManager.<UpdateDisplayIndex>d__101>(ref <UpdateDisplayIndex>d__);
-	}
-
-	// Token: 0x0600048B RID: 1163 RVA: 0x0001E7B4 File Offset: 0x0001C9B4
-	public void UpdateResolutionIndex(int value)
-	{
-		this.ResolutionIndex = value;
-		PlayerPrefs.SetInt("resolutionIndex", this.ResolutionIndex);
-		Screen.SetResolution(Screen.resolutions[this.ResolutionIndex].width, Screen.resolutions[this.ResolutionIndex].height, Screen.fullScreenMode, Screen.resolutions[this.ResolutionIndex].refreshRateRatio);
-	}
-
-	// Token: 0x0600048C RID: 1164 RVA: 0x00009E6D File Offset: 0x0000806D
-	public void UpdateVSync(bool value)
-	{
-		this.VSync = (value ? 1 : 0);
-		PlayerPrefs.SetInt("vSync", this.VSync);
-		if (value)
+		SettingsManager.Debug = value;
+		SaveManager.SetBool("debug", SettingsManager.Debug);
+		EventManager.TriggerEvent("Event_OnDebugChanged", new Dictionary<string, object>
 		{
-			QualitySettings.vSyncCount = 1;
+			{
+				"value",
+				SettingsManager.Debug
+			}
+		});
+	}
+
+	// Token: 0x060008BB RID: 2235 RVA: 0x00029D74 File Offset: 0x00027F74
+	public static void UpdateCameraAngle(float value)
+	{
+		if (SettingsManager.CameraAngle == value)
+		{
 			return;
 		}
-		QualitySettings.vSyncCount = 0;
-	}
-
-	// Token: 0x0600048D RID: 1165 RVA: 0x00009E9C File Offset: 0x0000809C
-	public void UpdateFpsLimit(int value)
-	{
-		this.FpsLimit = value;
-		PlayerPrefs.SetInt("fpsLimit", this.FpsLimit);
-		Application.targetFrameRate = this.FpsLimit;
-	}
-
-	// Token: 0x0600048E RID: 1166 RVA: 0x0001E824 File Offset: 0x0001CA24
-	public void UpdateFov(float value)
-	{
-		this.Fov = value;
-		PlayerPrefs.SetFloat("fov", this.Fov);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnFovChanged", new Dictionary<string, object>
+		SettingsManager.CameraAngle = value;
+		SaveManager.SetFloat("cameraAngle", SettingsManager.CameraAngle);
+		EventManager.TriggerEvent("Event_OnCameraAngleChanged", new Dictionary<string, object>
 		{
 			{
 				"value",
-				this.Fov
+				SettingsManager.CameraAngle
 			}
 		});
 	}
 
-	// Token: 0x0600048F RID: 1167 RVA: 0x0001E874 File Offset: 0x0001CA74
-	public void UpdateQuality(string value)
+	// Token: 0x060008BC RID: 2236 RVA: 0x00029DC4 File Offset: 0x00027FC4
+	public static void UpdateHandedness(PlayerHandedness value)
 	{
-		this.Quality = value;
-		PlayerPrefs.SetString("quality", this.Quality);
-		string quality = this.Quality;
-		if (!(quality == "LOW"))
+		if (SettingsManager.Handedness == value)
 		{
-			if (!(quality == "MEDIUM"))
-			{
-				if (!(quality == "HIGH"))
-				{
-					if (quality == "ULTRA")
-					{
-						QualitySettings.SetQualityLevel(3, true);
-					}
-				}
-				else
-				{
-					QualitySettings.SetQualityLevel(2, true);
-				}
-			}
-			else
-			{
-				QualitySettings.SetQualityLevel(1, true);
-			}
+			return;
 		}
-		else
-		{
-			QualitySettings.SetQualityLevel(0, true);
-		}
-		this.UpdateVSync(this.VSync > 0);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnQualityChanged", new Dictionary<string, object>
+		SettingsManager.Handedness = value;
+		SaveManager.SetEnum<PlayerHandedness>("handedness", SettingsManager.Handedness);
+		EventManager.TriggerEvent("Event_OnHandednessChanged", new Dictionary<string, object>
 		{
 			{
 				"value",
-				this.Quality
+				SettingsManager.Handedness
 			}
 		});
 	}
 
-	// Token: 0x06000490 RID: 1168 RVA: 0x0001E930 File Offset: 0x0001CB30
-	public void UpdateMotionBlur(bool value)
+	// Token: 0x060008BD RID: 2237 RVA: 0x00029E13 File Offset: 0x00028013
+	public static void UpdateShowPuckSilhouette(bool value)
 	{
-		this.MotionBlur = (value ? 1 : 0);
-		PlayerPrefs.SetInt("motionBlur", this.MotionBlur);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMotionBlurChanged", new Dictionary<string, object>
+		if (SettingsManager.ShowPuckSilhouette == value)
+		{
+			return;
+		}
+		SettingsManager.ShowPuckSilhouette = value;
+		SaveManager.SetBool("showPuckSilhouette", SettingsManager.ShowPuckSilhouette);
+		EventManager.TriggerEvent("Event_OnShowPuckSilhouetteChanged", new Dictionary<string, object>
 		{
 			{
 				"value",
@@ -790,12 +379,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000491 RID: 1169 RVA: 0x00009EC0 File Offset: 0x000080C0
-	public void UpdateCountry(string value)
+	// Token: 0x060008BE RID: 2238 RVA: 0x00029E53 File Offset: 0x00028053
+	public static void UpdateShowPuckOutline(bool value)
 	{
-		this.Country = value;
-		PlayerPrefs.SetString("country", this.Country);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnCountryChanged", new Dictionary<string, object>
+		if (SettingsManager.ShowPuckOutline == value)
+		{
+			return;
+		}
+		SettingsManager.ShowPuckOutline = value;
+		SaveManager.SetBool("showPuckOutline", SettingsManager.ShowPuckOutline);
+		EventManager.TriggerEvent("Event_OnShowPuckOutlineChanged", new Dictionary<string, object>
 		{
 			{
 				"value",
@@ -804,9 +397,697 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000492 RID: 1170 RVA: 0x0001E980 File Offset: 0x0001CB80
-	public void UpdateVisorSkin(PlayerTeam team, PlayerRole role, string value)
+	// Token: 0x060008BF RID: 2239 RVA: 0x00029E93 File Offset: 0x00028093
+	public static void UpdateShowPuckElevation(bool value)
 	{
+		if (SettingsManager.ShowPuckElevation == value)
+		{
+			return;
+		}
+		SettingsManager.ShowPuckElevation = value;
+		SaveManager.SetBool("showPuckElevation", SettingsManager.ShowPuckElevation);
+		EventManager.TriggerEvent("Event_OnShowPuckElevationChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C0 RID: 2240 RVA: 0x00029ED3 File Offset: 0x000280D3
+	public static void UpdateShowPlayerUsernames(bool value)
+	{
+		if (SettingsManager.ShowPlayerUsernames == value)
+		{
+			return;
+		}
+		SettingsManager.ShowPlayerUsernames = value;
+		SaveManager.SetBool("showPlayerUsernames", SettingsManager.ShowPlayerUsernames);
+		EventManager.TriggerEvent("Event_OnShowPlayerUsernamesChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C1 RID: 2241 RVA: 0x00029F13 File Offset: 0x00028113
+	public static void UpdatePlayerUsernamesFadeThreshold(float value)
+	{
+		if (SettingsManager.PlayerUsernamesFadeThreshold == value)
+		{
+			return;
+		}
+		SettingsManager.PlayerUsernamesFadeThreshold = value;
+		SaveManager.SetFloat("playerUsernamesFadeThreshold", SettingsManager.PlayerUsernamesFadeThreshold);
+		EventManager.TriggerEvent("Event_OnPlayerUsernamesFadeThresholdChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C2 RID: 2242 RVA: 0x00029F53 File Offset: 0x00028153
+	public static void UpdateUseNetworkSmoothing(bool value)
+	{
+		if (SettingsManager.UseNetworkSmoothing == value)
+		{
+			return;
+		}
+		SettingsManager.UseNetworkSmoothing = value;
+		SaveManager.SetBool("useNetworkSmoothing", SettingsManager.UseNetworkSmoothing);
+		EventManager.TriggerEvent("Event_OnUseNetworkSmoothingChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C3 RID: 2243 RVA: 0x00029F93 File Offset: 0x00028193
+	public static void UpdateNetworkSmoothingStrength(int value)
+	{
+		if (SettingsManager.NetworkSmoothingStrength == value)
+		{
+			return;
+		}
+		SettingsManager.NetworkSmoothingStrength = value;
+		SaveManager.SetInt("networkSmoothingStrength", SettingsManager.NetworkSmoothingStrength);
+		EventManager.TriggerEvent("Event_OnNetworkSmoothingStrengthChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C4 RID: 2244 RVA: 0x00029FD3 File Offset: 0x000281D3
+	public static void UpdateMaxMatchmakingPing(int value)
+	{
+		if (SettingsManager.MaxMatchmakingPing == value)
+		{
+			return;
+		}
+		SettingsManager.MaxMatchmakingPing = value;
+		SaveManager.SetInt("maxMatchmakingPing", SettingsManager.MaxMatchmakingPing);
+		EventManager.TriggerEvent("Event_OnMaxMatchmakingPingChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C5 RID: 2245 RVA: 0x0002A013 File Offset: 0x00028213
+	public static void UpdateFilterChatProfanity(bool value)
+	{
+		if (SettingsManager.FilterChatProfanity == value)
+		{
+			return;
+		}
+		SettingsManager.FilterChatProfanity = value;
+		SaveManager.SetBool("filterChatProfanity", SettingsManager.FilterChatProfanity);
+		EventManager.TriggerEvent("Event_OnFilterChatProfanityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C6 RID: 2246 RVA: 0x0002A054 File Offset: 0x00028254
+	public static void UpdateUnits(Units value)
+	{
+		if (SettingsManager.Units == value)
+		{
+			return;
+		}
+		SettingsManager.Units = value;
+		SaveManager.SetEnum<Units>("units", SettingsManager.Units);
+		EventManager.TriggerEvent("Event_OnUnitsChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.Units
+			}
+		});
+	}
+
+	// Token: 0x060008C7 RID: 2247 RVA: 0x0002A0A3 File Offset: 0x000282A3
+	public static void UpdateShowGameUserInterface(bool value)
+	{
+		if (SettingsManager.ShowGameUserInterface == value)
+		{
+			return;
+		}
+		SettingsManager.ShowGameUserInterface = value;
+		SaveManager.SetBool("showGameUserInterface", SettingsManager.ShowGameUserInterface);
+		EventManager.TriggerEvent("Event_OnShowGameUserInterfaceChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C8 RID: 2248 RVA: 0x0002A0E3 File Offset: 0x000282E3
+	public static void UpdateUserInterfaceScale(float value)
+	{
+		if (SettingsManager.UserInterfaceScale == value)
+		{
+			return;
+		}
+		SettingsManager.UserInterfaceScale = value;
+		SaveManager.SetFloat("userInterfaceScale", SettingsManager.UserInterfaceScale);
+		EventManager.TriggerEvent("Event_OnUserInterfaceScaleChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008C9 RID: 2249 RVA: 0x0002A123 File Offset: 0x00028323
+	public static void UpdateChatOpacity(float value)
+	{
+		if (SettingsManager.ChatOpacity == value)
+		{
+			return;
+		}
+		SettingsManager.ChatOpacity = value;
+		SaveManager.SetFloat("chatOpacity", SettingsManager.ChatOpacity);
+		EventManager.TriggerEvent("Event_OnChatOpacityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008CA RID: 2250 RVA: 0x0002A163 File Offset: 0x00028363
+	public static void UpdateChatScale(float value)
+	{
+		if (SettingsManager.ChatScale == value)
+		{
+			return;
+		}
+		SettingsManager.ChatScale = value;
+		SaveManager.SetFloat("chatScale", SettingsManager.ChatScale);
+		EventManager.TriggerEvent("Event_OnChatScaleChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008CB RID: 2251 RVA: 0x0002A1A3 File Offset: 0x000283A3
+	public static void UpdateMinimapOpacity(float value)
+	{
+		if (SettingsManager.MinimapOpacity == value)
+		{
+			return;
+		}
+		SettingsManager.MinimapOpacity = value;
+		SaveManager.SetFloat("minimapOpacity", SettingsManager.MinimapOpacity);
+		EventManager.TriggerEvent("Event_OnMinimapOpacityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008CC RID: 2252 RVA: 0x0002A1E3 File Offset: 0x000283E3
+	public static void UpdateMinimapBackgroundOpacity(float value)
+	{
+		if (SettingsManager.MinimapBackgroundOpacity == value)
+		{
+			return;
+		}
+		SettingsManager.MinimapBackgroundOpacity = value;
+		SaveManager.SetFloat("minimapBackgroundOpacity", SettingsManager.MinimapBackgroundOpacity);
+		EventManager.TriggerEvent("Event_OnMinimapBackgroundOpacityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008CD RID: 2253 RVA: 0x0002A223 File Offset: 0x00028423
+	public static void UpdateMinimapHorizontalPosition(float value)
+	{
+		if (SettingsManager.MinimapHorizontalPosition == value)
+		{
+			return;
+		}
+		SettingsManager.MinimapHorizontalPosition = value;
+		SaveManager.SetFloat("minimapHorizontalPosition", SettingsManager.MinimapHorizontalPosition);
+		EventManager.TriggerEvent("Event_OnMinimapHorizontalPositionChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008CE RID: 2254 RVA: 0x0002A263 File Offset: 0x00028463
+	public static void UpdateMinimapVerticalPosition(float value)
+	{
+		if (SettingsManager.MinimapVerticalPosition == value)
+		{
+			return;
+		}
+		SettingsManager.MinimapVerticalPosition = value;
+		SaveManager.SetFloat("minimapVerticalPosition", SettingsManager.MinimapVerticalPosition);
+		EventManager.TriggerEvent("Event_OnMinimapVerticalPositionChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008CF RID: 2255 RVA: 0x0002A2A3 File Offset: 0x000284A3
+	public static void UpdateMinimapScale(float value)
+	{
+		if (SettingsManager.MinimapScale == value)
+		{
+			return;
+		}
+		SettingsManager.MinimapScale = value;
+		SaveManager.SetFloat("minimapScale", SettingsManager.MinimapScale);
+		EventManager.TriggerEvent("Event_OnMinimapScaleChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D0 RID: 2256 RVA: 0x0002A2E3 File Offset: 0x000284E3
+	public static void UpdateGlobalStickSensitivity(float value)
+	{
+		if (SettingsManager.GlobalStickSensitivity == value)
+		{
+			return;
+		}
+		SettingsManager.GlobalStickSensitivity = value;
+		SaveManager.SetFloat("globalStickSensitivity", SettingsManager.GlobalStickSensitivity);
+		EventManager.TriggerEvent("Event_OnGlobalStickSensitivityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D1 RID: 2257 RVA: 0x0002A323 File Offset: 0x00028523
+	public static void UpdateHorizontalStickSensitivity(float value)
+	{
+		if (SettingsManager.HorizontalStickSensitivity == value)
+		{
+			return;
+		}
+		SettingsManager.HorizontalStickSensitivity = value;
+		SaveManager.SetFloat("horizontalStickSensitivity", SettingsManager.HorizontalStickSensitivity);
+		EventManager.TriggerEvent("Event_OnHorizontalStickSensitivityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D2 RID: 2258 RVA: 0x0002A363 File Offset: 0x00028563
+	public static void UpdateVerticalStickSensitivity(float value)
+	{
+		if (SettingsManager.VerticalStickSensitivity == value)
+		{
+			return;
+		}
+		SettingsManager.VerticalStickSensitivity = value;
+		SaveManager.SetFloat("verticalStickSensitivity", SettingsManager.VerticalStickSensitivity);
+		EventManager.TriggerEvent("Event_OnVerticalStickSensitivityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D3 RID: 2259 RVA: 0x0002A3A3 File Offset: 0x000285A3
+	public static void UpdateLookSensitivity(float value)
+	{
+		if (SettingsManager.LookSensitivity == value)
+		{
+			return;
+		}
+		SettingsManager.LookSensitivity = value;
+		SaveManager.SetFloat("lookSensitivity", SettingsManager.LookSensitivity);
+		EventManager.TriggerEvent("Event_OnLookSensitivityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D4 RID: 2260 RVA: 0x0002A3E3 File Offset: 0x000285E3
+	public static void UpdateGlobalVolume(float value)
+	{
+		if (SettingsManager.GlobalVolume == value)
+		{
+			return;
+		}
+		SettingsManager.GlobalVolume = value;
+		SaveManager.SetFloat("globalVolume", SettingsManager.GlobalVolume);
+		EventManager.TriggerEvent("Event_OnGlobalVolumeChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D5 RID: 2261 RVA: 0x0002A423 File Offset: 0x00028623
+	public static void UpdateAmbientVolume(float value)
+	{
+		if (SettingsManager.AmbientVolume == value)
+		{
+			return;
+		}
+		SettingsManager.AmbientVolume = value;
+		SaveManager.SetFloat("ambientVolume", SettingsManager.AmbientVolume);
+		EventManager.TriggerEvent("Event_OnAmbientVolumeChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D6 RID: 2262 RVA: 0x0002A463 File Offset: 0x00028663
+	public static void UpdateGameVolume(float value)
+	{
+		if (SettingsManager.GameVolume == value)
+		{
+			return;
+		}
+		SettingsManager.GameVolume = value;
+		SaveManager.SetFloat("gameVolume", SettingsManager.GameVolume);
+		EventManager.TriggerEvent("Event_OnGameVolumeChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D7 RID: 2263 RVA: 0x0002A4A3 File Offset: 0x000286A3
+	public static void UpdateVoiceVolume(float value)
+	{
+		if (SettingsManager.VoiceVolume == value)
+		{
+			return;
+		}
+		SettingsManager.VoiceVolume = value;
+		SaveManager.SetFloat("voiceVolume", SettingsManager.VoiceVolume);
+		EventManager.TriggerEvent("Event_OnVoiceVolumeChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D8 RID: 2264 RVA: 0x0002A4E3 File Offset: 0x000286E3
+	public static void UpdateUIVolume(float value)
+	{
+		if (SettingsManager.UIVolume == value)
+		{
+			return;
+		}
+		SettingsManager.UIVolume = value;
+		SaveManager.SetFloat("uiVolume", SettingsManager.UIVolume);
+		EventManager.TriggerEvent("Event_OnUIVolumeChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008D9 RID: 2265 RVA: 0x0002A524 File Offset: 0x00028724
+	public static void UpdateFullScreenMode(FullScreenMode value)
+	{
+		if (SettingsManager.FullScreenMode == value)
+		{
+			return;
+		}
+		SettingsManager.FullScreenMode = value;
+		SaveManager.SetEnum<FullScreenMode>("fullScreenMode", SettingsManager.FullScreenMode);
+		EventManager.TriggerEvent("Event_OnFullScreenModeChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.FullScreenMode
+			}
+		});
+	}
+
+	// Token: 0x060008DA RID: 2266 RVA: 0x0002A574 File Offset: 0x00028774
+	public static void UpdateDisplayIndex(int value)
+	{
+		if (SettingsManager.DisplayIndex == value)
+		{
+			return;
+		}
+		SettingsManager.DisplayIndex = value;
+		SaveManager.SetInt("displayIndex", SettingsManager.DisplayIndex);
+		EventManager.TriggerEvent("Event_OnDisplayIndexChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.DisplayIndex
+			}
+		});
+	}
+
+	// Token: 0x060008DB RID: 2267 RVA: 0x0002A5C4 File Offset: 0x000287C4
+	public static void UpdateResolutionIndex(int value)
+	{
+		if (SettingsManager.ResolutionIndex == value)
+		{
+			return;
+		}
+		SettingsManager.ResolutionIndex = value;
+		SaveManager.SetInt("resolutionIndex", SettingsManager.ResolutionIndex);
+		EventManager.TriggerEvent("Event_OnResolutionIndexChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.ResolutionIndex
+			}
+		});
+	}
+
+	// Token: 0x060008DC RID: 2268 RVA: 0x0002A614 File Offset: 0x00028814
+	public static void UpdateVSync(bool value)
+	{
+		if (SettingsManager.VSync == value)
+		{
+			return;
+		}
+		SettingsManager.VSync = value;
+		SaveManager.SetBool("vSync", SettingsManager.VSync);
+		EventManager.TriggerEvent("Event_OnVSyncChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.VSync
+			}
+		});
+	}
+
+	// Token: 0x060008DD RID: 2269 RVA: 0x0002A664 File Offset: 0x00028864
+	public static void UpdateFpsLimit(int value)
+	{
+		if (SettingsManager.FpsLimit == value)
+		{
+			return;
+		}
+		SettingsManager.FpsLimit = value;
+		SaveManager.SetInt("fpsLimit", SettingsManager.FpsLimit);
+		EventManager.TriggerEvent("Event_OnFpsLimitChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.FpsLimit
+			}
+		});
+	}
+
+	// Token: 0x060008DE RID: 2270 RVA: 0x0002A6B4 File Offset: 0x000288B4
+	public static void UpdateFov(float value)
+	{
+		if (SettingsManager.Fov == value)
+		{
+			return;
+		}
+		SettingsManager.Fov = value;
+		SaveManager.SetFloat("fov", SettingsManager.Fov);
+		EventManager.TriggerEvent("Event_OnFovChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.Fov
+			}
+		});
+	}
+
+	// Token: 0x060008DF RID: 2271 RVA: 0x0002A704 File Offset: 0x00028904
+	public static void UpdateQuality(ApplicationQuality value)
+	{
+		if (SettingsManager.Quality == value)
+		{
+			return;
+		}
+		SettingsManager.Quality = value;
+		SaveManager.SetEnum<ApplicationQuality>("quality", SettingsManager.Quality);
+		EventManager.TriggerEvent("Event_OnQualityChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				SettingsManager.Quality
+			}
+		});
+	}
+
+	// Token: 0x060008E0 RID: 2272 RVA: 0x0002A753 File Offset: 0x00028953
+	public static void UpdateMotionBlur(bool value)
+	{
+		if (SettingsManager.MotionBlur == value)
+		{
+			return;
+		}
+		SettingsManager.MotionBlur = value;
+		SaveManager.SetBool("motionBlur", SettingsManager.MotionBlur);
+		EventManager.TriggerEvent("Event_OnMotionBlurChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008E1 RID: 2273 RVA: 0x0002A793 File Offset: 0x00028993
+	public static void UpdateTeam(PlayerTeam team)
+	{
+		if (SettingsManager.Team == team)
+		{
+			return;
+		}
+		SettingsManager.Team = team;
+		SaveManager.SetEnum<PlayerTeam>("team", SettingsManager.Team);
+		EventManager.TriggerEvent("Event_OnTeamChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				team
+			}
+		});
+	}
+
+	// Token: 0x060008E2 RID: 2274 RVA: 0x0002A7D3 File Offset: 0x000289D3
+	public static void UpdateRole(PlayerRole role)
+	{
+		if (SettingsManager.Role == role)
+		{
+			return;
+		}
+		SettingsManager.Role = role;
+		SaveManager.SetEnum<PlayerRole>("role", SettingsManager.Role);
+		EventManager.TriggerEvent("Event_OnRoleChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				role
+			}
+		});
+	}
+
+	// Token: 0x060008E3 RID: 2275 RVA: 0x0002A813 File Offset: 0x00028A13
+	public static void UpdateApplyForBothTeams(bool value)
+	{
+		if (SettingsManager.ApplyForBothTeams == value)
+		{
+			return;
+		}
+		SettingsManager.ApplyForBothTeams = value;
+		SaveManager.SetBool("applyForBothTeams", SettingsManager.ApplyForBothTeams);
+		EventManager.TriggerEvent("Event_OnApplyForBothTeamsChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008E4 RID: 2276 RVA: 0x0002A853 File Offset: 0x00028A53
+	public static void UpdateFlagID(int value)
+	{
+		if (SettingsManager.FlagID == value)
+		{
+			return;
+		}
+		SettingsManager.FlagID = value;
+		SaveManager.SetInt("flagID", SettingsManager.FlagID);
+		EventManager.TriggerEvent("Event_OnFlagIDChanged", new Dictionary<string, object>
+		{
+			{
+				"value",
+				value
+			}
+		});
+	}
+
+	// Token: 0x060008E5 RID: 2277 RVA: 0x0002A894 File Offset: 0x00028A94
+	public static void UpdateHeadgearID(PlayerTeam team, PlayerRole role, int value)
+	{
+		if (SettingsManager.GetHeadgearID(team, role) == value)
+		{
+			return;
+		}
 		if (role != PlayerRole.Attacker)
 		{
 			if (role == PlayerRole.Goalie)
@@ -815,14 +1096,14 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 				{
 					if (team == PlayerTeam.Red)
 					{
-						this.VisorGoalieRedSkin = value;
-						PlayerPrefs.SetString("visorGoalieRedSkin", this.VisorGoalieRedSkin);
+						SettingsManager.HeadgearIDRedGoalie = value;
+						SaveManager.SetInt("headgearIDRedGoalie", SettingsManager.HeadgearIDRedGoalie);
 					}
 				}
 				else
 				{
-					this.VisorGoalieBlueSkin = value;
-					PlayerPrefs.SetString("visorGoalieBlueSkin", this.VisorGoalieBlueSkin);
+					SettingsManager.HeadgearIDBlueGoalie = value;
+					SaveManager.SetInt("headgearIDBlueGoalie", SettingsManager.HeadgearIDBlueGoalie);
 				}
 			}
 		}
@@ -830,16 +1111,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Red)
 			{
-				this.VisorAttackerRedSkin = value;
-				PlayerPrefs.SetString("visorAttackerRedSkin", this.VisorAttackerRedSkin);
+				SettingsManager.HeadgearIDRedAttacker = value;
+				SaveManager.SetInt("headgearIDRedAttacker", SettingsManager.HeadgearIDRedAttacker);
 			}
 		}
 		else
 		{
-			this.VisorAttackerBlueSkin = value;
-			PlayerPrefs.SetString("visorAttackerBlueSkin", this.VisorAttackerBlueSkin);
+			SettingsManager.HeadgearIDBlueAttacker = value;
+			SaveManager.SetInt("headgearIDBlueAttacker", SettingsManager.HeadgearIDBlueAttacker);
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnVisorSkinChanged", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnHeadgearIDChanged", new Dictionary<string, object>
 		{
 			{
 				"team",
@@ -856,12 +1137,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000493 RID: 1171 RVA: 0x00009EF9 File Offset: 0x000080F9
-	public void UpdateMustache(string value)
+	// Token: 0x060008E6 RID: 2278 RVA: 0x0002A966 File Offset: 0x00028B66
+	public static void UpdateMustacheID(int value)
 	{
-		this.Mustache = value;
-		PlayerPrefs.SetString("mustache", this.Mustache);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnMustacheChanged", new Dictionary<string, object>
+		if (SettingsManager.MustacheID == value)
+		{
+			return;
+		}
+		SettingsManager.MustacheID = value;
+		SaveManager.SetInt("mustacheID", SettingsManager.MustacheID);
+		EventManager.TriggerEvent("Event_OnMustacheIDChanged", new Dictionary<string, object>
 		{
 			{
 				"value",
@@ -870,12 +1155,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000494 RID: 1172 RVA: 0x00009F32 File Offset: 0x00008132
-	public void UpdateBeard(string value)
+	// Token: 0x060008E7 RID: 2279 RVA: 0x0002A9A6 File Offset: 0x00028BA6
+	public static void UpdateBeardID(int value)
 	{
-		this.Beard = value;
-		PlayerPrefs.SetString("beard", this.Beard);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnBeardChanged", new Dictionary<string, object>
+		if (SettingsManager.BeardID == value)
+		{
+			return;
+		}
+		SettingsManager.BeardID = value;
+		SaveManager.SetInt("beardID", SettingsManager.BeardID);
+		EventManager.TriggerEvent("Event_OnBeardIDChanged", new Dictionary<string, object>
 		{
 			{
 				"value",
@@ -884,9 +1173,13 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000495 RID: 1173 RVA: 0x0001EA50 File Offset: 0x0001CC50
-	public void UpdateJerseySkin(PlayerTeam team, PlayerRole role, string value)
+	// Token: 0x060008E8 RID: 2280 RVA: 0x0002A9E8 File Offset: 0x00028BE8
+	public static void UpdateJerseyID(PlayerTeam team, PlayerRole role, int value)
 	{
+		if (SettingsManager.GetJerseyID(team, role) == value)
+		{
+			return;
+		}
 		if (role != PlayerRole.Attacker)
 		{
 			if (role == PlayerRole.Goalie)
@@ -895,14 +1188,14 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 				{
 					if (team == PlayerTeam.Red)
 					{
-						this.JerseyGoalieRedSkin = value;
-						PlayerPrefs.SetString("jerseyGoalieRedSkin", this.JerseyGoalieRedSkin);
+						SettingsManager.JerseyIDRedGoalie = value;
+						SaveManager.SetInt("jerseyIDRedGoalie", SettingsManager.JerseyIDRedGoalie);
 					}
 				}
 				else
 				{
-					this.JerseyGoalieBlueSkin = value;
-					PlayerPrefs.SetString("jerseyGoalieBlueSkin", this.JerseyGoalieBlueSkin);
+					SettingsManager.JerseyIDBlueGoalie = value;
+					SaveManager.SetInt("jerseyIDBlueGoalie", SettingsManager.JerseyIDBlueGoalie);
 				}
 			}
 		}
@@ -910,16 +1203,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Red)
 			{
-				this.JerseyAttackerRedSkin = value;
-				PlayerPrefs.SetString("jerseyAttackerRedSkin", this.JerseyAttackerRedSkin);
+				SettingsManager.JerseyIDRedAttacker = value;
+				SaveManager.SetInt("jerseyIDRedAttacker", SettingsManager.JerseyIDRedAttacker);
 			}
 		}
 		else
 		{
-			this.JerseyAttackerBlueSkin = value;
-			PlayerPrefs.SetString("jerseyAttackerBlueSkin", this.JerseyAttackerBlueSkin);
+			SettingsManager.JerseyIDBlueAttacker = value;
+			SaveManager.SetInt("jerseyIDBlueAttacker", SettingsManager.JerseyIDBlueAttacker);
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnJerseySkinChanged", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnJerseyIDChanged", new Dictionary<string, object>
 		{
 			{
 				"team",
@@ -936,9 +1229,13 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000496 RID: 1174 RVA: 0x0001EB20 File Offset: 0x0001CD20
-	public void UpdateStickSkin(PlayerTeam team, PlayerRole role, string value)
+	// Token: 0x060008E9 RID: 2281 RVA: 0x0002AABC File Offset: 0x00028CBC
+	public static void UpdateStickSkinID(PlayerTeam team, PlayerRole role, int value)
 	{
+		if (SettingsManager.GetStickSkinID(team, role) == value)
+		{
+			return;
+		}
 		if (role != PlayerRole.Attacker)
 		{
 			if (role == PlayerRole.Goalie)
@@ -947,14 +1244,14 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 				{
 					if (team == PlayerTeam.Red)
 					{
-						this.StickGoalieRedSkin = value;
-						PlayerPrefs.SetString("stickGoalieRedSkin", this.StickGoalieRedSkin);
+						SettingsManager.StickSkinIDRedGoalie = value;
+						SaveManager.SetInt("stickSkinIDRedGoalie", SettingsManager.StickSkinIDRedGoalie);
 					}
 				}
 				else
 				{
-					this.StickGoalieBlueSkin = value;
-					PlayerPrefs.SetString("stickGoalieBlueSkin", this.StickGoalieBlueSkin);
+					SettingsManager.StickSkinIDBlueGoalie = value;
+					SaveManager.SetInt("stickSkinIDBlueGoalie", SettingsManager.StickSkinIDBlueGoalie);
 				}
 			}
 		}
@@ -962,16 +1259,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Red)
 			{
-				this.StickAttackerRedSkin = value;
-				PlayerPrefs.SetString("stickAttackerRedSkin", this.StickAttackerRedSkin);
+				SettingsManager.StickSkinIDRedAttacker = value;
+				SaveManager.SetInt("stickSkinIDRedAttacker", SettingsManager.StickSkinIDRedAttacker);
 			}
 		}
 		else
 		{
-			this.StickAttackerBlueSkin = value;
-			PlayerPrefs.SetString("stickAttackerBlueSkin", this.StickAttackerBlueSkin);
+			SettingsManager.StickSkinIDBlueAttacker = value;
+			SaveManager.SetInt("stickSkinIDBlueAttacker", SettingsManager.StickSkinIDBlueAttacker);
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnStickSkinChanged", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnStickSkinIDChanged", new Dictionary<string, object>
 		{
 			{
 				"team",
@@ -988,9 +1285,13 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000497 RID: 1175 RVA: 0x0001EBF0 File Offset: 0x0001CDF0
-	public void UpdateStickShaftSkin(PlayerTeam team, PlayerRole role, string value)
+	// Token: 0x060008EA RID: 2282 RVA: 0x0002AB90 File Offset: 0x00028D90
+	public static void UpdateStickShaftTapeID(PlayerTeam team, PlayerRole role, int value)
 	{
+		if (SettingsManager.GetStickShaftTapeID(team, role) == value)
+		{
+			return;
+		}
 		if (role != PlayerRole.Attacker)
 		{
 			if (role == PlayerRole.Goalie)
@@ -999,14 +1300,14 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 				{
 					if (team == PlayerTeam.Red)
 					{
-						this.StickShaftGoalieRedTapeSkin = value;
-						PlayerPrefs.SetString("stickShaftGoalieRedTapeSkin", this.StickShaftGoalieRedTapeSkin);
+						SettingsManager.StickShaftTapeIDRedGoalie = value;
+						SaveManager.SetInt("stickShaftTapeIDRedGoalie", SettingsManager.StickShaftTapeIDRedGoalie);
 					}
 				}
 				else
 				{
-					this.StickShaftGoalieBlueTapeSkin = value;
-					PlayerPrefs.SetString("stickShaftGoalieBlueTapeSkin", this.StickShaftGoalieBlueTapeSkin);
+					SettingsManager.StickShaftTapeIDBlueGoalie = value;
+					SaveManager.SetInt("stickShaftTapeIDBlueGoalie", SettingsManager.StickShaftTapeIDBlueGoalie);
 				}
 			}
 		}
@@ -1014,16 +1315,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Red)
 			{
-				this.StickShaftAttackerRedTapeSkin = value;
-				PlayerPrefs.SetString("stickShaftAttackerRedTapeSkin", this.StickShaftAttackerRedTapeSkin);
+				SettingsManager.StickShaftTapeIDRedAttacker = value;
+				SaveManager.SetInt("stickShaftTapeIDRedAttacker", SettingsManager.StickShaftTapeIDRedAttacker);
 			}
 		}
 		else
 		{
-			this.StickShaftAttackerBlueTapeSkin = value;
-			PlayerPrefs.SetString("stickShaftAttackerBlueTapeSkin", this.StickShaftAttackerBlueTapeSkin);
+			SettingsManager.StickShaftTapeIDBlueAttacker = value;
+			SaveManager.SetInt("stickShaftTapeIDBlueAttacker", SettingsManager.StickShaftTapeIDBlueAttacker);
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnStickShaftTapeSkinChanged", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnStickShaftTapeIDChanged", new Dictionary<string, object>
 		{
 			{
 				"team",
@@ -1040,9 +1341,13 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x06000498 RID: 1176 RVA: 0x0001ECC0 File Offset: 0x0001CEC0
-	public void UpdateStickBladeSkin(PlayerTeam team, PlayerRole role, string value)
+	// Token: 0x060008EB RID: 2283 RVA: 0x0002AC64 File Offset: 0x00028E64
+	public static void UpdateStickBladeTapeID(PlayerTeam team, PlayerRole role, int value)
 	{
+		if (SettingsManager.GetStickBladeTapeID(team, role) == value)
+		{
+			return;
+		}
 		if (role != PlayerRole.Attacker)
 		{
 			if (role == PlayerRole.Goalie)
@@ -1051,14 +1356,14 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 				{
 					if (team == PlayerTeam.Red)
 					{
-						this.StickBladeGoalieRedTapeSkin = value;
-						PlayerPrefs.SetString("stickBladeGoalieRedTapeSkin", this.StickBladeGoalieRedTapeSkin);
+						SettingsManager.StickBladeTapeIDRedGoalie = value;
+						SaveManager.SetInt("stickBladeTapeIDRedGoalie", SettingsManager.StickBladeTapeIDRedGoalie);
 					}
 				}
 				else
 				{
-					this.StickBladeGoalieBlueTapeSkin = value;
-					PlayerPrefs.SetString("stickBladeGoalieBlueTapeSkin", this.StickBladeGoalieBlueTapeSkin);
+					SettingsManager.StickBladeTapeIDBlueGoalie = value;
+					SaveManager.SetInt("stickBladeTapeIDBlueGoalie", SettingsManager.StickBladeTapeIDBlueGoalie);
 				}
 			}
 		}
@@ -1066,16 +1371,16 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		{
 			if (team == PlayerTeam.Red)
 			{
-				this.StickBladeAttackerRedTapeSkin = value;
-				PlayerPrefs.SetString("stickBladeAttackerRedTapeSkin", this.StickBladeAttackerRedTapeSkin);
+				SettingsManager.StickBladeTapeIDRedAttacker = value;
+				SaveManager.SetInt("stickBladeTapeIDRedAttacker", SettingsManager.StickBladeTapeIDRedAttacker);
 			}
 		}
 		else
 		{
-			this.StickBladeAttackerBlueTapeSkin = value;
-			PlayerPrefs.SetString("stickBladeAttackerBlueTapeSkin", this.StickBladeAttackerBlueTapeSkin);
+			SettingsManager.StickBladeTapeIDBlueAttacker = value;
+			SaveManager.SetInt("stickBladeTapeIDBlueAttacker", SettingsManager.StickBladeTapeIDBlueAttacker);
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnStickBladeTapeSkinChanged", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnStickBladeTapeIDChanged", new Dictionary<string, object>
 		{
 			{
 				"team",
@@ -1092,190 +1397,198 @@ public class SettingsManager : MonoBehaviourSingleton<SettingsManager>
 		});
 	}
 
-	// Token: 0x0400027B RID: 635
-	[Header("References")]
-	public AudioMixer audioMixer;
+	// Token: 0x04000527 RID: 1319
+	public static bool Debug;
 
-	// Token: 0x0400027C RID: 636
-	public int Debug;
+	// Token: 0x04000528 RID: 1320
+	public static float CameraAngle;
 
-	// Token: 0x0400027D RID: 637
-	public float CameraAngle;
+	// Token: 0x04000529 RID: 1321
+	public static PlayerHandedness Handedness;
 
-	// Token: 0x0400027E RID: 638
-	public string Handedness;
+	// Token: 0x0400052A RID: 1322
+	public static bool ShowPuckSilhouette;
 
-	// Token: 0x0400027F RID: 639
-	public int ShowPuckSilhouette;
+	// Token: 0x0400052B RID: 1323
+	public static bool ShowPuckOutline;
 
-	// Token: 0x04000280 RID: 640
-	public int ShowPuckOutline;
+	// Token: 0x0400052C RID: 1324
+	public static bool ShowPuckElevation;
 
-	// Token: 0x04000281 RID: 641
-	public int ShowPuckElevation;
+	// Token: 0x0400052D RID: 1325
+	public static bool ShowPlayerUsernames;
 
-	// Token: 0x04000282 RID: 642
-	public int ShowPlayerUsernames;
+	// Token: 0x0400052E RID: 1326
+	public static float PlayerUsernamesFadeThreshold;
 
-	// Token: 0x04000283 RID: 643
-	public float PlayerUsernamesFadeThreshold;
+	// Token: 0x0400052F RID: 1327
+	public static bool UseNetworkSmoothing;
 
-	// Token: 0x04000284 RID: 644
-	public int UseNetworkSmoothing;
+	// Token: 0x04000530 RID: 1328
+	public static int NetworkSmoothingStrength;
 
-	// Token: 0x04000285 RID: 645
-	public float NetworkSmoothingStrength;
+	// Token: 0x04000531 RID: 1329
+	public static int MaxMatchmakingPing;
 
-	// Token: 0x04000286 RID: 646
-	public int FilterChatProfanity;
+	// Token: 0x04000532 RID: 1330
+	public static bool FilterChatProfanity;
 
-	// Token: 0x04000287 RID: 647
-	public string Units;
+	// Token: 0x04000533 RID: 1331
+	public static Units Units;
 
-	// Token: 0x04000288 RID: 648
-	public int ShowGameUserInterface;
+	// Token: 0x04000534 RID: 1332
+	public static bool ShowGameUserInterface;
 
-	// Token: 0x04000289 RID: 649
-	public float UserInterfaceScale;
+	// Token: 0x04000535 RID: 1333
+	public static float UserInterfaceScale;
 
-	// Token: 0x0400028A RID: 650
-	public float ChatOpacity;
+	// Token: 0x04000536 RID: 1334
+	public static float ChatOpacity;
 
-	// Token: 0x0400028B RID: 651
-	public float ChatScale;
+	// Token: 0x04000537 RID: 1335
+	public static float ChatScale;
 
-	// Token: 0x0400028C RID: 652
-	public float MinimapOpacity;
+	// Token: 0x04000538 RID: 1336
+	public static float MinimapOpacity;
 
-	// Token: 0x0400028D RID: 653
-	public float MinimapBackgroundOpacity;
+	// Token: 0x04000539 RID: 1337
+	public static float MinimapBackgroundOpacity;
 
-	// Token: 0x0400028E RID: 654
-	public float MinimapHorizontalPosition;
+	// Token: 0x0400053A RID: 1338
+	public static float MinimapHorizontalPosition;
 
-	// Token: 0x0400028F RID: 655
-	public float MinimapVerticalPosition;
+	// Token: 0x0400053B RID: 1339
+	public static float MinimapVerticalPosition;
 
-	// Token: 0x04000290 RID: 656
-	public float MinimapScale;
+	// Token: 0x0400053C RID: 1340
+	public static float MinimapScale;
 
-	// Token: 0x04000291 RID: 657
-	public float GlobalStickSensitivity;
+	// Token: 0x0400053D RID: 1341
+	public static float GlobalStickSensitivity;
 
-	// Token: 0x04000292 RID: 658
-	public float HorizontalStickSensitivity;
+	// Token: 0x0400053E RID: 1342
+	public static float HorizontalStickSensitivity;
 
-	// Token: 0x04000293 RID: 659
-	public float VerticalStickSensitivity;
+	// Token: 0x0400053F RID: 1343
+	public static float VerticalStickSensitivity;
 
-	// Token: 0x04000294 RID: 660
-	public float LookSensitivity;
+	// Token: 0x04000540 RID: 1344
+	public static float LookSensitivity;
 
-	// Token: 0x04000295 RID: 661
-	public float GlobalVolume;
+	// Token: 0x04000541 RID: 1345
+	public static float GlobalVolume;
 
-	// Token: 0x04000296 RID: 662
-	public float AmbientVolume;
+	// Token: 0x04000542 RID: 1346
+	public static float AmbientVolume;
 
-	// Token: 0x04000297 RID: 663
-	public float GameVolume;
+	// Token: 0x04000543 RID: 1347
+	public static float GameVolume;
 
-	// Token: 0x04000298 RID: 664
-	public float VoiceVolume;
+	// Token: 0x04000544 RID: 1348
+	public static float VoiceVolume;
 
-	// Token: 0x04000299 RID: 665
-	public float UIVolume;
+	// Token: 0x04000545 RID: 1349
+	public static float UIVolume;
 
-	// Token: 0x0400029A RID: 666
-	public string WindowMode;
+	// Token: 0x04000546 RID: 1350
+	public static FullScreenMode FullScreenMode;
 
-	// Token: 0x0400029B RID: 667
-	public int DisplayIndex;
+	// Token: 0x04000547 RID: 1351
+	public static int DisplayIndex;
 
-	// Token: 0x0400029C RID: 668
-	public int ResolutionIndex;
+	// Token: 0x04000548 RID: 1352
+	public static int ResolutionIndex;
 
-	// Token: 0x0400029D RID: 669
-	public int VSync;
+	// Token: 0x04000549 RID: 1353
+	public static bool VSync;
 
-	// Token: 0x0400029E RID: 670
-	public int FpsLimit;
+	// Token: 0x0400054A RID: 1354
+	public static int FpsLimit;
 
-	// Token: 0x0400029F RID: 671
-	public float Fov;
+	// Token: 0x0400054B RID: 1355
+	public static float Fov;
 
-	// Token: 0x040002A0 RID: 672
-	public string Quality;
+	// Token: 0x0400054C RID: 1356
+	public static ApplicationQuality Quality;
 
-	// Token: 0x040002A1 RID: 673
-	public int MotionBlur;
+	// Token: 0x0400054D RID: 1357
+	public static bool MotionBlur;
 
-	// Token: 0x040002A2 RID: 674
-	public string Country;
+	// Token: 0x0400054E RID: 1358
+	public static PlayerTeam Team;
 
-	// Token: 0x040002A3 RID: 675
-	public string VisorAttackerBlueSkin;
+	// Token: 0x0400054F RID: 1359
+	public static PlayerRole Role;
 
-	// Token: 0x040002A4 RID: 676
-	public string VisorAttackerRedSkin;
+	// Token: 0x04000550 RID: 1360
+	public static bool ApplyForBothTeams;
 
-	// Token: 0x040002A5 RID: 677
-	public string VisorGoalieBlueSkin;
+	// Token: 0x04000551 RID: 1361
+	public static int FlagID;
 
-	// Token: 0x040002A6 RID: 678
-	public string VisorGoalieRedSkin;
+	// Token: 0x04000552 RID: 1362
+	public static int HeadgearIDBlueAttacker;
 
-	// Token: 0x040002A7 RID: 679
-	public string Mustache;
+	// Token: 0x04000553 RID: 1363
+	public static int HeadgearIDRedAttacker;
 
-	// Token: 0x040002A8 RID: 680
-	public string Beard;
+	// Token: 0x04000554 RID: 1364
+	public static int HeadgearIDBlueGoalie;
 
-	// Token: 0x040002A9 RID: 681
-	public string JerseyAttackerBlueSkin;
+	// Token: 0x04000555 RID: 1365
+	public static int HeadgearIDRedGoalie;
 
-	// Token: 0x040002AA RID: 682
-	public string JerseyAttackerRedSkin;
+	// Token: 0x04000556 RID: 1366
+	public static int MustacheID;
 
-	// Token: 0x040002AB RID: 683
-	public string JerseyGoalieBlueSkin;
+	// Token: 0x04000557 RID: 1367
+	public static int BeardID;
 
-	// Token: 0x040002AC RID: 684
-	public string JerseyGoalieRedSkin;
+	// Token: 0x04000558 RID: 1368
+	public static int JerseyIDBlueAttacker;
 
-	// Token: 0x040002AD RID: 685
-	public string StickAttackerBlueSkin;
+	// Token: 0x04000559 RID: 1369
+	public static int JerseyIDRedAttacker;
 
-	// Token: 0x040002AE RID: 686
-	public string StickAttackerRedSkin;
+	// Token: 0x0400055A RID: 1370
+	public static int JerseyIDBlueGoalie;
 
-	// Token: 0x040002AF RID: 687
-	public string StickGoalieBlueSkin;
+	// Token: 0x0400055B RID: 1371
+	public static int JerseyIDRedGoalie;
 
-	// Token: 0x040002B0 RID: 688
-	public string StickGoalieRedSkin;
+	// Token: 0x0400055C RID: 1372
+	public static int StickSkinIDBlueAttacker;
 
-	// Token: 0x040002B1 RID: 689
-	public string StickShaftAttackerBlueTapeSkin;
+	// Token: 0x0400055D RID: 1373
+	public static int StickSkinIDRedAttacker;
 
-	// Token: 0x040002B2 RID: 690
-	public string StickShaftAttackerRedTapeSkin;
+	// Token: 0x0400055E RID: 1374
+	public static int StickSkinIDBlueGoalie;
 
-	// Token: 0x040002B3 RID: 691
-	public string StickShaftGoalieBlueTapeSkin;
+	// Token: 0x0400055F RID: 1375
+	public static int StickSkinIDRedGoalie;
 
-	// Token: 0x040002B4 RID: 692
-	public string StickShaftGoalieRedTapeSkin;
+	// Token: 0x04000560 RID: 1376
+	public static int StickShaftTapeIDBlueAttacker;
 
-	// Token: 0x040002B5 RID: 693
-	public string StickBladeAttackerBlueTapeSkin;
+	// Token: 0x04000561 RID: 1377
+	public static int StickShaftTapeIDRedAttacker;
 
-	// Token: 0x040002B6 RID: 694
-	public string StickBladeAttackerRedTapeSkin;
+	// Token: 0x04000562 RID: 1378
+	public static int StickShaftTapeIDBlueGoalie;
 
-	// Token: 0x040002B7 RID: 695
-	public string StickBladeGoalieBlueTapeSkin;
+	// Token: 0x04000563 RID: 1379
+	public static int StickShaftTapeIDRedGoalie;
 
-	// Token: 0x040002B8 RID: 696
-	public string StickBladeGoalieRedTapeSkin;
+	// Token: 0x04000564 RID: 1380
+	public static int StickBladeTapeIDBlueAttacker;
+
+	// Token: 0x04000565 RID: 1381
+	public static int StickBladeTapeIDRedAttacker;
+
+	// Token: 0x04000566 RID: 1382
+	public static int StickBladeTapeIDBlueGoalie;
+
+	// Token: 0x04000567 RID: 1383
+	public static int StickBladeTapeIDRedGoalie;
 }

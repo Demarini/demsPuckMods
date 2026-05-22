@@ -34,130 +34,314 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Reference every DLL in libs/, but don’t include them as project items -->
-    <Reference Include="..\libs\*.dll" Exclude="..\libs\System.*.dll">
-      <HintPath>%(FullPath)</HintPath>
-      <Private>false</Private>
+    <Reference Include="0Harmony">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\0Harmony.dll</HintPath>
+    </Reference>
+    <Reference Include="AYellowpaper.SerializedCollections">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\AYellowpaper.SerializedCollections.dll</HintPath>
+    </Reference>
+    <Reference Include="com.rlabrecque.steamworks.net">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\com.rlabrecque.steamworks.net.dll</HintPath>
+    </Reference>
+    <Reference Include="DOTween">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\DOTween.dll</HintPath>
+    </Reference>
+    <Reference Include="Humanizer">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Humanizer.dll</HintPath>
+    </Reference>
+    <Reference Include="Linework">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Linework.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.DependencyInjection.Abstractions">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Microsoft.Extensions.DependencyInjection.Abstractions.dll</HintPath>
+    </Reference>
+    <Reference Include="netstandard">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\netstandard.dll</HintPath>
+    </Reference>
+    <Reference Include="Sirenix.Utilities">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Sirenix.Utilities.dll</HintPath>
+    </Reference>
+    <Reference Include="SocketIOClient">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\SocketIOClient.dll</HintPath>
+    </Reference>
+    <Reference Include="SocketIOClient.Common">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\SocketIOClient.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="SuperSimpleTcp">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\SuperSimpleTcp.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Text.Json">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\System.Text.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Collections">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Collections.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.InputSystem">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.InputSystem.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Mathematics">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Mathematics.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Multiplayer.Tools.NetStatsMonitor.Component">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Multiplayer.Tools.NetStatsMonitor.Component.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Netcode.Runtime">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Netcode.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Networking.Transport">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Networking.Transport.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.Splines">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Splines.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AnimationModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.AnimationModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AudioModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.ClothModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.ClothModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UIElementsModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.UIElementsModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.UnityWebRequestModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UnityWebRequestTextureModule">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.UnityWebRequestTextureModule.dll</HintPath>
+    </Reference>
+    <Reference Include="uPnP">
+      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\uPnP.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup>
     <AppDesigner Include="Properties\" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AdminManager.cs" />
+    <Compile Include="AdminManagerController.cs" />
+    <Compile Include="AppearanceCategory.cs" />
     <Compile Include="AppearanceItem.cs" />
+    <Compile Include="AppearanceSubcategory.cs" />
+    <Compile Include="ApplicationManager.cs" />
+    <Compile Include="ApplicationManagerController.cs" />
+    <Compile Include="ApplicationQuality.cs" />
+    <Compile Include="AudioManager.cs" />
+    <Compile Include="AudioManagerController.cs" />
+    <Compile Include="AuthenticationPhase.cs" />
+    <Compile Include="AvatarSize.cs" />
+    <Compile Include="BackendManager.cs" />
+    <Compile Include="BackendManagerController.cs" />
+    <Compile Include="BackendUtils.cs" />
+    <Compile Include="BanManager.cs" />
+    <Compile Include="BanManagerController.cs" />
     <Compile Include="BaseCamera.cs" />
     <Compile Include="BaseCameraController.cs" />
-    <Compile Include="ChangingRoomManager.cs" />
-    <Compile Include="ChangingRoomManagerController.cs" />
-    <Compile Include="ChangingRoomPlayer.cs" />
-    <Compile Include="ChangingRoomPlayerController.cs" />
-    <Compile Include="ChangingRoomStick.cs" />
-    <Compile Include="ChangingRoomStickController.cs" />
+    <Compile Include="BaseErrorResponseData.cs" />
+    <Compile Include="BaseGameMode.cs" />
+    <Compile Include="BaseGameModeConfig.cs" />
+    <Compile Include="BasePlugin.cs" />
+    <Compile Include="BasePluginState.cs" />
+    <Compile Include="BasePopupContent.cs" />
+    <Compile Include="Beacon.cs" />
+    <Compile Include="Beard.cs" />
+    <Compile Include="BeforeChildRemovedEvent.cs" />
+    <Compile Include="CameraManager.cs" />
+    <Compile Include="CameraManagerController.cs" />
+    <Compile Include="CameraType.cs" />
+    <Compile Include="ChatManager.cs" />
+    <Compile Include="ChatManagerController.cs" />
     <Compile Include="ChatMessage.cs" />
+    <Compile Include="ChildAddedEvent.cs" />
+    <Compile Include="ChildRemovedEvent.cs" />
     <Compile Include="CollisionRecorder.cs" />
+    <Compile Include="CompetitiveGameMode.cs" />
+    <Compile Include="CompetitiveGameModeConfig.cs" />
+    <Compile Include="CompressedNetworkVariable.cs" />
+    <Compile Include="ConfigUtils.cs" />
     <Compile Include="Connection.cs" />
+    <Compile Include="ConnectionApproval.cs" />
+    <Compile Include="ConnectionApprovalManager.cs" />
+    <Compile Include="ConnectionApprovalManagerController.cs" />
     <Compile Include="ConnectionData.cs" />
     <Compile Include="ConnectionManager.cs" />
     <Compile Include="ConnectionManagerController.cs" />
+    <Compile Include="ConnectionPhase.cs" />
     <Compile Include="ConnectionRejection.cs" />
     <Compile Include="ConnectionRejectionCode.cs" />
+    <Compile Include="ConnectionRejectionData.cs" />
+    <Compile Include="ConnectionState.cs" />
     <Compile Include="Constants.cs" />
-    <Compile Include="DependencyManager.cs" />
-    <Compile Include="DependencyManagerController.cs" />
+    <Compile Include="Country.cs" />
+    <Compile Include="CountryUtils.cs" />
     <Compile Include="DerivativeMeasurement.cs" />
     <Compile Include="Disconnection.cs" />
     <Compile Include="DisconnectionCode.cs" />
     <Compile Include="DoublePressInteraction.cs" />
+    <Compile Include="EdgegapDependency.cs" />
     <Compile Include="EdgegapManager.cs" />
+    <Compile Include="EdgegapManagerController.cs" />
+    <Compile Include="EmptyResponse.cs" />
+    <Compile Include="EndPoint.cs" />
     <Compile Include="EventDependencyTrigger.cs" />
     <Compile Include="EventManager.cs" />
     <Compile Include="ExponentialMovingAverage.cs" />
+    <Compile Include="Flag.cs" />
     <Compile Include="GameManager.cs" />
     <Compile Include="GameManagerController.cs" />
+    <Compile Include="GameModeManager.cs" />
+    <Compile Include="GameModeManagerController.cs" />
     <Compile Include="GamePhase.cs" />
+    <Compile Include="GameResult.cs" />
     <Compile Include="GameState.cs" />
+    <Compile Include="GlobalStateManager.cs" />
+    <Compile Include="GlobalStateManagerController.cs" />
     <Compile Include="Goal.cs" />
     <Compile Include="GoalController.cs" />
     <Compile Include="GoalNetCollider.cs" />
     <Compile Include="GoalTrigger.cs" />
+    <Compile Include="Headgear.cs" />
+    <Compile Include="HeadgearRole.cs" />
+    <Compile Include="HierarchyChangedEvent.cs" />
+    <Compile Include="HierarchyChangeType.cs" />
     <Compile Include="Hover.cs" />
+    <Compile Include="IGameMode.cs" />
+    <Compile Include="InMessage.cs" />
     <Compile Include="InputManager.cs" />
     <Compile Include="InputManagerController.cs" />
-    <Compile Include="InstalledItem.cs" />
-    <Compile Include="IPopupContent.cs" />
-    <Compile Include="IPuckMod.cs" />
-    <Compile Include="ItemDetails.cs" />
+    <Compile Include="IPuckPlugin.cs" />
+    <Compile Include="Item.cs" />
     <Compile Include="ItemManager.cs" />
     <Compile Include="ItemManagerController.cs" />
+    <Compile Include="Jersey.cs" />
+    <Compile Include="JerseyTeam.cs" />
     <Compile Include="KeepUpright.cs" />
     <Compile Include="KeyBind.cs" />
-    <Compile Include="KeyBindControl.cs" />
-    <Compile Include="LevelManager.cs" />
-    <Compile Include="LevelManagerController.cs" />
+    <Compile Include="KeyBindInteraction.cs" />
+    <Compile Include="KeyBindInteractionType.cs" />
+    <Compile Include="Level.cs" />
+    <Compile Include="LevelController.cs" />
+    <Compile Include="LifecycleManager.cs" />
+    <Compile Include="Location.cs" />
+    <Compile Include="LockerRoom.cs" />
+    <Compile Include="LockerRoomCamera.cs" />
+    <Compile Include="LockerRoomCameraController.cs" />
+    <Compile Include="LockerRoomController.cs" />
+    <Compile Include="LockerRoomPlayer.cs" />
+    <Compile Include="LockerRoomPlayerController.cs" />
+    <Compile Include="LockerRoomStick.cs" />
+    <Compile Include="LockerRoomStickController.cs" />
+    <Compile Include="Logger.cs" />
     <Compile Include="LogManager.cs" />
+    <Compile Include="MatchableGameMode.cs" />
+    <Compile Include="MatchData.cs" />
+    <Compile Include="MatchmakingManagerStatistics.cs" />
+    <Compile Include="MatchPlayer.cs" />
     <Compile Include="MeshRendererHider.cs" />
     <Compile Include="MeshRendererTexturer.cs" />
+    <Compile Include="Microsoft\CodeAnalysis\EmbeddedAttribute.cs" />
     <Compile Include="Mod.cs" />
-    <Compile Include="ModConfiguration.cs" />
-    <Compile Include="ModManagerControllerV2.cs" />
-    <Compile Include="ModManagerV2.cs" />
+    <Compile Include="ModConfig.cs" />
+    <Compile Include="ModManager.cs" />
+    <Compile Include="ModManagerController.cs" />
     <Compile Include="MonoBehaviourSingleton.cs" />
     <Compile Include="MoveAlongSpline.cs" />
     <Compile Include="Movement.cs" />
+    <Compile Include="Mustache.cs" />
     <Compile Include="NetworkBehaviourSingleton.cs" />
     <Compile Include="NetworkedInput.cs" />
     <Compile Include="NetworkingUtils.cs" />
-    <Compile Include="NetworkManagerEventEmitter.cs" />
     <Compile Include="NetworkObjectCollision.cs" />
-    <Compile Include="NetworkObjectCollisionBuffer.cs" />
+    <Compile Include="NetworkObjectCollisionRecorder.cs" />
     <Compile Include="ObservableList.cs" />
+    <Compile Include="OutMessage.cs" />
     <Compile Include="Overlay.cs" />
-    <Compile Include="PendingMod.cs" />
+    <Compile Include="PatchManager.cs" />
     <Compile Include="PhysicsManager.cs" />
     <Compile Include="PhysicsManagerController.cs" />
     <Compile Include="PIDController.cs" />
     <Compile Include="Player.cs" />
     <Compile Include="PlayerAuthenticateResponse.cs" />
     <Compile Include="PlayerBan.cs" />
-    <Compile Include="PlayerBodyV2.cs" />
-    <Compile Include="PlayerBodyV2Controller.cs" />
+    <Compile Include="PlayerBody.cs" />
+    <Compile Include="PlayerBodyController.cs" />
     <Compile Include="PlayerCamera.cs" />
     <Compile Include="PlayerCameraController.cs" />
-    <Compile Include="PlayerCompletePurchaseResponse.cs" />
     <Compile Include="PlayerController.cs" />
+    <Compile Include="PlayerCooldown.cs" />
+    <Compile Include="PlayerCreatePartyResponse.cs" />
+    <Compile Include="PlayerCustomizationState.cs" />
     <Compile Include="PlayerData.cs" />
+    <Compile Include="PlayerDeployServerResponse.cs" />
+    <Compile Include="PlayerDeployServerSuccessResponseData.cs" />
+    <Compile Include="PlayerDisbandPartyResponse.cs" />
+    <Compile Include="PlayerFinalizeTransactionResponse.cs" />
+    <Compile Include="PlayerGameState.cs" />
+    <Compile Include="PlayerGetLocationsResponse.cs" />
+    <Compile Include="PlayerGetLocationsSuccessResponseData.cs" />
     <Compile Include="PlayerGroin.cs" />
+    <Compile Include="PlayerGroupData.cs" />
     <Compile Include="PlayerHandedness.cs" />
     <Compile Include="PlayerHead.cs" />
-    <Compile Include="PlayerHeadType.cs" />
     <Compile Include="PlayerInput.cs" />
     <Compile Include="PlayerInputController.cs" />
     <Compile Include="PlayerItem.cs" />
-    <Compile Include="PlayerLaunchServerResponse.cs" />
+    <Compile Include="PlayerJoinPartyResponse.cs" />
+    <Compile Include="PlayerKickPartyMemberResponse.cs" />
+    <Compile Include="PlayerLeavePartyResponse.cs" />
     <Compile Include="PlayerLegPad.cs" />
     <Compile Include="PlayerLegPadState.cs" />
     <Compile Include="PlayerManager.cs" />
     <Compile Include="PlayerManagerController.cs" />
+    <Compile Include="PlayerManagerStatistics.cs" />
+    <Compile Include="PlayerMatchData.cs" />
     <Compile Include="PlayerMesh.cs" />
     <Compile Include="PlayerMute.cs" />
+    <Compile Include="PlayerPartyData.cs" />
+    <Compile Include="PlayerPhase.cs" />
     <Compile Include="PlayerPosition.cs" />
     <Compile Include="PlayerPositionController.cs" />
-    <Compile Include="PlayerPositionManager.cs" />
-    <Compile Include="PlayerPositionManagerController.cs" />
+    <Compile Include="PlayerResult.cs" />
     <Compile Include="PlayerRole.cs" />
     <Compile Include="PlayerSetIdentityResponse.cs" />
-    <Compile Include="PlayerStartPurchaseResponse.cs" />
+    <Compile Include="PlayerStartMatchmakingResponse.cs" />
+    <Compile Include="PlayerStartTransactionResponse.cs" />
+    <Compile Include="PlayerStartTransactionSuccessResponseData.cs" />
     <Compile Include="PlayerState.cs" />
+    <Compile Include="PlayerStatistics.cs" />
     <Compile Include="PlayerTeam.cs" />
     <Compile Include="PlayerTorso.cs" />
+    <Compile Include="PlayerUpdatePartyResponse.cs" />
     <Compile Include="PlayerVoiceRecorder.cs" />
     <Compile Include="PlayerVoiceRecorderController.cs" />
+    <Compile Include="Plugin.cs" />
+    <Compile Include="PoolStatistics.cs" />
     <Compile Include="Popup.cs" />
-    <Compile Include="PopupContentPassword.cs" />
-    <Compile Include="PopupContentText.cs" />
-    <Compile Include="PostProcessingManager.cs" />
-    <Compile Include="PostProcessingManagerController.cs" />
+    <Compile Include="PopupMissingModsPopupContent.cs" />
+    <Compile Include="PopupMissingPasswordContent.cs" />
+    <Compile Include="PopupNotificationContent.cs" />
+    <Compile Include="PostProcessing.cs" />
+    <Compile Include="PostProcessingController.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="PublicGameMode.cs" />
+    <Compile Include="PublicGameModeConfig.cs" />
     <Compile Include="Puck.cs" />
     <Compile Include="PuckCollisionDetectionModeSwitcher.cs" />
     <Compile Include="PuckController.cs" />
@@ -167,10 +351,11 @@
     <Compile Include="PuckManagerController.cs" />
     <Compile Include="PuckPosition.cs" />
     <Compile Include="PuckPositionController.cs" />
-    <Compile Include="PuckShooter.cs" />
-    <Compile Include="PuckShooterController.cs" />
-    <Compile Include="PurchaseManager.cs" />
-    <Compile Include="PurchaseManagerController.cs" />
+    <Compile Include="QuickChat.cs" />
+    <Compile Include="QuickChatCategory.cs" />
+    <Compile Include="ReconnectionPhase.cs" />
+    <Compile Include="ReconnectionState.cs" />
+    <Compile Include="RenderingToggledEvent.cs" />
     <Compile Include="ReplayCamera.cs" />
     <Compile Include="ReplayCameraController.cs" />
     <Compile Include="ReplayManager.cs" />
@@ -190,45 +375,57 @@
     <Compile Include="ReplayStickDespawned.cs" />
     <Compile Include="ReplayStickMove.cs" />
     <Compile Include="ReplayStickSpawned.cs" />
-    <Compile Include="RotatingImage.cs" />
-    <Compile Include="Scene.cs" />
+    <Compile Include="Response.cs" />
+    <Compile Include="SaveManager.cs" />
     <Compile Include="SceneManager.cs" />
     <Compile Include="SceneManagerController.cs" />
     <Compile Include="Scoreboard.cs" />
     <Compile Include="ScoreboardController.cs" />
     <Compile Include="Server.cs" />
     <Compile Include="ServerAuthenticateResponse.cs" />
-    <Compile Include="ServerBrowserServer.cs" />
-    <Compile Include="ServerBrowserServersResponse.cs" />
-    <Compile Include="ServerConfiguration.cs" />
-    <Compile Include="ServerConfigurationManager.cs" />
+    <Compile Include="ServerBrowserEndPointsResponse.cs" />
+    <Compile Include="ServerBrowserEndPointsSuccessResponseData.cs" />
+    <Compile Include="ServerConfig.cs" />
     <Compile Include="ServerConnectionApprovalResponse.cs" />
+    <Compile Include="ServerConnectionApprovalSuccessResponseData.cs" />
+    <Compile Include="ServerData.cs" />
     <Compile Include="ServerKickPlayer.cs" />
-    <Compile Include="ServerLauncherLocation.cs" />
-    <Compile Include="ServerLauncherLocationsResponse.cs" />
     <Compile Include="ServerManager.cs" />
     <Compile Include="ServerManagerController.cs" />
+    <Compile Include="ServerManagerStatistics.cs" />
+    <Compile Include="ServerMatchData.cs" />
+    <Compile Include="ServerPreviewData.cs" />
+    <Compile Include="ServerSortDirection.cs" />
+    <Compile Include="ServerSortType.cs" />
+    <Compile Include="ServerState.cs" />
     <Compile Include="SettingsManager.cs" />
     <Compile Include="SettingsManagerController.cs" />
     <Compile Include="Skate.cs" />
+    <Compile Include="SmoothPositioner.cs" />
     <Compile Include="Snapshot.cs" />
     <Compile Include="SnapshotInterpolation.cs" />
     <Compile Include="SnapshotInterpolationSettings.cs" />
     <Compile Include="SoftCollider.cs" />
     <Compile Include="SortedListExtensions.cs" />
-    <Compile Include="SortType.cs" />
     <Compile Include="Spectator.cs" />
     <Compile Include="SpectatorCamera.cs" />
     <Compile Include="SpectatorCameraController.cs" />
     <Compile Include="SpectatorController.cs" />
     <Compile Include="SpectatorManager.cs" />
     <Compile Include="SpectatorManagerController.cs" />
-    <Compile Include="StartDependencyTrigger.cs" />
-    <Compile Include="StateManager.cs" />
-    <Compile Include="StateManagerController.cs" />
+    <Compile Include="SpectatorPosition.cs" />
+    <Compile Include="SpectatorPositionController.cs" />
+    <Compile Include="StandardGameMode.cs" />
+    <Compile Include="StandardGameModeConfig.cs" />
     <Compile Include="SteamIntegrationManager.cs" />
     <Compile Include="SteamIntegrationManagerController.cs" />
     <Compile Include="SteamManager.cs" />
+    <Compile Include="SteamManagerController.cs" />
+    <Compile Include="SteamWorkshopItem.cs" />
+    <Compile Include="SteamWorkshopItemDetails.cs" />
+    <Compile Include="SteamWorkshopItemDetailsState.cs" />
+    <Compile Include="SteamWorkshopItemPhase.cs" />
+    <Compile Include="SteamWorkshopItemState.cs" />
     <Compile Include="SteamWorkshopManager.cs" />
     <Compile Include="SteamWorkshopManagerController.cs" />
     <Compile Include="Stick.cs" />
@@ -236,6 +433,10 @@
     <Compile Include="StickMesh.cs" />
     <Compile Include="StickPositioner.cs" />
     <Compile Include="StickPositionerController.cs" />
+    <Compile Include="StickSkin.cs" />
+    <Compile Include="StickSkinTeam.cs" />
+    <Compile Include="StickTape.cs" />
+    <Compile Include="StringUtils.cs" />
     <Compile Include="SynchronizedAudio.cs" />
     <Compile Include="SynchronizedAudioController.cs" />
     <Compile Include="SynchronizedObject.cs" />
@@ -245,20 +446,34 @@
     <Compile Include="SynchronizedObjectManagerController.cs" />
     <Compile Include="SynchronizedObjectSnapshot.cs" />
     <Compile Include="SynchronizedObjectsSnapshot.cs" />
+    <Compile Include="System\Runtime\CompilerServices\NullableAttribute.cs" />
+    <Compile Include="System\Runtime\CompilerServices\NullableContextAttribute.cs" />
+    <Compile Include="TCPClient.cs" />
+    <Compile Include="TCPServer.cs" />
+    <Compile Include="TCPServerMessage.cs" />
+    <Compile Include="TCPServerMessageType.cs" />
+    <Compile Include="TCPServerPreviewRequest.cs" />
+    <Compile Include="TCPServerPreviewResponse.cs" />
     <Compile Include="ThreadManager.cs" />
+    <Compile Include="TimeoutManager.cs" />
+    <Compile Include="TimeoutManagerController.cs" />
     <Compile Include="Toast.cs" />
     <Compile Include="ToggleInteraction.cs" />
-    <Compile Include="UDPSocket.cs" />
-    <Compile Include="UIAnnouncement.cs" />
-    <Compile Include="UIAnnouncementController.cs" />
+    <Compile Include="TransactionPhase.cs" />
+    <Compile Include="TransactionState.cs" />
+    <Compile Include="UIAnnouncements.cs" />
+    <Compile Include="UIAnnouncementsController.cs" />
     <Compile Include="UIAppearance.cs" />
     <Compile Include="UIAppearanceController.cs" />
     <Compile Include="UIChat.cs" />
     <Compile Include="UIChatController.cs" />
-    <Compile Include="UIComponent.2.cs" />
-    <Compile Include="UIComponent.cs" />
+    <Compile Include="UIChatMessage.cs" />
     <Compile Include="UIDebug.cs" />
     <Compile Include="UIDebugController.cs" />
+    <Compile Include="UIFooter.cs" />
+    <Compile Include="UIFooterController.cs" />
+    <Compile Include="UIFriends.cs" />
+    <Compile Include="UIFriendsController.cs" />
     <Compile Include="UIGameState.cs" />
     <Compile Include="UIGameStateController.cs" />
     <Compile Include="UIHUD.cs" />
@@ -269,19 +484,23 @@
     <Compile Include="UIMainMenuController.cs" />
     <Compile Include="UIManager.cs" />
     <Compile Include="UIManagerController.cs" />
-    <Compile Include="UIManagerInputs.cs" />
-    <Compile Include="UIManagerStateController.cs" />
+    <Compile Include="UIMatchmaking.cs" />
+    <Compile Include="UIMatchmakingController.cs" />
     <Compile Include="UIMinimap.cs" />
     <Compile Include="UIMinimapController.cs" />
     <Compile Include="UIMods.cs" />
     <Compile Include="UIModsController.cs" />
+    <Compile Include="UINewServer.cs" />
+    <Compile Include="UINewServerController.cs" />
     <Compile Include="UIOverlayManager.cs" />
     <Compile Include="UIOverlayManagerController.cs" />
     <Compile Include="UIPauseMenu.cs" />
+    <Compile Include="UIPauseMenuController.cs" />
+    <Compile Include="UIPhase.cs" />
+    <Compile Include="UIPlay.cs" />
+    <Compile Include="UIPlayController.cs" />
     <Compile Include="UIPlayerMenu.cs" />
     <Compile Include="UIPlayerMenuController.cs" />
-    <Compile Include="UIPlayerUsernames.cs" />
-    <Compile Include="UIPlayerUsernamesController.cs" />
     <Compile Include="UIPopupManager.cs" />
     <Compile Include="UIPopupManagerController.cs" />
     <Compile Include="UIPositionSelect.cs" />
@@ -290,25 +509,45 @@
     <Compile Include="UIScoreboardController.cs" />
     <Compile Include="UIServerBrowser.cs" />
     <Compile Include="UIServerBrowserController.cs" />
-    <Compile Include="UIServerLauncher.cs" />
-    <Compile Include="UIServerLauncherController.cs" />
     <Compile Include="UISettings.cs" />
     <Compile Include="UISettingsController.cs" />
     <Compile Include="UIState.cs" />
     <Compile Include="UITeamSelect.cs" />
+    <Compile Include="UITeamSelectController.cs" />
     <Compile Include="UIToastManager.cs" />
     <Compile Include="UIToastManagerController.cs" />
+    <Compile Include="UIUsernames.cs" />
+    <Compile Include="UIUsernamesController.cs" />
+    <Compile Include="UIUtils.cs" />
+    <Compile Include="UIView.cs" />
+    <Compile Include="UIViewController.cs" />
+    <Compile Include="UI\ChildClassifier.cs" />
+    <Compile Include="UI\Friend.cs" />
+    <Compile Include="UI\Icon.cs" />
+    <Compile Include="UI\IconButton.cs" />
+    <Compile Include="UI\KeyBindField.cs" />
+    <Compile Include="UI\Link.cs" />
+    <Compile Include="UI\Mmr.cs" />
+    <Compile Include="UI\Mod.cs" />
+    <Compile Include="UI\ModPreview.cs" />
+    <Compile Include="UI\PlayButton.cs" />
+    <Compile Include="UI\Spinner.cs" />
+    <Compile Include="UI\SpinnerDirection.cs" />
+    <Compile Include="UI\User.cs" />
+    <Compile Include="Units.cs" />
     <Compile Include="UnityEngine\InputSystem\Composites\ButtonWithOneOrNoneModifier.cs" />
     <Compile Include="UnitySourceGeneratedAssemblyMonoScriptTypes_v1.cs" />
     <Compile Include="Utils.cs" />
     <Compile Include="Vector3PIDController.cs" />
     <Compile Include="VelocityLean.cs" />
+    <Compile Include="VisualElementHarmonyPatch.cs" />
     <Compile Include="Vote.cs" />
     <Compile Include="VoteManager.cs" />
     <Compile Include="VoteManagerController.cs" />
-    <Compile Include="VoteType.cs" />
     <Compile Include="WebSocketManager.cs" />
     <Compile Include="WebSocketManagerController.cs" />
+    <Compile Include="WhitelistManager.cs" />
+    <Compile Include="WhitelistManagerController.cs" />
     <Compile Include="__GEN\NetworkVariableSerializationHelper.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

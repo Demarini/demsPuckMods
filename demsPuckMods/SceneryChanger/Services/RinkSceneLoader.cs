@@ -606,28 +606,25 @@ namespace SceneryChanger.Services
             audioSource.Stop();
             audioSource.clip = null;
             audioSource.playOnAwake = false;
+            audioSource.enabled = true;  // Always keep the component enabled; toggle playback via Play/Stop
             SceneryAudioState.MusicSource = audioSource;
 
-            bool enabled = info != null && info.musicEnabled;
-            if (!enabled)
-            {
-                audioSource.enabled = false;
-                Debug.Log("[SceneLoader] Music disabled via AssetInformation");
-                return;
-            }
-
-            string musicFile = ResolveAudioPath(info.musicPath, bundleFolder);
+            // Always load the clip if a valid path exists, regardless of musicEnabled.
+            // This lets the live SetMusicEnabled API toggle playback without re-running the
+            // clip load — Play() works on an already-prepared source.
+            string musicFile = ResolveAudioPath(info?.musicPath, bundleFolder);
             if (string.IsNullOrEmpty(musicFile) || !File.Exists(musicFile))
             {
-                Debug.LogWarning($"[SceneLoader] Music file not found: '{musicFile}'");
-                audioSource.enabled = false;
+                if (!string.IsNullOrWhiteSpace(info?.musicPath))
+                    Debug.LogWarning($"[SceneLoader] Music file not found: '{musicFile}'");
                 return;
             }
 
             SceneryAudioState.MusicVolume = info.musicVolume;
             SceneryChanger.Behaviors.UpdateAudioSources.ApplyVolumesNow();
-            Debug.Log($"[SceneLoader] Loading music: '{musicFile}' volume={info.musicVolume:F2}");
-            CoroutineRunner.Instance.StartCoroutine(LoadAndPlayAudio(audioSource, musicFile, "music"));
+            bool playOnLoad = info.musicEnabled;
+            Debug.Log($"[SceneLoader] Loading music: '{musicFile}' volume={info.musicVolume:F2} playOnLoad={playOnLoad}");
+            CoroutineRunner.Instance.StartCoroutine(LoadAudio(audioSource, musicFile, "music", playOnLoad));
         }
 
         static string ResolveAudioPath(string audioPath, string bundleFolder)
@@ -646,7 +643,7 @@ namespace SceneryChanger.Services
             return audioPath;
         }
 
-        static IEnumerator LoadAndPlayAudio(AudioSource source, string filePath, string label)
+        static IEnumerator LoadAudio(AudioSource source, string filePath, string label, bool playOnLoad)
         {
             var uri = "file:///" + filePath.Replace('\\', '/');
             using (var www = UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip(uri, AudioType.MPEG))
@@ -660,15 +657,13 @@ namespace SceneryChanger.Services
                 var clip = UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(www);
                 clip.name = Path.GetFileNameWithoutExtension(filePath);
                 source.clip = clip;
-                source.Play();
-                Debug.Log($"[SceneLoader] Playing {label}: {clip.name} (volume={source.volume:F2})");
+                if (playOnLoad) source.Play();
+                Debug.Log($"[SceneLoader] Loaded {label}: {clip.name} (volume={source.volume:F2}) playing={source.isPlaying}");
             }
         }
 
         static void SetupAmbientAudio(GameObject root, AssetInformation info, string bundleFolder)
         {
-            bool enabled = info != null && info.ambientAudioEnabled;
-
             var audioTransform = root.transform.Find("AmbientAudio");
             if (audioTransform == null)
             {
@@ -679,7 +674,10 @@ namespace SceneryChanger.Services
                 }
             }
 
-            if (audioTransform == null && !enabled)
+            // No AmbientAudio transform in the prefab AND no path configured → nothing to do.
+            // (We always create the source if a path exists so live SetAmbientAudioEnabled works.)
+            bool hasPath = info != null && !string.IsNullOrWhiteSpace(info.ambientAudioPath);
+            if (audioTransform == null && !hasPath)
             {
                 SceneryAudioState.AmbientAudioSource = null;
                 return;
@@ -703,27 +701,24 @@ namespace SceneryChanger.Services
             audioSource.Stop();
             audioSource.clip = null;
             audioSource.playOnAwake = false;
+            audioSource.enabled = true;  // Always keep the component enabled; toggle playback via Play/Stop
             SceneryAudioState.AmbientAudioSource = audioSource;
 
-            if (!enabled)
-            {
-                audioSource.enabled = false;
-                Debug.Log("[SceneLoader] Ambient audio disabled via AssetInformation");
-                return;
-            }
-
-            string audioFile = ResolveAudioPath(info.ambientAudioPath, bundleFolder);
+            // Always load the clip if a valid path exists, regardless of ambientAudioEnabled.
+            // Lets SetAmbientAudioEnabled toggle playback live without re-running the load.
+            string audioFile = ResolveAudioPath(info?.ambientAudioPath, bundleFolder);
             if (string.IsNullOrEmpty(audioFile) || !File.Exists(audioFile))
             {
-                Debug.LogWarning($"[SceneLoader] Ambient audio file not found: '{audioFile}'");
-                audioSource.enabled = false;
+                if (!string.IsNullOrWhiteSpace(info?.ambientAudioPath))
+                    Debug.LogWarning($"[SceneLoader] Ambient audio file not found: '{audioFile}'");
                 return;
             }
 
             audioSource.volume = info.ambientAudioVolume;
             SceneryAudioState.AmbientAudioVolume = info.ambientAudioVolume;
-            Debug.Log($"[SceneLoader] Loading ambient audio: '{audioFile}' volume={info.ambientAudioVolume:F2}");
-            CoroutineRunner.Instance.StartCoroutine(LoadAndPlayAudio(audioSource, audioFile, "ambient audio"));
+            bool playOnLoad = info.ambientAudioEnabled;
+            Debug.Log($"[SceneLoader] Loading ambient audio: '{audioFile}' volume={info.ambientAudioVolume:F2} playOnLoad={playOnLoad}");
+            CoroutineRunner.Instance.StartCoroutine(LoadAudio(audioSource, audioFile, "ambient audio", playOnLoad));
         }
 
         static void RebindShadersToGameRuntime(GameObject root)

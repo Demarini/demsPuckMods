@@ -5,11 +5,11 @@ using DG.Tweening;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000022 RID: 34
+// Token: 0x0200005E RID: 94
 public class Puck : NetworkBehaviour
 {
-	// Token: 0x17000010 RID: 16
-	// (get) Token: 0x060000E7 RID: 231 RVA: 0x0000769B File Offset: 0x0000589B
+	// Token: 0x17000059 RID: 89
+	// (get) Token: 0x06000316 RID: 790 RVA: 0x00012DE7 File Offset: 0x00010FE7
 	[HideInInspector]
 	public float PredictedSpeed
 	{
@@ -19,8 +19,8 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000011 RID: 17
-	// (get) Token: 0x060000E8 RID: 232 RVA: 0x000076AD File Offset: 0x000058AD
+	// Token: 0x1700005A RID: 90
+	// (get) Token: 0x06000317 RID: 791 RVA: 0x00012DF9 File Offset: 0x00010FF9
 	[HideInInspector]
 	public float PredictedAngularSpeed
 	{
@@ -30,20 +30,20 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000012 RID: 18
-	// (get) Token: 0x060000E9 RID: 233 RVA: 0x000076BF File Offset: 0x000058BF
-	// (set) Token: 0x060000EA RID: 234 RVA: 0x000076C7 File Offset: 0x000058C7
+	// Token: 0x1700005B RID: 91
+	// (get) Token: 0x06000318 RID: 792 RVA: 0x00012E0B File Offset: 0x0001100B
+	// (set) Token: 0x06000319 RID: 793 RVA: 0x00012E13 File Offset: 0x00011013
 	[HideInInspector]
 	public float ShotSpeed { get; private set; }
 
-	// Token: 0x17000013 RID: 19
-	// (get) Token: 0x060000EB RID: 235 RVA: 0x000076D0 File Offset: 0x000058D0
-	// (set) Token: 0x060000EC RID: 236 RVA: 0x000076D8 File Offset: 0x000058D8
+	// Token: 0x1700005C RID: 92
+	// (get) Token: 0x0600031A RID: 794 RVA: 0x00012E1C File Offset: 0x0001101C
+	// (set) Token: 0x0600031B RID: 795 RVA: 0x00012E24 File Offset: 0x00011024
 	[HideInInspector]
 	public bool IsGrounded { get; private set; }
 
-	// Token: 0x17000014 RID: 20
-	// (get) Token: 0x060000ED RID: 237 RVA: 0x000076E1 File Offset: 0x000058E1
+	// Token: 0x1700005D RID: 93
+	// (get) Token: 0x0600031C RID: 796 RVA: 0x00012E2D File Offset: 0x0001102D
 	[HideInInspector]
 	public SphereCollider NetSphereCollider
 	{
@@ -53,8 +53,8 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000015 RID: 21
-	// (get) Token: 0x060000EE RID: 238 RVA: 0x000076E9 File Offset: 0x000058E9
+	// Token: 0x1700005E RID: 94
+	// (get) Token: 0x0600031D RID: 797 RVA: 0x00012E35 File Offset: 0x00011035
 	[HideInInspector]
 	public Collider StickCollider
 	{
@@ -64,8 +64,8 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000016 RID: 22
-	// (get) Token: 0x060000EF RID: 239 RVA: 0x000076F1 File Offset: 0x000058F1
+	// Token: 0x1700005F RID: 95
+	// (get) Token: 0x0600031E RID: 798 RVA: 0x00012E3D File Offset: 0x0001103D
 	[HideInInspector]
 	public Collider IceCollider
 	{
@@ -75,14 +75,14 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000017 RID: 23
-	// (get) Token: 0x060000F0 RID: 240 RVA: 0x000076F9 File Offset: 0x000058F9
-	// (set) Token: 0x060000F1 RID: 241 RVA: 0x00007701 File Offset: 0x00005901
+	// Token: 0x17000060 RID: 96
+	// (get) Token: 0x0600031F RID: 799 RVA: 0x00012E45 File Offset: 0x00011045
+	// (set) Token: 0x06000320 RID: 800 RVA: 0x00012E4D File Offset: 0x0001104D
 	[HideInInspector]
 	public Stick TouchingStick { get; private set; }
 
-	// Token: 0x17000018 RID: 24
-	// (get) Token: 0x060000F2 RID: 242 RVA: 0x0000770A File Offset: 0x0000590A
+	// Token: 0x17000061 RID: 97
+	// (get) Token: 0x06000321 RID: 801 RVA: 0x00012E56 File Offset: 0x00011056
 	[HideInInspector]
 	public bool IsTouchingStick
 	{
@@ -92,8 +92,8 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000019 RID: 25
-	// (get) Token: 0x060000F3 RID: 243 RVA: 0x00007718 File Offset: 0x00005918
+	// Token: 0x17000062 RID: 98
+	// (get) Token: 0x06000322 RID: 802 RVA: 0x00012E64 File Offset: 0x00011064
 	[HideInInspector]
 	public float MaxSpeed
 	{
@@ -103,8 +103,8 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700001A RID: 26
-	// (get) Token: 0x060000F4 RID: 244 RVA: 0x00007720 File Offset: 0x00005920
+	// Token: 0x17000063 RID: 99
+	// (get) Token: 0x06000323 RID: 803 RVA: 0x00012E6C File Offset: 0x0001106C
 	[HideInInspector]
 	public float MaxAngularSpeed
 	{
@@ -114,19 +114,19 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060000F5 RID: 245 RVA: 0x000113CC File Offset: 0x0000F5CC
+	// Token: 0x06000324 RID: 804 RVA: 0x00012E74 File Offset: 0x00011074
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 		this.SynchronizedObject = base.GetComponent<SynchronizedObject>();
-		this.NetworkObjectCollisionBuffer = base.GetComponent<NetworkObjectCollisionBuffer>();
+		this.NetworkObjectCollisionRecorder = base.GetComponent<NetworkObjectCollisionRecorder>();
 		this.CollisionRecorder = base.GetComponent<CollisionRecorder>();
 		CollisionRecorder collisionRecorder = this.CollisionRecorder;
-		collisionRecorder.OnDeferredCollision = (Action<GameObject, float>)Delegate.Combine(collisionRecorder.OnDeferredCollision, new Action<GameObject, float>(this.OnDeferredCollision));
+		collisionRecorder.CollisionDeferred = (Action<GameObject, float>)Delegate.Combine(collisionRecorder.CollisionDeferred, new Action<GameObject, float>(this.OnCollisionDeferred));
 		this.NetSphereCollider.enabled = false;
 	}
 
-	// Token: 0x060000F6 RID: 246 RVA: 0x0001143C File Offset: 0x0000F63C
+	// Token: 0x06000325 RID: 805 RVA: 0x00012EE4 File Offset: 0x000110E4
 	private void FixedUpdate()
 	{
 		this.Speed = this.Rigidbody.linearVelocity.magnitude;
@@ -161,89 +161,104 @@ public class Puck : NetworkBehaviour
 		this.Server_UpdateAudio();
 	}
 
-	// Token: 0x060000F7 RID: 247 RVA: 0x00011590 File Offset: 0x0000F790
+	// Token: 0x06000326 RID: 806 RVA: 0x00013035 File Offset: 0x00011235
+	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
+	{
+		this.InitializeNetworkVariables(false);
+		base.OnNetworkPreSpawn(ref networkManager);
+	}
+
+	// Token: 0x06000327 RID: 807 RVA: 0x00013045 File Offset: 0x00011245
+	public override void OnNetworkSpawn()
+	{
+		NetworkVariable<bool> isReplay = this.IsReplay;
+		isReplay.OnValueChanged = (NetworkVariable<bool>.OnValueChangedDelegate)Delegate.Combine(isReplay.OnValueChanged, new NetworkVariable<bool>.OnValueChangedDelegate(this.OnIsReplayChanged));
+		base.OnNetworkSpawn();
+	}
+
+	// Token: 0x06000328 RID: 808 RVA: 0x00013074 File Offset: 0x00011274
 	protected override void OnNetworkPostSpawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnPuckSpawned", new Dictionary<string, object>
+		this.HandleIsReplay(false, this.IsReplay.Value);
+		EventManager.TriggerEvent("Event_Everyone_OnPuckSpawned", new Dictionary<string, object>
 		{
 			{
 				"puck",
 				this
 			}
 		});
-		if (this.IsReplay.Value)
-		{
-			this.Rigidbody.constraints = RigidbodyConstraints.FreezeAll;
-			this.Rigidbody.interpolation = RigidbodyInterpolation.None;
-		}
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x060000F8 RID: 248 RVA: 0x00007728 File Offset: 0x00005928
+	// Token: 0x06000329 RID: 809 RVA: 0x000130AC File Offset: 0x000112AC
 	public override void OnNetworkDespawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnPuckDespawned", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnPuckDespawned", new Dictionary<string, object>
 		{
 			{
 				"puck",
 				this
 			}
 		});
+		NetworkVariable<bool> isReplay = this.IsReplay;
+		isReplay.OnValueChanged = (NetworkVariable<bool>.OnValueChangedDelegate)Delegate.Remove(isReplay.OnValueChanged, new NetworkVariable<bool>.OnValueChangedDelegate(this.OnIsReplayChanged));
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x060000F9 RID: 249 RVA: 0x00007750 File Offset: 0x00005950
+	// Token: 0x0600032A RID: 810 RVA: 0x00013101 File Offset: 0x00011301
 	public override void OnDestroy()
 	{
 		CollisionRecorder collisionRecorder = this.CollisionRecorder;
-		collisionRecorder.OnDeferredCollision = (Action<GameObject, float>)Delegate.Remove(collisionRecorder.OnDeferredCollision, new Action<GameObject, float>(this.OnDeferredCollision));
+		collisionRecorder.CollisionDeferred = (Action<GameObject, float>)Delegate.Remove(collisionRecorder.CollisionDeferred, new Action<GameObject, float>(this.OnCollisionDeferred));
 		base.transform.DOKill(false);
-		base.OnDestroy();
 	}
 
-	// Token: 0x060000FA RID: 250 RVA: 0x0000778C File Offset: 0x0000598C
-	public void Server_Freeze()
+	// Token: 0x0600032B RID: 811 RVA: 0x00013137 File Offset: 0x00011337
+	public void InitializeNetworkVariables(bool isReplay = false)
+	{
+		if (this.isNetworkVariablesInitialized)
+		{
+			return;
+		}
+		this.isNetworkVariablesInitialized = true;
+		this.IsReplay = new NetworkVariable<bool>(isReplay, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+	}
+
+	// Token: 0x0600032C RID: 812 RVA: 0x00013157 File Offset: 0x00011357
+	public void Server_Freeze(RigidbodyConstraints contstraints = RigidbodyConstraints.FreezeAll)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		if (this.IsReplay.Value)
-		{
-			return;
-		}
-		this.Rigidbody.constraints = RigidbodyConstraints.FreezeAll;
+		this.Rigidbody.constraints = contstraints;
 	}
 
-	// Token: 0x060000FB RID: 251 RVA: 0x000077B6 File Offset: 0x000059B6
+	// Token: 0x0600032D RID: 813 RVA: 0x00013172 File Offset: 0x00011372
 	public void Server_Unfreeze()
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		if (this.IsReplay.Value)
-		{
-			return;
-		}
 		this.Rigidbody.constraints = RigidbodyConstraints.None;
 	}
 
-	// Token: 0x060000FC RID: 252 RVA: 0x000115EC File Offset: 0x0000F7EC
+	// Token: 0x0600032E RID: 814 RVA: 0x00013190 File Offset: 0x00011390
 	public List<KeyValuePair<Player, float>> GetPlayerCollisions()
 	{
-		List<KeyValuePair<Player, float>> list = this.NetworkObjectCollisionBuffer.Buffer.Select(delegate(NetworkObjectCollision collision)
+		List<KeyValuePair<Player, float>> list = this.NetworkObjectCollisionRecorder.NetworkObjectCollisions.Select(delegate(NetworkObjectCollision collision)
 		{
 			NetworkObject networkObject;
 			if (collision.NetworkObjectReference.TryGet(out networkObject, null))
 			{
-				PlayerBodyV2 playerBodyV;
-				networkObject.TryGetComponent<PlayerBodyV2>(out playerBodyV);
+				PlayerBody playerBody;
+				networkObject.TryGetComponent<PlayerBody>(out playerBody);
 				Stick stick;
 				networkObject.TryGetComponent<Stick>(out stick);
-				if (playerBodyV)
+				if (playerBody)
 				{
-					return new KeyValuePair<Player, float>(playerBodyV.Player, collision.Time);
+					return new KeyValuePair<Player, float>(playerBody.Player, collision.Time);
 				}
 				if (stick)
 				{
@@ -256,17 +271,17 @@ public class Puck : NetworkBehaviour
 		return list;
 	}
 
-	// Token: 0x060000FD RID: 253 RVA: 0x00011654 File Offset: 0x0000F854
+	// Token: 0x0600032F RID: 815 RVA: 0x000131F8 File Offset: 0x000113F8
 	public List<KeyValuePair<Player, float>> GetPlayerCollisionsByTeam(PlayerTeam team)
 	{
 		return this.GetPlayerCollisions().Where(delegate(KeyValuePair<Player, float> collision)
 		{
 			Player key = collision.Key;
-			return key != null && key.Team.Value == team;
+			return key != null && key.Team == team;
 		}).ToList<KeyValuePair<Player, float>>();
 	}
 
-	// Token: 0x060000FE RID: 254 RVA: 0x000077DF File Offset: 0x000059DF
+	// Token: 0x06000330 RID: 816 RVA: 0x0001322E File Offset: 0x0001142E
 	private void Server_UpdateStickTensor(Vector3 inertiaTensor, Quaternion inertiaTensorRotation)
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -277,7 +292,7 @@ public class Puck : NetworkBehaviour
 		this.Rigidbody.inertiaTensorRotation = inertiaTensorRotation;
 	}
 
-	// Token: 0x060000FF RID: 255 RVA: 0x0001168C File Offset: 0x0000F88C
+	// Token: 0x06000331 RID: 817 RVA: 0x00013258 File Offset: 0x00011458
 	private void Server_UpdateAudio()
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -290,8 +305,42 @@ public class Puck : NetworkBehaviour
 		this.windAudioSource.Server_SetPitch(this.windPitchCurve.Evaluate(time2));
 	}
 
-	// Token: 0x06000100 RID: 256 RVA: 0x00011704 File Offset: 0x0000F904
-	private void OnDeferredCollision(GameObject gameObject, float force)
+	// Token: 0x06000332 RID: 818 RVA: 0x000132D0 File Offset: 0x000114D0
+	private void HandleIsReplay(bool oldIsReplay = false, bool newIsReplay = false)
+	{
+		if (this.IsReplay.Value)
+		{
+			this.Rigidbody.constraints = RigidbodyConstraints.FreezeAll;
+			this.Rigidbody.interpolation = RigidbodyInterpolation.None;
+			return;
+		}
+		this.Rigidbody.constraints = RigidbodyConstraints.None;
+		this.Rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
+	}
+
+	// Token: 0x06000333 RID: 819 RVA: 0x0001331C File Offset: 0x0001151C
+	private void OnIsReplayChanged(bool oldIsReplay, bool newIsReplay)
+	{
+		this.HandleIsReplay(oldIsReplay, newIsReplay);
+		EventManager.TriggerEvent("Event_Everyone_OnPuckIsReplayChanged", new Dictionary<string, object>
+		{
+			{
+				"puck",
+				this
+			},
+			{
+				"oldIsReplay",
+				oldIsReplay
+			},
+			{
+				"newIsReplay",
+				newIsReplay
+			}
+		});
+	}
+
+	// Token: 0x06000334 RID: 820 RVA: 0x00013370 File Offset: 0x00011570
+	private void OnCollisionDeferred(GameObject gameObject, float force)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
@@ -315,7 +364,7 @@ public class Puck : NetworkBehaviour
 		this.hitBoardsAudioSource.Server_Play(this.hitBoardsVolumeCurve.Evaluate(force), this.hitBoardsPitchCurve.Evaluate(force), true, -1, 0f, true, false, false, 0f, false, 0f, -1f);
 	}
 
-	// Token: 0x06000101 RID: 257 RVA: 0x00011808 File Offset: 0x0000FA08
+	// Token: 0x06000335 RID: 821 RVA: 0x00013474 File Offset: 0x00011674
 	private void OnCollisionEnter(Collision collision)
 	{
 		Stick component = collision.gameObject.GetComponent<Stick>();
@@ -356,7 +405,7 @@ public class Puck : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x06000102 RID: 258 RVA: 0x000119A0 File Offset: 0x0000FBA0
+	// Token: 0x06000336 RID: 822 RVA: 0x0001360C File Offset: 0x0001180C
 	private void OnCollisionStay(Collision collision)
 	{
 		Stick component = collision.gameObject.GetComponent<Stick>();
@@ -367,7 +416,7 @@ public class Puck : NetworkBehaviour
 		this.TouchingStick = component;
 	}
 
-	// Token: 0x06000103 RID: 259 RVA: 0x000119CC File Offset: 0x0000FBCC
+	// Token: 0x06000337 RID: 823 RVA: 0x00013638 File Offset: 0x00011838
 	private void OnCollisionExit(Collision collision)
 	{
 		if (!collision.gameObject.GetComponent<Stick>())
@@ -381,7 +430,7 @@ public class Puck : NetworkBehaviour
 		this.Rigidbody.AddForce(force, ForceMode.Acceleration);
 	}
 
-	// Token: 0x06000104 RID: 260 RVA: 0x00007806 File Offset: 0x00005A06
+	// Token: 0x06000338 RID: 824 RVA: 0x000136E8 File Offset: 0x000118E8
 	public void OnDrawGizmos()
 	{
 		if (!Application.isEditor)
@@ -392,7 +441,7 @@ public class Puck : NetworkBehaviour
 		Gizmos.DrawWireSphere(base.transform.position, this.groundedCheckSphereRadius);
 	}
 
-	// Token: 0x06000106 RID: 262 RVA: 0x00011B24 File Offset: 0x0000FD24
+	// Token: 0x0600033A RID: 826 RVA: 0x000137AC File Offset: 0x000119AC
 	protected override void __initializeVariables()
 	{
 		bool flag = this.IsReplay == null;
@@ -406,151 +455,154 @@ public class Puck : NetworkBehaviour
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000107 RID: 263 RVA: 0x00006C33 File Offset: 0x00004E33
+	// Token: 0x0600033B RID: 827 RVA: 0x000021FA File Offset: 0x000003FA
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000108 RID: 264 RVA: 0x00007830 File Offset: 0x00005A30
+	// Token: 0x0600033C RID: 828 RVA: 0x0001380F File Offset: 0x00011A0F
 	protected internal override string __getTypeName()
 	{
 		return "Puck";
 	}
 
-	// Token: 0x04000069 RID: 105
-	[Header("References")]
-	[SerializeField]
-	private PuckElevationIndicator verticalityIndicator;
-
-	// Token: 0x0400006A RID: 106
-	[SerializeField]
-	private SphereCollider netSphereCollider;
-
-	// Token: 0x0400006B RID: 107
-	[SerializeField]
-	private Collider stickCollider;
-
-	// Token: 0x0400006C RID: 108
-	[SerializeField]
-	private Collider iceCollider;
-
-	// Token: 0x0400006D RID: 109
-	[Space(20f)]
-	[SerializeField]
-	private SynchronizedAudio hitIceAudioSource;
-
-	// Token: 0x0400006E RID: 110
-	[SerializeField]
-	private SynchronizedAudio hitBoardsAudioSource;
-
-	// Token: 0x0400006F RID: 111
-	[SerializeField]
-	private SynchronizedAudio hitGoalPostAudioSource;
-
-	// Token: 0x04000070 RID: 112
-	[SerializeField]
-	private SynchronizedAudio windAudioSource;
-
-	// Token: 0x04000071 RID: 113
+	// Token: 0x04000227 RID: 551
 	[Header("Settings")]
 	[SerializeField]
 	private float maxSpeed = 30f;
 
-	// Token: 0x04000072 RID: 114
+	// Token: 0x04000228 RID: 552
 	[SerializeField]
 	private float maxAngularSpeed = 30f;
 
-	// Token: 0x04000073 RID: 115
+	// Token: 0x04000229 RID: 553
 	[Space(20f)]
 	[SerializeField]
 	private Vector3 stickTensor = new Vector3(0.006f, 0.002f, 0.006f);
 
-	// Token: 0x04000074 RID: 116
+	// Token: 0x0400022A RID: 554
 	[SerializeField]
 	private Vector3 defaultTensor = new Vector3(0.002f, 0.002f, 0.002f);
 
-	// Token: 0x04000075 RID: 117
+	// Token: 0x0400022B RID: 555
 	[Space(20f)]
 	[SerializeField]
 	private float groundedCheckSphereRadius = 0.075f;
 
-	// Token: 0x04000076 RID: 118
+	// Token: 0x0400022C RID: 556
 	[SerializeField]
 	private LayerMask groundedCheckSphereLayerMask;
 
-	// Token: 0x04000077 RID: 119
+	// Token: 0x0400022D RID: 557
 	[Space(20f)]
 	[SerializeField]
 	private Vector3 groundedCenterOfMass = new Vector3(0f, -0.01f, 0f);
 
-	// Token: 0x04000078 RID: 120
+	// Token: 0x0400022E RID: 558
 	[Space(20f)]
 	[SerializeField]
 	private float goalNetLinearVelocityMaximumMagnitude = 2f;
 
-	// Token: 0x04000079 RID: 121
+	// Token: 0x0400022F RID: 559
 	[SerializeField]
 	private float goalNetAngularVelocityMaximumMagnitude = 2f;
 
-	// Token: 0x0400007A RID: 122
+	// Token: 0x04000230 RID: 560
 	[Space(20f)]
 	[SerializeField]
 	private AnimationCurve hitIceVolumeCurve;
 
-	// Token: 0x0400007B RID: 123
+	// Token: 0x04000231 RID: 561
 	[SerializeField]
 	private AnimationCurve hitIcePitchCurve;
 
-	// Token: 0x0400007C RID: 124
+	// Token: 0x04000232 RID: 562
 	[SerializeField]
 	private AnimationCurve hitBoardsVolumeCurve;
 
-	// Token: 0x0400007D RID: 125
+	// Token: 0x04000233 RID: 563
 	[SerializeField]
 	private AnimationCurve hitBoardsPitchCurve;
 
-	// Token: 0x0400007E RID: 126
+	// Token: 0x04000234 RID: 564
 	[SerializeField]
 	private AnimationCurve hitGoalPostVolumeCurve;
 
-	// Token: 0x0400007F RID: 127
+	// Token: 0x04000235 RID: 565
 	[SerializeField]
 	private AnimationCurve hitGoalPostPitchCurve;
 
-	// Token: 0x04000080 RID: 128
+	// Token: 0x04000236 RID: 566
 	[SerializeField]
 	private AnimationCurve windVolumeCurve;
 
-	// Token: 0x04000081 RID: 129
+	// Token: 0x04000237 RID: 567
 	[SerializeField]
 	private AnimationCurve windPitchCurve;
 
-	// Token: 0x04000082 RID: 130
-	[HideInInspector]
-	public NetworkVariable<bool> IsReplay = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+	// Token: 0x04000238 RID: 568
+	[Header("References")]
+	[SerializeField]
+	private PuckElevationIndicator verticalityIndicator;
 
-	// Token: 0x04000083 RID: 131
+	// Token: 0x04000239 RID: 569
+	[SerializeField]
+	private SphereCollider netSphereCollider;
+
+	// Token: 0x0400023A RID: 570
+	[SerializeField]
+	private Collider stickCollider;
+
+	// Token: 0x0400023B RID: 571
+	[SerializeField]
+	private Collider iceCollider;
+
+	// Token: 0x0400023C RID: 572
+	[Space(20f)]
+	[SerializeField]
+	private SynchronizedAudio hitIceAudioSource;
+
+	// Token: 0x0400023D RID: 573
+	[SerializeField]
+	private SynchronizedAudio hitBoardsAudioSource;
+
+	// Token: 0x0400023E RID: 574
+	[SerializeField]
+	private SynchronizedAudio hitGoalPostAudioSource;
+
+	// Token: 0x0400023F RID: 575
+	[SerializeField]
+	private SynchronizedAudio windAudioSource;
+
+	// Token: 0x04000240 RID: 576
+	[HideInInspector]
+	public NetworkVariable<bool> IsReplay;
+
+	// Token: 0x04000241 RID: 577
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000084 RID: 132
+	// Token: 0x04000242 RID: 578
 	[HideInInspector]
 	public SynchronizedObject SynchronizedObject;
 
-	// Token: 0x04000085 RID: 133
+	// Token: 0x04000243 RID: 579
 	[HideInInspector]
-	public NetworkObjectCollisionBuffer NetworkObjectCollisionBuffer;
+	public NetworkObjectCollisionRecorder NetworkObjectCollisionRecorder;
 
-	// Token: 0x04000086 RID: 134
+	// Token: 0x04000244 RID: 580
 	[HideInInspector]
 	public CollisionRecorder CollisionRecorder;
 
-	// Token: 0x04000087 RID: 135
+	// Token: 0x04000245 RID: 581
 	[HideInInspector]
 	public float Speed;
 
-	// Token: 0x04000088 RID: 136
+	// Token: 0x04000246 RID: 582
 	[HideInInspector]
 	public float AngularSpeed;
+
+	// Token: 0x0400024A RID: 586
+	private bool isNetworkVariablesInitialized;
 }

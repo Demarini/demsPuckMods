@@ -1,15 +1,15 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000088 RID: 136
+// Token: 0x0200010B RID: 267
 public struct ReplayPuckMove
 {
-	// Token: 0x040001FE RID: 510
+	// Token: 0x04000498 RID: 1176
 	public ulong NetworkObjectId;
 
-	// Token: 0x040001FF RID: 511
+	// Token: 0x04000499 RID: 1177
 	public Vector3 Position;
 
-	// Token: 0x04000200 RID: 512
+	// Token: 0x0400049A RID: 1178
 	public Quaternion Rotation;
 }

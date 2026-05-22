@@ -1,11 +1,11 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000062 RID: 98
+// Token: 0x020000EB RID: 235
 public class PhysicsManager : MonoBehaviourSingleton<PhysicsManager>
 {
-	// Token: 0x17000049 RID: 73
-	// (get) Token: 0x060002BA RID: 698 RVA: 0x00008A98 File Offset: 0x00006C98
+	// Token: 0x170000D2 RID: 210
+	// (get) Token: 0x060006FF RID: 1791 RVA: 0x00023071 File Offset: 0x00021271
 	[HideInInspector]
 	public int TickRate
 	{
@@ -15,8 +15,8 @@ public class PhysicsManager : MonoBehaviourSingleton<PhysicsManager>
 		}
 	}
 
-	// Token: 0x1700004A RID: 74
-	// (get) Token: 0x060002BB RID: 699 RVA: 0x00008AA0 File Offset: 0x00006CA0
+	// Token: 0x170000D3 RID: 211
+	// (get) Token: 0x06000700 RID: 1792 RVA: 0x00023079 File Offset: 0x00021279
 	[HideInInspector]
 	public float TickInterval
 	{
@@ -26,14 +26,14 @@ public class PhysicsManager : MonoBehaviourSingleton<PhysicsManager>
 		}
 	}
 
-	// Token: 0x060002BC RID: 700 RVA: 0x00008AAF File Offset: 0x00006CAF
+	// Token: 0x06000701 RID: 1793 RVA: 0x00023088 File Offset: 0x00021288
 	public override void Awake()
 	{
 		base.Awake();
 		Physics.simulationMode = this.simulationMode;
 	}
 
-	// Token: 0x060002BD RID: 701 RVA: 0x00017ED4 File Offset: 0x000160D4
+	// Token: 0x06000702 RID: 1794 RVA: 0x0002309C File Offset: 0x0002129C
 	private void Update()
 	{
 		if (this.simulationMode != SimulationMode.Script)
@@ -49,15 +49,15 @@ public class PhysicsManager : MonoBehaviourSingleton<PhysicsManager>
 		}
 	}
 
-	// Token: 0x04000192 RID: 402
+	// Token: 0x04000444 RID: 1092
 	[Header("Settings")]
 	[SerializeField]
 	private SimulationMode simulationMode = SimulationMode.Script;
 
-	// Token: 0x04000193 RID: 403
+	// Token: 0x04000445 RID: 1093
 	[SerializeField]
 	private int tickRate = 50;
 
-	// Token: 0x04000194 RID: 404
+	// Token: 0x04000446 RID: 1094
 	private float tickAccumulator;
 }

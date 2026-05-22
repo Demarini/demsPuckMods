@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000B7 RID: 183
+// Token: 0x02000149 RID: 329
 public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedObjectManager>
 {
-	// Token: 0x17000082 RID: 130
-	// (get) Token: 0x0600056D RID: 1389 RVA: 0x0000A673 File Offset: 0x00008873
-	// (set) Token: 0x0600056E RID: 1390 RVA: 0x0002244C File Offset: 0x0002064C
+	// Token: 0x170000FF RID: 255
+	// (get) Token: 0x060009DD RID: 2525 RVA: 0x0002F077 File Offset: 0x0002D277
+	// (set) Token: 0x060009DE RID: 2526 RVA: 0x0002F080 File Offset: 0x0002D280
 	[HideInInspector]
 	public int TickRate
 	{
@@ -28,9 +28,9 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 	}
 
-	// Token: 0x17000083 RID: 131
-	// (get) Token: 0x0600056F RID: 1391 RVA: 0x0000A67B File Offset: 0x0000887B
-	// (set) Token: 0x06000570 RID: 1392 RVA: 0x0000A683 File Offset: 0x00008883
+	// Token: 0x17000100 RID: 256
+	// (get) Token: 0x060009DF RID: 2527 RVA: 0x0002F0CE File Offset: 0x0002D2CE
+	// (set) Token: 0x060009E0 RID: 2528 RVA: 0x0002F0D6 File Offset: 0x0002D2D6
 	[HideInInspector]
 	public bool UseNetworkSmoothing
 	{
@@ -48,8 +48,8 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 	}
 
-	// Token: 0x17000084 RID: 132
-	// (get) Token: 0x06000571 RID: 1393 RVA: 0x0000A6A0 File Offset: 0x000088A0
+	// Token: 0x17000101 RID: 257
+	// (get) Token: 0x060009E1 RID: 2529 RVA: 0x0002F0F3 File Offset: 0x0002D2F3
 	[HideInInspector]
 	public float TickInterval
 	{
@@ -59,8 +59,8 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 	}
 
-	// Token: 0x17000085 RID: 133
-	// (get) Token: 0x06000572 RID: 1394 RVA: 0x0000A6AF File Offset: 0x000088AF
+	// Token: 0x17000102 RID: 258
+	// (get) Token: 0x060009E2 RID: 2530 RVA: 0x0002F102 File Offset: 0x0002D302
 	private double clientBufferTime
 	{
 		get
@@ -69,7 +69,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 	}
 
-	// Token: 0x06000573 RID: 1395 RVA: 0x0002249C File Offset: 0x0002069C
+	// Token: 0x060009E3 RID: 2531 RVA: 0x0002F118 File Offset: 0x0002D318
 	public override void Awake()
 	{
 		base.Awake();
@@ -77,7 +77,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		this.deliveryTimeEma = new ExponentialMovingAverage(this.TickRate * this.snapshotInterpolationSettings.deliveryTimeEmaDuration);
 	}
 
-	// Token: 0x06000574 RID: 1396 RVA: 0x000224EC File Offset: 0x000206EC
+	// Token: 0x060009E4 RID: 2532 RVA: 0x0002F168 File Offset: 0x0002D368
 	private void Update()
 	{
 		if (!base.IsSpawned)
@@ -112,7 +112,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 	}
 
-	// Token: 0x06000575 RID: 1397 RVA: 0x000225C0 File Offset: 0x000207C0
+	// Token: 0x060009E5 RID: 2533 RVA: 0x0002F23C File Offset: 0x0002D43C
 	public void Dispose()
 	{
 		this.serverTickAccumulator = 0f;
@@ -125,43 +125,43 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		this.ClearSynchronizedClientIds();
 	}
 
-	// Token: 0x06000576 RID: 1398 RVA: 0x0000A6C4 File Offset: 0x000088C4
+	// Token: 0x060009E6 RID: 2534 RVA: 0x0002F28B File Offset: 0x0002D48B
 	public void AddSynchronizedObject(SynchronizedObject synchronizedObject)
 	{
 		this.synchronizedObjects.Add(synchronizedObject);
 	}
 
-	// Token: 0x06000577 RID: 1399 RVA: 0x0000A6D2 File Offset: 0x000088D2
+	// Token: 0x060009E7 RID: 2535 RVA: 0x0002F299 File Offset: 0x0002D499
 	public void RemoveSynchronizedObject(SynchronizedObject synchronizedObject)
 	{
 		this.synchronizedObjects.Remove(synchronizedObject);
 	}
 
-	// Token: 0x06000578 RID: 1400 RVA: 0x0000A6E1 File Offset: 0x000088E1
+	// Token: 0x060009E8 RID: 2536 RVA: 0x0002F2A8 File Offset: 0x0002D4A8
 	private void ClearSynchronizedObjects()
 	{
 		this.synchronizedObjects.Clear();
 	}
 
-	// Token: 0x06000579 RID: 1401 RVA: 0x0000A6EE File Offset: 0x000088EE
+	// Token: 0x060009E9 RID: 2537 RVA: 0x0002F2B5 File Offset: 0x0002D4B5
 	public void Server_AddSynchronizedClientId(ulong clientId)
 	{
 		this.synchronizedClientIds.Add(clientId);
 	}
 
-	// Token: 0x0600057A RID: 1402 RVA: 0x0000A6FC File Offset: 0x000088FC
+	// Token: 0x060009EA RID: 2538 RVA: 0x0002F2C3 File Offset: 0x0002D4C3
 	public void Server_RemoveSynchronizedClientId(ulong clientId)
 	{
 		this.synchronizedClientIds.Remove(clientId);
 	}
 
-	// Token: 0x0600057B RID: 1403 RVA: 0x0000A70B File Offset: 0x0000890B
+	// Token: 0x060009EB RID: 2539 RVA: 0x0002F2D2 File Offset: 0x0002D4D2
 	private void ClearSynchronizedClientIds()
 	{
 		this.synchronizedClientIds.Clear();
 	}
 
-	// Token: 0x0600057C RID: 1404 RVA: 0x00022610 File Offset: 0x00020810
+	// Token: 0x060009EC RID: 2540 RVA: 0x0002F2E0 File Offset: 0x0002D4E0
 	private ValueTuple<ushort, short[], short[]> EncodeSynchronizedObject(ulong networkObjectId, Vector3 position, Quaternion rotation)
 	{
 		short num = (short)(rotation.x * 32767f);
@@ -182,7 +182,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		});
 	}
 
-	// Token: 0x0600057D RID: 1405 RVA: 0x000226A8 File Offset: 0x000208A8
+	// Token: 0x060009ED RID: 2541 RVA: 0x0002F378 File Offset: 0x0002D578
 	private ValueTuple<ushort, Vector3, Quaternion> DecodeSynchronizedObjectData(SynchronizedObjectData synchronizedObjectData)
 	{
 		float x = (float)synchronizedObjectData.Rx / 32767f;
@@ -193,7 +193,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		return new ValueTuple<ushort, Vector3, Quaternion>(synchronizedObjectData.NetworkObjectId, new Vector3((float)synchronizedObjectData.X / 655f, (float)synchronizedObjectData.Y / 655f, (float)synchronizedObjectData.Z / 655f), item);
 	}
 
-	// Token: 0x0600057E RID: 1406 RVA: 0x00022734 File Offset: 0x00020934
+	// Token: 0x060009EE RID: 2542 RVA: 0x0002F404 File Offset: 0x0002D604
 	private void Server_ServerTick()
 	{
 		this.serverLastSentTickId += 1;
@@ -206,14 +206,10 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		this.Server_SynchronizeObjectsRpc(this.serverLastSentTickId, this.serverLastSentServerTime, synchronizedObjectsData, base.RpcTarget.Group<List<ulong>>(this.synchronizedClientIds, RpcTargetUse.Persistent));
 	}
 
-	// Token: 0x0600057F RID: 1407 RVA: 0x000227B0 File Offset: 0x000209B0
+	// Token: 0x060009EF RID: 2543 RVA: 0x0002F480 File Offset: 0x0002D680
 	public void Server_ForceSynchronizeClientId(ulong clientId)
 	{
 		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		if (clientId == 0UL)
 		{
 			return;
 		}
@@ -221,7 +217,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		this.Server_SynchronizeObjectsRpc(this.serverLastSentTickId, this.serverLastSentServerTime, synchronizedObjectsData, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 	}
 
-	// Token: 0x06000580 RID: 1408 RVA: 0x000227FC File Offset: 0x000209FC
+	// Token: 0x060009F0 RID: 2544 RVA: 0x0002F4C8 File Offset: 0x0002D6C8
 	private SynchronizedObjectData[] Server_GatherSynchronizedObjectData(bool forceAllObjects = false)
 	{
 		List<SynchronizedObjectData> list = new List<SynchronizedObjectData>();
@@ -253,13 +249,14 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		return list.ToArray();
 	}
 
-	// Token: 0x06000581 RID: 1409 RVA: 0x00022954 File Offset: 0x00020B54
-	[Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable)]
+	// Token: 0x060009F1 RID: 2545 RVA: 0x0002F620 File Offset: 0x0002D820
+	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable, DeferLocal = true)]
 	private void Server_SynchronizeObjectsRpc(ushort tickId, double serverTime, SynchronizedObjectData[] synchronizedObjectsData, RpcParams rpcParams = default(RpcParams))
 	{
 		NetworkManager networkManager = base.NetworkManager;
 		if (networkManager == null || !networkManager.IsListening)
 		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
 			return;
 		}
 		if (this.__rpc_exec_stage != NetworkBehaviour.__RpcExecStage.Execute)
@@ -267,7 +264,9 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 			uint rpcMethodId = 1738927239U;
 			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
 			{
-				Delivery = RpcDelivery.Unreliable
+				InvokePermission = RpcInvokePermission.Server,
+				Delivery = RpcDelivery.Unreliable,
+				DeferLocal = true
 			};
 			FastBufferWriter writer = base.__beginSendRpc(rpcMethodId, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
 			BytePacker.WriteValueBitPacked(writer, tickId);
@@ -287,7 +286,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 		if (this.skipLateTicks && this.clientHasReceivedFirstTick && this.clientLastReceivedTickId - tickId < 32767 && tickId <= this.clientLastReceivedTickId)
 		{
-			Debug.Log(string.Format("[SynchronizedObjectManager] Dropped tick {0} because it's older than the last received tick {1}", tickId, this.clientLastReceivedTickId));
+			SynchronizedObjectManager.Logger.Info(string.Format("Dropped tick {0} because it's older than the last received tick {1}", tickId, this.clientLastReceivedTickId));
 			return;
 		}
 		float num = (float)(serverTime - this.clientLastReceivedServerTime);
@@ -298,7 +297,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 		this.clientLastReceivedTickId = tickId;
 		this.clientLastReceivedServerTime = serverTime;
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnSynchronizeObjects", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnSynchronizeObjects", new Dictionary<string, object>
 		{
 			{
 				"serverDeltaTime",
@@ -307,7 +306,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		});
 	}
 
-	// Token: 0x06000582 RID: 1410 RVA: 0x00022B2C File Offset: 0x00020D2C
+	// Token: 0x060009F2 RID: 2546 RVA: 0x0002F818 File Offset: 0x0002DA18
 	private void Client_SynchronizeObjects(SynchronizedObjectData[] synchronizedObjectsData, float serverDeltaTime, double serverTime)
 	{
 		if (this.UseNetworkSmoothing && this.clientHasReceivedFirstTick)
@@ -350,27 +349,27 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		}
 	}
 
-	// Token: 0x06000583 RID: 1411 RVA: 0x00022D1C File Offset: 0x00020F1C
+	// Token: 0x060009F3 RID: 2547 RVA: 0x0002FA08 File Offset: 0x0002DC08
 	private void OnValidate()
 	{
 		this.snapshotInterpolationSettings.catchupNegativeThreshold = Mathf.Min(this.snapshotInterpolationSettings.catchupNegativeThreshold, 0f);
 		this.snapshotInterpolationSettings.catchupPositiveThreshold = Mathf.Max(this.snapshotInterpolationSettings.catchupPositiveThreshold, 0f);
 	}
 
-	// Token: 0x06000585 RID: 1413 RVA: 0x00022DCC File Offset: 0x00020FCC
+	// Token: 0x060009F6 RID: 2550 RVA: 0x0002FAC4 File Offset: 0x0002DCC4
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000586 RID: 1414 RVA: 0x0000A718 File Offset: 0x00008918
+	// Token: 0x060009F7 RID: 2551 RVA: 0x0002FADA File Offset: 0x0002DCDA
 	protected override void __initializeRpcs()
 	{
-		base.__registerRpc(1738927239U, new NetworkBehaviour.RpcReceiveHandler(SynchronizedObjectManager.__rpc_handler_1738927239), "Server_SynchronizeObjectsRpc");
+		base.__registerRpc(1738927239U, new NetworkBehaviour.RpcReceiveHandler(SynchronizedObjectManager.__rpc_handler_1738927239), "Server_SynchronizeObjectsRpc", RpcInvokePermission.Server);
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000587 RID: 1415 RVA: 0x00022DE4 File Offset: 0x00020FE4
+	// Token: 0x060009F8 RID: 2552 RVA: 0x0002FB08 File Offset: 0x0002DD08
 	private static void __rpc_handler_1738927239(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -395,70 +394,73 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x06000588 RID: 1416 RVA: 0x0000A73E File Offset: 0x0000893E
+	// Token: 0x060009F9 RID: 2553 RVA: 0x0002FBE0 File Offset: 0x0002DDE0
 	protected internal override string __getTypeName()
 	{
 		return "SynchronizedObjectManager";
 	}
 
-	// Token: 0x040002F4 RID: 756
+	// Token: 0x040005C0 RID: 1472
+	private static readonly global::Logger Logger = new global::Logger("SynchronizedObjectManager");
+
+	// Token: 0x040005C1 RID: 1473
 	[Header("Settings")]
 	[SerializeField]
 	private SnapshotInterpolationSettings snapshotInterpolationSettings;
 
-	// Token: 0x040002F5 RID: 757
+	// Token: 0x040005C2 RID: 1474
 	[SerializeField]
 	private bool skipLateTicks = true;
 
-	// Token: 0x040002F6 RID: 758
+	// Token: 0x040005C3 RID: 1475
 	private int tickRate = 100;
 
-	// Token: 0x040002F7 RID: 759
+	// Token: 0x040005C4 RID: 1476
 	private bool useNetworkSmoothing;
 
-	// Token: 0x040002F8 RID: 760
+	// Token: 0x040005C5 RID: 1477
 	[HideInInspector]
-	public float NetworkSmoothingStrength = 1f;
+	public int NetworkSmoothingStrength = 1;
 
-	// Token: 0x040002F9 RID: 761
+	// Token: 0x040005C6 RID: 1478
 	private float serverTickAccumulator;
 
-	// Token: 0x040002FA RID: 762
+	// Token: 0x040005C7 RID: 1479
 	private ushort serverLastSentTickId;
 
-	// Token: 0x040002FB RID: 763
+	// Token: 0x040005C8 RID: 1480
 	private double serverLastSentServerTime;
 
-	// Token: 0x040002FC RID: 764
+	// Token: 0x040005C9 RID: 1481
 	private ushort clientLastReceivedTickId;
 
-	// Token: 0x040002FD RID: 765
+	// Token: 0x040005CA RID: 1482
 	private double clientLastReceivedServerTime;
 
-	// Token: 0x040002FE RID: 766
+	// Token: 0x040005CB RID: 1483
 	private bool clientHasReceivedFirstTick;
 
-	// Token: 0x040002FF RID: 767
+	// Token: 0x040005CC RID: 1484
 	private float clientAccumulatedDeltaTime;
 
-	// Token: 0x04000300 RID: 768
+	// Token: 0x040005CD RID: 1485
 	private double clientLocalTimeline;
 
-	// Token: 0x04000301 RID: 769
+	// Token: 0x040005CE RID: 1486
 	private double clientLocalTimescale = 1.0;
 
-	// Token: 0x04000302 RID: 770
+	// Token: 0x040005CF RID: 1487
 	private List<SynchronizedObject> synchronizedObjects = new List<SynchronizedObject>();
 
-	// Token: 0x04000303 RID: 771
+	// Token: 0x040005D0 RID: 1488
 	private List<ulong> synchronizedClientIds = new List<ulong>();
 
-	// Token: 0x04000304 RID: 772
+	// Token: 0x040005D1 RID: 1489
 	private SortedList<double, SynchronizedObjectsSnapshot> snapshots = new SortedList<double, SynchronizedObjectsSnapshot>();
 
-	// Token: 0x04000305 RID: 773
+	// Token: 0x040005D2 RID: 1490
 	private ExponentialMovingAverage driftEma;
 
-	// Token: 0x04000306 RID: 774
+	// Token: 0x040005D3 RID: 1491
 	private ExponentialMovingAverage deliveryTimeEma;
 }

@@ -1,608 +1,507 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Token: 0x020000A6 RID: 166
-public class SettingsManagerController : MonoBehaviour
+// Token: 0x02000135 RID: 309
+public static class SettingsManagerController
 {
-	// Token: 0x0600049C RID: 1180 RVA: 0x00009F81 File Offset: 0x00008181
-	private void Awake()
+	// Token: 0x060008EC RID: 2284 RVA: 0x0002AD38 File Offset: 0x00028F38
+	public static void Initialize()
 	{
-		this.settingsManager = base.GetComponent<SettingsManager>();
-		this.settingsManager.LoadSettings();
+		EventManager.AddEventListener("Event_OnDisplayIndexChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnDisplayIndexChanged));
+		EventManager.AddEventListener("Event_OnIsDisplayChangeInProgressChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnIsDisplayChangeInProgressChanged));
+		EventManager.AddEventListener("Event_OnBaseCameraEnabled", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnBaseCameraEnabled));
+		EventManager.AddEventListener("Event_OnPopupClickOk", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnPopupClickOk));
+		SettingsManagerController.AddSettingsEventListeners();
+		SettingsManagerController.AddAppearanceEventListeners();
+		InputManager.Debug1Action.performed += SettingsManagerController.OnDebug1ActionPerformed;
 	}
 
-	// Token: 0x0600049D RID: 1181 RVA: 0x0001EF64 File Offset: 0x0001D164
-	private void Start()
+	// Token: 0x060008ED RID: 2285 RVA: 0x0002ADC0 File Offset: 0x00028FC0
+	public static void Dispose()
 	{
-		MonoBehaviourSingleton<InputManager>.Instance.DebugAction.performed += this.OnDebugActionPerformed;
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsCameraAngleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsCameraAngleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsHandednessChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsHandednessChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsShowPuckSilhouetteChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPuckSilhouetteChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsShowPuckOutlineChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPuckOutlineChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsShowPuckElevationChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPuckElevationChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsShowPlayerUsernamesChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPlayerUsernamesChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsPlayerUsernamesFadeThresholdChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsPlayerUsernamesFadeThresholdChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUseNetworkSmoothingChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsNetworkSmoothingStrengthChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsFilterChatProfanityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsFilterChatProfanityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsUnitsChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUnitsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowGameUserInterfaceChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsUserInterfaceScaleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUserInterfaceScaleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsChatOpacityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsChatOpacityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsChatScaleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsChatScaleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsMinimapOpacityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapOpacityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsMinimapBackgroundOpacityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapBackgroundOpacityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsMinimapHorizontalPositionChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapHorizontalPositionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsMinimapVerticalPositionChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapVerticalPositionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsMinimapScaleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapScaleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsGlobalStickSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsGlobalStickSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsHorizontalStickSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsHorizontalStickSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsVerticalStickSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsVerticalStickSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsLookSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsLookSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsGlobalVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsGlobalVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsAmbientVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsAmbientVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsGameVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsGameVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsVoiceVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsVoiceVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsUIVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUIVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsWindowModeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsWindowModeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsDisplayChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsDisplayChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsResolutionChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsResolutionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsVSyncChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsVSyncChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsFpsLimitChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsFpsLimitChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsFovChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsFovChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsQualityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsQualityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSettingsMotionBlurChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMotionBlurChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceFlagChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceFlagChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceVisorChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceVisorChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceMustacheChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceMustacheChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceBeardChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceBeardChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceJerseyChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceJerseyChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceStickSkinChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceStickSkinChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceStickShaftTapeSkinChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceStickShaftTapeSkinChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceStickBladeTapeSkinChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceStickBladeTapeSkinChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnBaseCameraEnabled", new Action<Dictionary<string, object>>(this.Event_Client_OnBaseCameraEnabled));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnAppearanceClickClose", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceClickClose));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnOwnedItemIdsUpdated", new Action<Dictionary<string, object>>(this.Event_Client_OnOwnedItemIdsUpdated));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPopupClickOk", new Action<Dictionary<string, object>>(this.Event_Client_OnPopupClickOk));
-		base.StartCoroutine(this.LateStart());
+		EventManager.RemoveEventListener("Event_OnDisplayIndexChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnDisplayIndexChanged));
+		EventManager.RemoveEventListener("Event_OnIsDisplayChangeInProgressChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnIsDisplayChangeInProgressChanged));
+		EventManager.RemoveEventListener("Event_OnBaseCameraEnabled", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnBaseCameraEnabled));
+		EventManager.RemoveEventListener("Event_OnPopupClickOk", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnPopupClickOk));
+		SettingsManagerController.RemoveSettingsEventListeners();
+		SettingsManagerController.RemoveAppearanceEventListeners();
+		InputManager.Debug1Action.performed -= SettingsManagerController.OnDebug1ActionPerformed;
 	}
 
-	// Token: 0x0600049E RID: 1182 RVA: 0x00009F9A File Offset: 0x0000819A
-	private IEnumerator LateStart()
+	// Token: 0x060008EE RID: 2286 RVA: 0x0002AE48 File Offset: 0x00029048
+	private static void AddSettingsEventListeners()
 	{
-		yield return new WaitForEndOfFrame();
-		this.settingsManager.ApplySettings();
-		yield break;
+		EventManager.AddEventListener("Event_OnSettingsCameraAngleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsCameraAngleChanged));
+		EventManager.AddEventListener("Event_OnSettingsHandednessChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsHandednessChanged));
+		EventManager.AddEventListener("Event_OnSettingsShowPuckSilhouetteChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPuckSilhouetteChanged));
+		EventManager.AddEventListener("Event_OnSettingsShowPuckOutlineChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPuckOutlineChanged));
+		EventManager.AddEventListener("Event_OnSettingsShowPuckElevationChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPuckElevationChanged));
+		EventManager.AddEventListener("Event_OnSettingsShowPlayerUsernamesChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPlayerUsernamesChanged));
+		EventManager.AddEventListener("Event_OnSettingsPlayerUsernamesFadeThresholdChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsPlayerUsernamesFadeThresholdChanged));
+		EventManager.AddEventListener("Event_OnSettingsUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUseNetworkSmoothingChanged));
+		EventManager.AddEventListener("Event_OnSettingsNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsNetworkSmoothingStrengthChanged));
+		EventManager.AddEventListener("Event_OnSettingsMaxMatchmakingPingChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMaxMatchmakingPingChanged));
+		EventManager.AddEventListener("Event_OnSettingsFilterChatProfanityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFilterChatProfanityChanged));
+		EventManager.AddEventListener("Event_OnSettingsUnitsChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUnitsChanged));
+		EventManager.AddEventListener("Event_OnSettingsShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowGameUserInterfaceChanged));
+		EventManager.AddEventListener("Event_OnSettingsUserInterfaceScaleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUserInterfaceScaleChanged));
+		EventManager.AddEventListener("Event_OnSettingsChatOpacityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsChatOpacityChanged));
+		EventManager.AddEventListener("Event_OnSettingsChatScaleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsChatScaleChanged));
+		EventManager.AddEventListener("Event_OnSettingsMinimapOpacityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapOpacityChanged));
+		EventManager.AddEventListener("Event_OnSettingsMinimapBackgroundOpacityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapBackgroundOpacityChanged));
+		EventManager.AddEventListener("Event_OnSettingsMinimapHorizontalPositionChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapHorizontalPositionChanged));
+		EventManager.AddEventListener("Event_OnSettingsMinimapVerticalPositionChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapVerticalPositionChanged));
+		EventManager.AddEventListener("Event_OnSettingsMinimapScaleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapScaleChanged));
+		EventManager.AddEventListener("Event_OnSettingsGlobalStickSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsGlobalStickSensitivityChanged));
+		EventManager.AddEventListener("Event_OnSettingsHorizontalStickSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsHorizontalStickSensitivityChanged));
+		EventManager.AddEventListener("Event_OnSettingsVerticalStickSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsVerticalStickSensitivityChanged));
+		EventManager.AddEventListener("Event_OnSettingsLookSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsLookSensitivityChanged));
+		EventManager.AddEventListener("Event_OnSettingsGlobalVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsGlobalVolumeChanged));
+		EventManager.AddEventListener("Event_OnSettingsAmbientVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsAmbientVolumeChanged));
+		EventManager.AddEventListener("Event_OnSettingsGameVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsGameVolumeChanged));
+		EventManager.AddEventListener("Event_OnSettingsVoiceVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsVoiceVolumeChanged));
+		EventManager.AddEventListener("Event_OnSettingsUIVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUIVolumeChanged));
+		EventManager.AddEventListener("Event_OnSettingsFullScreenModeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFullScreenModeChanged));
+		EventManager.AddEventListener("Event_OnSettingsDisplayChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsDisplayChanged));
+		EventManager.AddEventListener("Event_OnSettingsResolutionChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsResolutionChanged));
+		EventManager.AddEventListener("Event_OnSettingsVSyncChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsVSyncChanged));
+		EventManager.AddEventListener("Event_OnSettingsFpsLimitChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFpsLimitChanged));
+		EventManager.AddEventListener("Event_OnSettingsFovChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFovChanged));
+		EventManager.AddEventListener("Event_OnSettingsQualityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsQualityChanged));
+		EventManager.AddEventListener("Event_OnSettingsMotionBlurChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMotionBlurChanged));
 	}
 
-	// Token: 0x0600049F RID: 1183 RVA: 0x0001F4C4 File Offset: 0x0001D6C4
-	private void OnDestroy()
+	// Token: 0x060008EF RID: 2287 RVA: 0x0002B19C File Offset: 0x0002939C
+	private static void AddAppearanceEventListeners()
 	{
-		MonoBehaviourSingleton<InputManager>.Instance.DebugAction.performed -= this.OnDebugActionPerformed;
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsCameraAngleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsCameraAngleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsHandednessChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsHandednessChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsShowPuckSilhouetteChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPuckSilhouetteChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsShowPuckOutlineChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPuckOutlineChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsShowPuckElevationChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPuckElevationChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsShowPlayerUsernamesChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowPlayerUsernamesChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsPlayerUsernamesFadeThresholdChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsPlayerUsernamesFadeThresholdChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUseNetworkSmoothingChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsNetworkSmoothingStrengthChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsFilterChatProfanityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsFilterChatProfanityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsUnitsChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUnitsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsShowGameUserInterfaceChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsUserInterfaceScaleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUserInterfaceScaleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsChatOpacityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsChatOpacityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsChatScaleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsChatScaleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsMinimapOpacityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapOpacityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsMinimapBackgroundOpacityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapBackgroundOpacityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsMinimapHorizontalPositionChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapHorizontalPositionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsMinimapVerticalPositionChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapVerticalPositionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsMinimapScaleChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMinimapScaleChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsGlobalStickSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsGlobalStickSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsHorizontalStickSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsHorizontalStickSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsVerticalStickSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsVerticalStickSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsLookSensitivityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsLookSensitivityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsGlobalVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsGlobalVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsAmbientVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsAmbientVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsGameVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsGameVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsVoiceVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsVoiceVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsUIVolumeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsUIVolumeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsWindowModeChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsWindowModeChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsDisplayChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsDisplayChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsResolutionChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsResolutionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsVSyncChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsVSyncChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsFpsLimitChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsFpsLimitChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsFovChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsFovChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsQualityChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsQualityChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSettingsMotionBlurChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnSettingsMotionBlurChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceFlagChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceFlagChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceVisorChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceVisorChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceMustacheChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceMustacheChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceBeardChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceBeardChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceJerseyChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceJerseyChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceStickSkinChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceStickSkinChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceStickShaftTapeSkinChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceStickShaftTapeSkinChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceStickBladeTapeSkinChanged", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceStickBladeTapeSkinChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnBaseCameraEnabled", new Action<Dictionary<string, object>>(this.Event_Client_OnBaseCameraEnabled));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnAppearanceClickClose", new Action<Dictionary<string, object>>(this.Event_Client_OnAppearanceClickClose));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnOwnedItemIdsUpdated", new Action<Dictionary<string, object>>(this.Event_Client_OnOwnedItemIdsUpdated));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPopupClickOk", new Action<Dictionary<string, object>>(this.Event_Client_OnPopupClickOk));
+		EventManager.AddEventListener("Event_OnAppearanceTeamChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceTeamChanged));
+		EventManager.AddEventListener("Event_OnAppearanceRoleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceRoleChanged));
+		EventManager.AddEventListener("Event_OnAppearanceApplyForBothTeamsChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceApplyForBothTeamsChanged));
+		EventManager.AddEventListener("Event_OnAppearanceClickItem", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceClickItem));
 	}
 
-	// Token: 0x060004A0 RID: 1184 RVA: 0x00009FA9 File Offset: 0x000081A9
-	private void OnApplicationQuit()
+	// Token: 0x060008F0 RID: 2288 RVA: 0x0002B204 File Offset: 0x00029404
+	private static void RemoveSettingsEventListeners()
 	{
-		this.settingsManager.SaveSettings();
+		EventManager.RemoveEventListener("Event_OnSettingsCameraAngleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsCameraAngleChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsHandednessChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsHandednessChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsShowPuckSilhouetteChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPuckSilhouetteChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsShowPuckOutlineChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPuckOutlineChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsShowPuckElevationChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPuckElevationChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsShowPlayerUsernamesChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowPlayerUsernamesChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsPlayerUsernamesFadeThresholdChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsPlayerUsernamesFadeThresholdChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsUseNetworkSmoothingChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUseNetworkSmoothingChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsNetworkSmoothingStrengthChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsNetworkSmoothingStrengthChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMaxMatchmakingPingChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMaxMatchmakingPingChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsFilterChatProfanityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFilterChatProfanityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsUnitsChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUnitsChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsShowGameUserInterfaceChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsShowGameUserInterfaceChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsUserInterfaceScaleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUserInterfaceScaleChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsChatOpacityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsChatOpacityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsChatScaleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsChatScaleChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMinimapOpacityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapOpacityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMinimapBackgroundOpacityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapBackgroundOpacityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMinimapHorizontalPositionChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapHorizontalPositionChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMinimapVerticalPositionChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapVerticalPositionChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMinimapScaleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMinimapScaleChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsGlobalStickSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsGlobalStickSensitivityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsHorizontalStickSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsHorizontalStickSensitivityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsVerticalStickSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsVerticalStickSensitivityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsLookSensitivityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsLookSensitivityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsGlobalVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsGlobalVolumeChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsAmbientVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsAmbientVolumeChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsGameVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsGameVolumeChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsVoiceVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsVoiceVolumeChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsUIVolumeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsUIVolumeChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsFullScreenModeChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFullScreenModeChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsDisplayChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsDisplayChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsResolutionChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsResolutionChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsVSyncChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsVSyncChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsFpsLimitChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFpsLimitChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsFovChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsFovChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsQualityChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsQualityChanged));
+		EventManager.RemoveEventListener("Event_OnSettingsMotionBlurChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnSettingsMotionBlurChanged));
 	}
 
-	// Token: 0x060004A1 RID: 1185 RVA: 0x00009FB6 File Offset: 0x000081B6
-	private void OnDebugActionPerformed(InputAction.CallbackContext context)
+	// Token: 0x060008F1 RID: 2289 RVA: 0x0002B558 File Offset: 0x00029758
+	private static void RemoveAppearanceEventListeners()
 	{
-		this.settingsManager.UpdateDebug(this.settingsManager.Debug == 0);
+		EventManager.RemoveEventListener("Event_OnAppearanceTeamChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceTeamChanged));
+		EventManager.RemoveEventListener("Event_OnAppearanceRoleChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceRoleChanged));
+		EventManager.RemoveEventListener("Event_OnAppearanceApplyForBothTeamsChanged", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceApplyForBothTeamsChanged));
+		EventManager.RemoveEventListener("Event_OnAppearanceClickItem", new Action<Dictionary<string, object>>(SettingsManagerController.Event_OnAppearanceClickItem));
 	}
 
-	// Token: 0x060004A2 RID: 1186 RVA: 0x0001FA18 File Offset: 0x0001DC18
-	private void Event_Client_OnSettingsCameraAngleChanged(Dictionary<string, object> message)
+	// Token: 0x060008F2 RID: 2290 RVA: 0x0002B5BD File Offset: 0x000297BD
+	private static void OnDebug1ActionPerformed(InputAction.CallbackContext context)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateCameraAngle(value);
+		SettingsManager.UpdateDebug(!SettingsManager.Debug);
 	}
 
-	// Token: 0x060004A3 RID: 1187 RVA: 0x0001FA44 File Offset: 0x0001DC44
-	private void Event_Client_OnSettingsHandednessChanged(Dictionary<string, object> message)
+	// Token: 0x060008F3 RID: 2291 RVA: 0x0002B5CC File Offset: 0x000297CC
+	private static void Event_OnSettingsCameraAngleChanged(Dictionary<string, object> message)
 	{
-		string value = (string)message["value"];
-		this.settingsManager.UpdateHandedness(value);
+		SettingsManager.UpdateCameraAngle((float)message["value"]);
 	}
 
-	// Token: 0x060004A4 RID: 1188 RVA: 0x0001FA70 File Offset: 0x0001DC70
-	private void Event_Client_OnSettingsShowPuckSilhouetteChanged(Dictionary<string, object> message)
+	// Token: 0x060008F4 RID: 2292 RVA: 0x0002B5E3 File Offset: 0x000297E3
+	private static void Event_OnSettingsHandednessChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateShowPuckSilhouette(value);
+		SettingsManager.UpdateHandedness(Utils.GetHandednessFromName((string)message["value"]));
 	}
 
-	// Token: 0x060004A5 RID: 1189 RVA: 0x0001FA9C File Offset: 0x0001DC9C
-	private void Event_Client_OnSettingsShowPuckOutlineChanged(Dictionary<string, object> message)
+	// Token: 0x060008F5 RID: 2293 RVA: 0x0002B5FF File Offset: 0x000297FF
+	private static void Event_OnSettingsShowPuckSilhouetteChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateShowPuckOutline(value);
+		SettingsManager.UpdateShowPuckSilhouette((bool)message["value"]);
 	}
 
-	// Token: 0x060004A6 RID: 1190 RVA: 0x0001FAC8 File Offset: 0x0001DCC8
-	private void Event_Client_OnSettingsShowPuckElevationChanged(Dictionary<string, object> message)
+	// Token: 0x060008F6 RID: 2294 RVA: 0x0002B616 File Offset: 0x00029816
+	private static void Event_OnSettingsShowPuckOutlineChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateShowPuckElevation(value);
+		SettingsManager.UpdateShowPuckOutline((bool)message["value"]);
 	}
 
-	// Token: 0x060004A7 RID: 1191 RVA: 0x0001FAF4 File Offset: 0x0001DCF4
-	private void Event_Client_OnSettingsShowPlayerUsernamesChanged(Dictionary<string, object> message)
+	// Token: 0x060008F7 RID: 2295 RVA: 0x0002B62D File Offset: 0x0002982D
+	private static void Event_OnSettingsShowPuckElevationChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateShowPlayerUsernames(value);
+		SettingsManager.UpdateShowPuckElevation((bool)message["value"]);
 	}
 
-	// Token: 0x060004A8 RID: 1192 RVA: 0x0001FB20 File Offset: 0x0001DD20
-	private void Event_Client_OnSettingsPlayerUsernamesFadeThresholdChanged(Dictionary<string, object> message)
+	// Token: 0x060008F8 RID: 2296 RVA: 0x0002B644 File Offset: 0x00029844
+	private static void Event_OnSettingsShowPlayerUsernamesChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdatePlayerUsernamesFadeThreshold(value);
+		SettingsManager.UpdateShowPlayerUsernames((bool)message["value"]);
 	}
 
-	// Token: 0x060004A9 RID: 1193 RVA: 0x0001FB4C File Offset: 0x0001DD4C
-	private void Event_Client_OnSettingsUseNetworkSmoothingChanged(Dictionary<string, object> message)
+	// Token: 0x060008F9 RID: 2297 RVA: 0x0002B65B File Offset: 0x0002985B
+	private static void Event_OnSettingsPlayerUsernamesFadeThresholdChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateUseNetworkSmoothing(value);
+		SettingsManager.UpdatePlayerUsernamesFadeThreshold((float)message["value"]);
 	}
 
-	// Token: 0x060004AA RID: 1194 RVA: 0x0001FB78 File Offset: 0x0001DD78
-	private void Event_Client_OnSettingsNetworkSmoothingStrengthChanged(Dictionary<string, object> message)
+	// Token: 0x060008FA RID: 2298 RVA: 0x0002B672 File Offset: 0x00029872
+	private static void Event_OnSettingsUseNetworkSmoothingChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateNetworkSmoothingStrength(value);
+		SettingsManager.UpdateUseNetworkSmoothing((bool)message["value"]);
 	}
 
-	// Token: 0x060004AB RID: 1195 RVA: 0x0001FBA4 File Offset: 0x0001DDA4
-	private void Event_Client_OnSettingsFilterChatProfanityChanged(Dictionary<string, object> message)
+	// Token: 0x060008FB RID: 2299 RVA: 0x0002B689 File Offset: 0x00029889
+	private static void Event_OnSettingsNetworkSmoothingStrengthChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateFilterChatProfanity(value);
+		SettingsManager.UpdateNetworkSmoothingStrength((int)message["value"]);
 	}
 
-	// Token: 0x060004AC RID: 1196 RVA: 0x0001FBD0 File Offset: 0x0001DDD0
-	private void Event_Client_OnSettingsUnitsChanged(Dictionary<string, object> message)
+	// Token: 0x060008FC RID: 2300 RVA: 0x0002B6A0 File Offset: 0x000298A0
+	private static void Event_OnSettingsMaxMatchmakingPingChanged(Dictionary<string, object> message)
 	{
-		string value = (string)message["value"];
-		this.settingsManager.UpdateUnits(value);
+		SettingsManager.UpdateMaxMatchmakingPing((int)message["value"]);
 	}
 
-	// Token: 0x060004AD RID: 1197 RVA: 0x0001FBFC File Offset: 0x0001DDFC
-	private void Event_Client_OnSettingsShowGameUserInterfaceChanged(Dictionary<string, object> message)
+	// Token: 0x060008FD RID: 2301 RVA: 0x0002B6B7 File Offset: 0x000298B7
+	private static void Event_OnSettingsFilterChatProfanityChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateShowGameUserInterface(value);
+		SettingsManager.UpdateFilterChatProfanity((bool)message["value"]);
 	}
 
-	// Token: 0x060004AE RID: 1198 RVA: 0x0001FC28 File Offset: 0x0001DE28
-	private void Event_Client_OnSettingsUserInterfaceScaleChanged(Dictionary<string, object> message)
+	// Token: 0x060008FE RID: 2302 RVA: 0x0002B6CE File Offset: 0x000298CE
+	private static void Event_OnSettingsUnitsChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateUserInterfaceScale(value);
+		SettingsManager.UpdateUnits(Utils.GetUnitsFromName((string)message["value"]));
 	}
 
-	// Token: 0x060004AF RID: 1199 RVA: 0x0001FC54 File Offset: 0x0001DE54
-	private void Event_Client_OnSettingsChatOpacityChanged(Dictionary<string, object> message)
+	// Token: 0x060008FF RID: 2303 RVA: 0x0002B6EA File Offset: 0x000298EA
+	private static void Event_OnSettingsShowGameUserInterfaceChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateChatOpacity(value);
+		SettingsManager.UpdateShowGameUserInterface((bool)message["value"]);
 	}
 
-	// Token: 0x060004B0 RID: 1200 RVA: 0x0001FC80 File Offset: 0x0001DE80
-	private void Event_Client_OnSettingsChatScaleChanged(Dictionary<string, object> message)
+	// Token: 0x06000900 RID: 2304 RVA: 0x0002B701 File Offset: 0x00029901
+	private static void Event_OnSettingsUserInterfaceScaleChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateChatScale(value);
+		SettingsManager.UpdateUserInterfaceScale((float)message["value"]);
 	}
 
-	// Token: 0x060004B1 RID: 1201 RVA: 0x0001FCAC File Offset: 0x0001DEAC
-	private void Event_Client_OnSettingsMinimapOpacityChanged(Dictionary<string, object> message)
+	// Token: 0x06000901 RID: 2305 RVA: 0x0002B718 File Offset: 0x00029918
+	private static void Event_OnSettingsChatOpacityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateMinimapOpacity(value);
+		SettingsManager.UpdateChatOpacity((float)message["value"]);
 	}
 
-	// Token: 0x060004B2 RID: 1202 RVA: 0x0001FCD8 File Offset: 0x0001DED8
-	private void Event_Client_OnSettingsMinimapBackgroundOpacityChanged(Dictionary<string, object> message)
+	// Token: 0x06000902 RID: 2306 RVA: 0x0002B72F File Offset: 0x0002992F
+	private static void Event_OnSettingsChatScaleChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateMinimapBackgroundOpacity(value);
+		SettingsManager.UpdateChatScale((float)message["value"]);
 	}
 
-	// Token: 0x060004B3 RID: 1203 RVA: 0x0001FD04 File Offset: 0x0001DF04
-	private void Event_Client_OnSettingsMinimapHorizontalPositionChanged(Dictionary<string, object> message)
+	// Token: 0x06000903 RID: 2307 RVA: 0x0002B746 File Offset: 0x00029946
+	private static void Event_OnSettingsMinimapOpacityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateMinimapHorizontalPosition(value);
+		SettingsManager.UpdateMinimapOpacity((float)message["value"]);
 	}
 
-	// Token: 0x060004B4 RID: 1204 RVA: 0x0001FD30 File Offset: 0x0001DF30
-	private void Event_Client_OnSettingsMinimapVerticalPositionChanged(Dictionary<string, object> message)
+	// Token: 0x06000904 RID: 2308 RVA: 0x0002B75D File Offset: 0x0002995D
+	private static void Event_OnSettingsMinimapBackgroundOpacityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateMinimapVerticalPosition(value);
+		SettingsManager.UpdateMinimapBackgroundOpacity((float)message["value"]);
 	}
 
-	// Token: 0x060004B5 RID: 1205 RVA: 0x0001FD5C File Offset: 0x0001DF5C
-	private void Event_Client_OnSettingsMinimapScaleChanged(Dictionary<string, object> message)
+	// Token: 0x06000905 RID: 2309 RVA: 0x0002B774 File Offset: 0x00029974
+	private static void Event_OnSettingsMinimapHorizontalPositionChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateMinimapScale(value);
+		SettingsManager.UpdateMinimapHorizontalPosition((float)message["value"]);
 	}
 
-	// Token: 0x060004B6 RID: 1206 RVA: 0x0001FD88 File Offset: 0x0001DF88
-	private void Event_Client_OnSettingsGlobalStickSensitivityChanged(Dictionary<string, object> message)
+	// Token: 0x06000906 RID: 2310 RVA: 0x0002B78B File Offset: 0x0002998B
+	private static void Event_OnSettingsMinimapVerticalPositionChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateGlobalStickSensitivity(value);
+		SettingsManager.UpdateMinimapVerticalPosition((float)message["value"]);
 	}
 
-	// Token: 0x060004B7 RID: 1207 RVA: 0x0001FDB4 File Offset: 0x0001DFB4
-	private void Event_Client_OnSettingsHorizontalStickSensitivityChanged(Dictionary<string, object> message)
+	// Token: 0x06000907 RID: 2311 RVA: 0x0002B7A2 File Offset: 0x000299A2
+	private static void Event_OnSettingsMinimapScaleChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateHorizontalStickSensitivity(value);
+		SettingsManager.UpdateMinimapScale((float)message["value"]);
 	}
 
-	// Token: 0x060004B8 RID: 1208 RVA: 0x0001FDE0 File Offset: 0x0001DFE0
-	private void Event_Client_OnSettingsVerticalStickSensitivityChanged(Dictionary<string, object> message)
+	// Token: 0x06000908 RID: 2312 RVA: 0x0002B7B9 File Offset: 0x000299B9
+	private static void Event_OnSettingsGlobalStickSensitivityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateVerticalStickSensitivity(value);
+		SettingsManager.UpdateGlobalStickSensitivity((float)message["value"]);
 	}
 
-	// Token: 0x060004B9 RID: 1209 RVA: 0x0001FE0C File Offset: 0x0001E00C
-	private void Event_Client_OnSettingsLookSensitivityChanged(Dictionary<string, object> message)
+	// Token: 0x06000909 RID: 2313 RVA: 0x0002B7D0 File Offset: 0x000299D0
+	private static void Event_OnSettingsHorizontalStickSensitivityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateLookSensitivity(value);
+		SettingsManager.UpdateHorizontalStickSensitivity((float)message["value"]);
 	}
 
-	// Token: 0x060004BA RID: 1210 RVA: 0x0001FE38 File Offset: 0x0001E038
-	private void Event_Client_OnSettingsGlobalVolumeChanged(Dictionary<string, object> message)
+	// Token: 0x0600090A RID: 2314 RVA: 0x0002B7E7 File Offset: 0x000299E7
+	private static void Event_OnSettingsVerticalStickSensitivityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateGlobalVolume(value);
+		SettingsManager.UpdateVerticalStickSensitivity((float)message["value"]);
 	}
 
-	// Token: 0x060004BB RID: 1211 RVA: 0x0001FE64 File Offset: 0x0001E064
-	private void Event_Client_OnSettingsAmbientVolumeChanged(Dictionary<string, object> message)
+	// Token: 0x0600090B RID: 2315 RVA: 0x0002B7FE File Offset: 0x000299FE
+	private static void Event_OnSettingsLookSensitivityChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateAmbientVolume(value);
+		SettingsManager.UpdateLookSensitivity((float)message["value"]);
 	}
 
-	// Token: 0x060004BC RID: 1212 RVA: 0x0001FE90 File Offset: 0x0001E090
-	private void Event_Client_OnSettingsGameVolumeChanged(Dictionary<string, object> message)
+	// Token: 0x0600090C RID: 2316 RVA: 0x0002B815 File Offset: 0x00029A15
+	private static void Event_OnSettingsGlobalVolumeChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateGameVolume(value);
+		SettingsManager.UpdateGlobalVolume((float)message["value"]);
 	}
 
-	// Token: 0x060004BD RID: 1213 RVA: 0x0001FEBC File Offset: 0x0001E0BC
-	private void Event_Client_OnSettingsVoiceVolumeChanged(Dictionary<string, object> message)
+	// Token: 0x0600090D RID: 2317 RVA: 0x0002B82C File Offset: 0x00029A2C
+	private static void Event_OnSettingsAmbientVolumeChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateVoiceVolume(value);
+		SettingsManager.UpdateAmbientVolume((float)message["value"]);
 	}
 
-	// Token: 0x060004BE RID: 1214 RVA: 0x0001FEE8 File Offset: 0x0001E0E8
-	private void Event_Client_OnSettingsUIVolumeChanged(Dictionary<string, object> message)
+	// Token: 0x0600090E RID: 2318 RVA: 0x0002B843 File Offset: 0x00029A43
+	private static void Event_OnSettingsGameVolumeChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateUIVolume(value);
+		SettingsManager.UpdateGameVolume((float)message["value"]);
 	}
 
-	// Token: 0x060004BF RID: 1215 RVA: 0x0001FF14 File Offset: 0x0001E114
-	private void Event_Client_OnSettingsWindowModeChanged(Dictionary<string, object> message)
+	// Token: 0x0600090F RID: 2319 RVA: 0x0002B85A File Offset: 0x00029A5A
+	private static void Event_OnSettingsVoiceVolumeChanged(Dictionary<string, object> message)
 	{
-		string value = (string)message["value"];
-		this.settingsManager.UpdateWindowMode(value);
+		SettingsManager.UpdateVoiceVolume((float)message["value"]);
 	}
 
-	// Token: 0x060004C0 RID: 1216 RVA: 0x0001FF40 File Offset: 0x0001E140
-	private void Event_Client_OnSettingsDisplayChanged(Dictionary<string, object> message)
+	// Token: 0x06000910 RID: 2320 RVA: 0x0002B871 File Offset: 0x00029A71
+	private static void Event_OnSettingsUIVolumeChanged(Dictionary<string, object> message)
 	{
-		string a = (string)message["value"];
-		int num = 0;
-		while (num < Display.displays.Length && !(a == Utils.GetDisplayStringFromIndex(num)))
+		SettingsManager.UpdateUIVolume((float)message["value"]);
+	}
+
+	// Token: 0x06000911 RID: 2321 RVA: 0x0002B888 File Offset: 0x00029A88
+	private static void Event_OnSettingsFullScreenModeChanged(Dictionary<string, object> message)
+	{
+		SettingsManager.UpdateFullScreenMode(Utils.GetFullScreenModeFromName((string)message["value"]));
+	}
+
+	// Token: 0x06000912 RID: 2322 RVA: 0x0002B8A4 File Offset: 0x00029AA4
+	private static void Event_OnSettingsDisplayChanged(Dictionary<string, object> message)
+	{
+		string text = (string)message["value"];
+		int displayIndexFromName = Utils.GetDisplayIndexFromName(text);
+		if (displayIndexFromName == -1)
 		{
-			num++;
+			SettingsManagerController.Logger.Warning("Could not find display index for display name " + text + ", skipping update");
+			return;
 		}
-		this.settingsManager.UpdateDisplayIndex((num == Display.displays.Length) ? 0 : num, false);
+		SettingsManager.UpdateDisplayIndex(displayIndexFromName);
 	}
 
-	// Token: 0x060004C1 RID: 1217 RVA: 0x0001FF98 File Offset: 0x0001E198
-	private void Event_Client_OnSettingsResolutionChanged(Dictionary<string, object> message)
+	// Token: 0x06000913 RID: 2323 RVA: 0x0002B8F0 File Offset: 0x00029AF0
+	private static void Event_OnSettingsResolutionChanged(Dictionary<string, object> message)
 	{
-		string a = (string)message["value"];
-		int num = 0;
-		while (num < Screen.resolutions.Length && !(a == Utils.GetResolutionStringFromIndex(num)))
+		string text = (string)message["value"];
+		int resolutionIndexFromName = Utils.GetResolutionIndexFromName(text);
+		if (resolutionIndexFromName == -1)
 		{
-			num++;
+			SettingsManagerController.Logger.Warning("Could not find resolution index for resolution name " + text + ", skipping update");
+			return;
 		}
-		this.settingsManager.UpdateResolutionIndex((num == Screen.resolutions.Length) ? 0 : num);
+		SettingsManager.UpdateResolutionIndex(resolutionIndexFromName);
 	}
 
-	// Token: 0x060004C2 RID: 1218 RVA: 0x0001FFF0 File Offset: 0x0001E1F0
-	private void Event_Client_OnSettingsVSyncChanged(Dictionary<string, object> message)
+	// Token: 0x06000914 RID: 2324 RVA: 0x0002B93A File Offset: 0x00029B3A
+	private static void Event_OnSettingsVSyncChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateVSync(value);
+		SettingsManager.UpdateVSync((bool)message["value"]);
 	}
 
-	// Token: 0x060004C3 RID: 1219 RVA: 0x0002001C File Offset: 0x0001E21C
-	private void Event_Client_OnSettingsFpsLimitChanged(Dictionary<string, object> message)
+	// Token: 0x06000915 RID: 2325 RVA: 0x0002B951 File Offset: 0x00029B51
+	private static void Event_OnSettingsFpsLimitChanged(Dictionary<string, object> message)
 	{
-		int value = (int)message["value"];
-		this.settingsManager.UpdateFpsLimit(value);
+		SettingsManager.UpdateFpsLimit((int)message["value"]);
 	}
 
-	// Token: 0x060004C4 RID: 1220 RVA: 0x00020048 File Offset: 0x0001E248
-	private void Event_Client_OnSettingsFovChanged(Dictionary<string, object> message)
+	// Token: 0x06000916 RID: 2326 RVA: 0x0002B968 File Offset: 0x00029B68
+	private static void Event_OnSettingsFovChanged(Dictionary<string, object> message)
 	{
-		float value = (float)message["value"];
-		this.settingsManager.UpdateFov(value);
+		SettingsManager.UpdateFov((float)message["value"]);
 	}
 
-	// Token: 0x060004C5 RID: 1221 RVA: 0x00020074 File Offset: 0x0001E274
-	private void Event_Client_OnSettingsQualityChanged(Dictionary<string, object> message)
+	// Token: 0x06000917 RID: 2327 RVA: 0x0002B97F File Offset: 0x00029B7F
+	private static void Event_OnSettingsQualityChanged(Dictionary<string, object> message)
 	{
-		string value = (string)message["value"];
-		this.settingsManager.UpdateQuality(value);
+		SettingsManager.UpdateQuality(Utils.GetApplicationQualityFromName((string)message["value"]));
 	}
 
-	// Token: 0x060004C6 RID: 1222 RVA: 0x000200A0 File Offset: 0x0001E2A0
-	private void Event_Client_OnSettingsMotionBlurChanged(Dictionary<string, object> message)
+	// Token: 0x06000918 RID: 2328 RVA: 0x0002B99B File Offset: 0x00029B9B
+	private static void Event_OnSettingsMotionBlurChanged(Dictionary<string, object> message)
 	{
-		bool value = (bool)message["value"];
-		this.settingsManager.UpdateMotionBlur(value);
+		SettingsManager.UpdateMotionBlur((bool)message["value"]);
 	}
 
-	// Token: 0x060004C7 RID: 1223 RVA: 0x000200CC File Offset: 0x0001E2CC
-	private void Event_Client_OnAppearanceFlagChanged(Dictionary<string, object> message)
+	// Token: 0x06000919 RID: 2329 RVA: 0x0002B9B2 File Offset: 0x00029BB2
+	private static void Event_OnAppearanceTeamChanged(Dictionary<string, object> message)
 	{
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateCountry(value);
-		}
+		SettingsManager.UpdateTeam(Utils.GetTeamFromName((string)message["value"]));
 	}
 
-	// Token: 0x060004C8 RID: 1224 RVA: 0x00020108 File Offset: 0x0001E308
-	private void Event_Client_OnAppearanceVisorChanged(Dictionary<string, object> message)
+	// Token: 0x0600091A RID: 2330 RVA: 0x0002B9CE File Offset: 0x00029BCE
+	private static void Event_OnAppearanceRoleChanged(Dictionary<string, object> message)
 	{
-		PlayerTeam team = (PlayerTeam)message["team"];
+		SettingsManager.UpdateRole(Utils.GetRoleFromName((string)message["value"]));
+	}
+
+	// Token: 0x0600091B RID: 2331 RVA: 0x0002B9EA File Offset: 0x00029BEA
+	private static void Event_OnAppearanceApplyForBothTeamsChanged(Dictionary<string, object> message)
+	{
+		SettingsManager.UpdateApplyForBothTeams((bool)message["value"]);
+	}
+
+	// Token: 0x0600091C RID: 2332 RVA: 0x0002BA04 File Offset: 0x00029C04
+	private static void Event_OnAppearanceClickItem(Dictionary<string, object> message)
+	{
+		Item item = (Item)message["item"];
+		AppearanceCategory appearanceCategory = (AppearanceCategory)message["category"];
+		AppearanceSubcategory appearanceSubcategory = (AppearanceSubcategory)message["subcategory"];
+		PlayerTeam playerTeam = (PlayerTeam)message["team"];
 		PlayerRole role = (PlayerRole)message["role"];
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateVisorSkin(team, role, value);
-		}
-	}
-
-	// Token: 0x060004C9 RID: 1225 RVA: 0x00020168 File Offset: 0x0001E368
-	private void Event_Client_OnAppearanceMustacheChanged(Dictionary<string, object> message)
-	{
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateMustache(value);
-		}
-	}
-
-	// Token: 0x060004CA RID: 1226 RVA: 0x000201A4 File Offset: 0x0001E3A4
-	private void Event_Client_OnAppearanceBeardChanged(Dictionary<string, object> message)
-	{
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateBeard(value);
-		}
-	}
-
-	// Token: 0x060004CB RID: 1227 RVA: 0x000201E0 File Offset: 0x0001E3E0
-	private void Event_Client_OnAppearanceJerseyChanged(Dictionary<string, object> message)
-	{
-		PlayerTeam team = (PlayerTeam)message["team"];
-		PlayerRole role = (PlayerRole)message["role"];
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateJerseySkin(team, role, value);
-		}
-	}
-
-	// Token: 0x060004CC RID: 1228 RVA: 0x00020240 File Offset: 0x0001E440
-	private void Event_Client_OnAppearanceStickSkinChanged(Dictionary<string, object> message)
-	{
-		PlayerTeam team = (PlayerTeam)message["team"];
-		PlayerRole role = (PlayerRole)message["role"];
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateStickSkin(team, role, value);
-		}
-	}
-
-	// Token: 0x060004CD RID: 1229 RVA: 0x000202A0 File Offset: 0x0001E4A0
-	private void Event_Client_OnAppearanceStickShaftTapeSkinChanged(Dictionary<string, object> message)
-	{
-		PlayerTeam team = (PlayerTeam)message["team"];
-		PlayerRole role = (PlayerRole)message["role"];
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateStickShaftSkin(team, role, value);
-		}
-	}
-
-	// Token: 0x060004CE RID: 1230 RVA: 0x00020300 File Offset: 0x0001E500
-	private void Event_Client_OnAppearanceStickBladeTapeSkinChanged(Dictionary<string, object> message)
-	{
-		PlayerTeam team = (PlayerTeam)message["team"];
-		PlayerRole role = (PlayerRole)message["role"];
-		string value = (string)message["value"];
-		if (!(bool)message["isPreview"])
-		{
-			this.settingsManager.UpdateStickBladeSkin(team, role, value);
-		}
-	}
-
-	// Token: 0x060004CF RID: 1231 RVA: 0x00009FD4 File Offset: 0x000081D4
-	private void Event_Client_OnBaseCameraEnabled(Dictionary<string, object> message)
-	{
-		((BaseCamera)message["baseCamera"]).SetFieldOfView(this.settingsManager.Fov);
-	}
-
-	// Token: 0x060004D0 RID: 1232 RVA: 0x00009FF6 File Offset: 0x000081F6
-	private void Event_Client_OnAppearanceClickClose(Dictionary<string, object> message)
-	{
-		this.settingsManager.ApplySettings();
-	}
-
-	// Token: 0x060004D1 RID: 1233 RVA: 0x0000A003 File Offset: 0x00008203
-	private bool IsItemOwned(string item, List<string> ownedItems, List<string> purchaseableItems)
-	{
-		return ownedItems.Contains("all") || !purchaseableItems.Contains(item) || ownedItems.Contains(item);
-	}
-
-	// Token: 0x060004D2 RID: 1234 RVA: 0x00020360 File Offset: 0x0001E560
-	private void ValidateStickSkinOwnership(List<string> ownedItems, List<string> purchaseableItems)
-	{
-		if (!this.IsItemOwned(this.settingsManager.StickAttackerBlueSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickSkin(PlayerTeam.Blue, PlayerRole.Attacker, "beta_attacker");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickAttackerRedSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickSkin(PlayerTeam.Red, PlayerRole.Attacker, "beta_attacker");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickGoalieBlueSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickSkin(PlayerTeam.Blue, PlayerRole.Goalie, "beta_goalie");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickGoalieRedSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickSkin(PlayerTeam.Red, PlayerRole.Goalie, "beta_goalie");
-		}
-	}
-
-	// Token: 0x060004D3 RID: 1235 RVA: 0x0002040C File Offset: 0x0001E60C
-	private void ValidateStickTapeSkinOwnership(List<string> ownedItems, List<string> purchaseableItems)
-	{
-		if (!this.IsItemOwned(this.settingsManager.StickShaftAttackerBlueTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickShaftSkin(PlayerTeam.Blue, PlayerRole.Attacker, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickShaftAttackerRedTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickShaftSkin(PlayerTeam.Red, PlayerRole.Attacker, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickShaftGoalieBlueTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickShaftSkin(PlayerTeam.Blue, PlayerRole.Goalie, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickShaftGoalieRedTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickShaftSkin(PlayerTeam.Red, PlayerRole.Goalie, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickBladeAttackerBlueTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickBladeSkin(PlayerTeam.Blue, PlayerRole.Attacker, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickBladeAttackerRedTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickBladeSkin(PlayerTeam.Red, PlayerRole.Attacker, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickBladeGoalieBlueTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickBladeSkin(PlayerTeam.Blue, PlayerRole.Goalie, "gray_cloth");
-		}
-		if (!this.IsItemOwned(this.settingsManager.StickBladeGoalieRedTapeSkin, ownedItems, purchaseableItems))
-		{
-			this.settingsManager.UpdateStickBladeSkin(PlayerTeam.Red, PlayerRole.Goalie, "gray_cloth");
-		}
-	}
-
-	// Token: 0x060004D4 RID: 1236 RVA: 0x00020554 File Offset: 0x0001E754
-	private void Event_Client_OnOwnedItemIdsUpdated(Dictionary<string, object> message)
-	{
-		List<string> ownedItems = (List<string>)message["ownedItems"];
-		List<string> purchaseableItems = (List<string>)message["purchaseableItems"];
-		this.ValidateStickSkinOwnership(ownedItems, purchaseableItems);
-		this.ValidateStickTapeSkinOwnership(ownedItems, purchaseableItems);
-		this.settingsManager.ApplySettings();
-	}
-
-	// Token: 0x060004D5 RID: 1237 RVA: 0x000205A0 File Offset: 0x0001E7A0
-	private void Event_Client_OnPopupClickOk(Dictionary<string, object> message)
-	{
-		if ((string)message["name"] != "settingsResetToDefault")
+		if (!item.IsOwned)
 		{
 			return;
 		}
-		PlayerPrefs.DeleteAll();
-		this.settingsManager.LoadSettings();
-		this.settingsManager.ApplySettings();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnSettingsResetToDefault", null);
+		PlayerTeam team = (playerTeam == PlayerTeam.Blue) ? PlayerTeam.Red : PlayerTeam.Blue;
+		switch (appearanceSubcategory)
+		{
+		case AppearanceSubcategory.Headgear:
+			SettingsManager.UpdateHeadgearID(playerTeam, role, item.id);
+			if (SettingsManager.ApplyForBothTeams)
+			{
+				SettingsManager.UpdateHeadgearID(team, role, item.id);
+				return;
+			}
+			break;
+		case AppearanceSubcategory.Flags:
+			SettingsManager.UpdateFlagID(item.id);
+			return;
+		case AppearanceSubcategory.Mustaches:
+			SettingsManager.UpdateMustacheID(item.id);
+			return;
+		case AppearanceSubcategory.Beards:
+			SettingsManager.UpdateBeardID(item.id);
+			return;
+		case AppearanceSubcategory.Jerseys:
+			SettingsManager.UpdateJerseyID(playerTeam, role, item.id);
+			if (SettingsManager.ApplyForBothTeams)
+			{
+				SettingsManager.UpdateJerseyID(team, role, item.id);
+				return;
+			}
+			break;
+		case AppearanceSubcategory.StickSkins:
+			SettingsManager.UpdateStickSkinID(playerTeam, role, item.id);
+			if (SettingsManager.ApplyForBothTeams)
+			{
+				SettingsManager.UpdateStickSkinID(team, role, item.id);
+				return;
+			}
+			break;
+		case AppearanceSubcategory.StickShaftTapes:
+			SettingsManager.UpdateStickShaftTapeID(playerTeam, role, item.id);
+			if (SettingsManager.ApplyForBothTeams)
+			{
+				SettingsManager.UpdateStickShaftTapeID(team, role, item.id);
+				return;
+			}
+			break;
+		case AppearanceSubcategory.StickBladeTapes:
+			SettingsManager.UpdateStickBladeTapeID(playerTeam, role, item.id);
+			if (SettingsManager.ApplyForBothTeams)
+			{
+				SettingsManager.UpdateStickBladeTapeID(team, role, item.id);
+			}
+			break;
+		default:
+			return;
+		}
 	}
 
-	// Token: 0x040002C0 RID: 704
-	private SettingsManager settingsManager;
+	// Token: 0x0600091D RID: 2333 RVA: 0x0002BB75 File Offset: 0x00029D75
+	private static void Event_OnDisplayIndexChanged(Dictionary<string, object> message)
+	{
+		SettingsManager.UpdateResolutionIndex(-1);
+	}
+
+	// Token: 0x0600091E RID: 2334 RVA: 0x0002BB7D File Offset: 0x00029D7D
+	private static void Event_OnIsDisplayChangeInProgressChanged(Dictionary<string, object> message)
+	{
+		if ((bool)message["isDisplayChangeInProgress"])
+		{
+			return;
+		}
+		if (SettingsManager.ResolutionIndex == -1)
+		{
+			SettingsManager.UpdateResolutionIndex(Utils.GetResolutions().Count - 1);
+		}
+	}
+
+	// Token: 0x0600091F RID: 2335 RVA: 0x0002BBAB File Offset: 0x00029DAB
+	private static void Event_OnBaseCameraEnabled(Dictionary<string, object> message)
+	{
+		((BaseCamera)message["baseCamera"]).SetFieldOfView(SettingsManager.Fov);
+	}
+
+	// Token: 0x06000920 RID: 2336 RVA: 0x0002BBC7 File Offset: 0x00029DC7
+	private static void Event_OnPopupClickOk(Dictionary<string, object> message)
+	{
+		if (((Popup)message["popup"]).Name == "settingsResetToDefault")
+		{
+			SettingsManager.ResetToDefault();
+		}
+		EventManager.TriggerEvent("Event_OnSettingsResetToDefault", null);
+	}
+
+	// Token: 0x04000568 RID: 1384
+	private static readonly Logger Logger = new Logger("SettingsManagerController");
 }

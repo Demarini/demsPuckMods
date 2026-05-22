@@ -1,9 +1,9 @@
 ﻿using System;
 
-// Token: 0x02000157 RID: 343
+// Token: 0x020001F5 RID: 501
 public struct ExponentialMovingAverage
 {
-	// Token: 0x06000C26 RID: 3110 RVA: 0x000415FC File Offset: 0x0003F7FC
+	// Token: 0x06000EC9 RID: 3785 RVA: 0x00044D34 File Offset: 0x00042F34
 	public ExponentialMovingAverage(int n)
 	{
 		this.alpha = 2.0 / (double)(n + 1);
@@ -13,7 +13,7 @@ public struct ExponentialMovingAverage
 		this.StandardDeviation = 0.0;
 	}
 
-	// Token: 0x06000C27 RID: 3111 RVA: 0x00041654 File Offset: 0x0003F854
+	// Token: 0x06000ECA RID: 3786 RVA: 0x00044D8C File Offset: 0x00042F8C
 	public void Add(double newValue)
 	{
 		if (this.initialized)
@@ -28,7 +28,7 @@ public struct ExponentialMovingAverage
 		this.initialized = true;
 	}
 
-	// Token: 0x06000C28 RID: 3112 RVA: 0x0000EFA0 File Offset: 0x0000D1A0
+	// Token: 0x06000ECB RID: 3787 RVA: 0x00044E07 File Offset: 0x00043007
 	public void Reset()
 	{
 		this.initialized = false;
@@ -37,18 +37,18 @@ public struct ExponentialMovingAverage
 		this.StandardDeviation = 0.0;
 	}
 
-	// Token: 0x040006FC RID: 1788
+	// Token: 0x04000909 RID: 2313
 	private readonly double alpha;
 
-	// Token: 0x040006FD RID: 1789
+	// Token: 0x0400090A RID: 2314
 	private bool initialized;
 
-	// Token: 0x040006FE RID: 1790
+	// Token: 0x0400090B RID: 2315
 	public double Value;
 
-	// Token: 0x040006FF RID: 1791
+	// Token: 0x0400090C RID: 2316
 	public double Variance;
 
-	// Token: 0x04000700 RID: 1792
+	// Token: 0x0400090D RID: 2317
 	public double StandardDeviation;
 }

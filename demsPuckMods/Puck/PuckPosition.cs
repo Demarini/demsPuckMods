@@ -1,34 +1,54 @@
 ﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
+using Unity.Netcode;
 
-// Token: 0x0200001B RID: 27
-public class PuckPosition : MonoBehaviour
+// Token: 0x0200005C RID: 92
+public class PuckPosition : NetworkBehaviour
 {
-	// Token: 0x060000C6 RID: 198 RVA: 0x0000750B File Offset: 0x0000570B
-	private void Start()
+	// Token: 0x0600030E RID: 782 RVA: 0x00012D76 File Offset: 0x00010F76
+	protected override void OnNetworkPostSpawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnPuckPositionSpawned", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnPuckPositionSpawned", new Dictionary<string, object>
 		{
 			{
 				"puckPosition",
 				this
 			}
 		});
+		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x060000C7 RID: 199 RVA: 0x0000752D File Offset: 0x0000572D
-	private void OnDestroy()
+	// Token: 0x0600030F RID: 783 RVA: 0x00012D99 File Offset: 0x00010F99
+	public override void OnNetworkDespawn()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnPuckPositionDespawned", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_Everyone_OnPuckPositionDespawned", new Dictionary<string, object>
 		{
 			{
 				"puckPosition",
 				this
 			}
 		});
+		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x04000056 RID: 86
+	// Token: 0x06000311 RID: 785 RVA: 0x00012DBC File Offset: 0x00010FBC
+	protected override void __initializeVariables()
+	{
+		base.__initializeVariables();
+	}
+
+	// Token: 0x06000312 RID: 786 RVA: 0x000021FA File Offset: 0x000003FA
+	protected override void __initializeRpcs()
+	{
+		base.__initializeRpcs();
+	}
+
+	// Token: 0x06000313 RID: 787 RVA: 0x00012DD2 File Offset: 0x00010FD2
+	protected internal override string __getTypeName()
+	{
+		return "PuckPosition";
+	}
+
+	// Token: 0x04000225 RID: 549
 	public GamePhase Phase;
 }

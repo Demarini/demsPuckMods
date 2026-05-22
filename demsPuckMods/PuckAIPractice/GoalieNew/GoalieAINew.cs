@@ -189,28 +189,140 @@ namespace PuckAIPractice.GoalieNew
         // Depth (off the goal line, toward the rink) the goalie pulls
         // back to when anchored to a post. Shoulder-to-post means the
         // body sits near the goal mouth — NOT at DefaultDepth (2m out)
-        // like a normal save. 0.7m (≈ Z=39.53 for Blue) is a starting
-        // point; user observed 0.73m might be "a little tight", easy
-        // to tweak.
-        public float AnchorDepth = 0.7f;
+        // like a normal save. Pushed out from 0.7m to 1.0m to leave
+        // more clearance from the net frame collider; the prior tight
+        // value made stand-up resolutions and stick-net interactions
+        // throw the body around easily. Cost: ~0.3m less goal mouth
+        // coverage from the post, but pad angle + stick still defend
+        // most of the angle a wraparound shooter has.
+        public float AnchorDepth = 1.0f;
         // Anchor-mode facing clamp (separate from normal-save MaxFacingAngle).
-        // Larger angle (~60°) so the body turns more outward toward the
-        // puck side, sealing the pad against the post and blocking
-        // wraparound attempts at a tight angle. 60° still leaves the
-        // body well within the safe rotation half-plane (never past 90°
-        // off InRinkDirection), so the stick can't swing through the
-        // net during anchor-to-anchor transitions.
-        public float AnchorFacingAngle = 60f;
-        // Tighter alignment threshold used by Saving's dash gate when the
-        // goalie is in anchor mode. Default 0.9 = cos(26°), vs normal
-        // DashAlignmentThreshold 0.7 = cos(45°). On anchor-to-anchor
-        // transitions the body has to rotate ~120° through the rink-
-        // normal direction; with the looser 0.7 threshold dashes fire
-        // at ~45° off, which adds a big unwanted Z component to the
-        // impulse (the body has to be near body.right‖X to dash cleanly
-        // along X). The tighter threshold forces the body to finish
-        // rotating before any dash fires.
-        public float AnchorDashAlignmentThreshold = 0.9f;
+        // 70° (was 60°) — bumped to compensate for the larger AnchorDepth
+        // (1.0m vs prior 0.7m). With body 1m off the goal line, a 60° pad
+        // tilt leaves a visible wraparound gap when the body is slightly
+        // off the post. 70° plus the overshoot/undershoot boost gets the
+        // pad more aggressively across the gap. Body still stays well
+        // within the safe rotation half-plane (never past 90° off
+        // InRinkDirection), so the stick can't swing through the net.
+        public float AnchorFacingAngle = 70f;
+        // Right-handed goalies (default) hold the stick on the body's
+        // LEFT side. When anchored at the LEFT post, the stick is
+        // between the body and the net frame — over-rotation can swing
+        // the stick into the net frame collider and launch the body.
+        // StickSideAngleCap limits the effective Set angle on the stick-
+        // hand-side post to keep the stick clear of the frame. Left-handed
+        // goalies get the cap applied to the right post instead.
+        public bool IsRightHandedGoalie = true;
+        public float StickSideAngleCap = 65f;
+        // Hysteresis on signed lateral gap (toward-post − goalieX,
+        // re-signed by _lastPostSide so positive = short of post,
+        // negative = past post). AnchorSet → AnchorTransit when the
+        // body is short of the post by more than AnchorTransitTrigger;
+        // AnchorTransit → AnchorSet when the body is within Anchor-
+        // SetThreshold of the post (or past it). Threshold is set
+        // comfortably above the typical post-dash residual gap (~0.5m)
+        // so a body that's done dashing — even if not perfectly pinned
+        // to the post — drops into Set immediately and starts rotating
+        // outward to seal the wraparound, rather than sitting stuck in
+        // Transit with no dash to fire (lateral gap < LateralDashTrigger
+        // means no dash, but signedGap > 0.2m would block Set under the
+        // old threshold). The 0.3m hysteresis gap prevents Set↔Transit
+        // flapping when the body wobbles around AnchorSetThreshold.
+        public float AnchorTransitTrigger = 1.0f;
+        public float AnchorSetThreshold = 0.7f;
+        // Outward clamp angle during the Transit sub-phase. Small (~10°)
+        // because dashes fire from this pose under the AnchorDashAngle-
+        // Tolerance gate below; with body.right.x ≈ 0.985 at 10°, each
+        // dash impulse is almost pure X with only ~0.27m of Z drift per
+        // dash (in the toward-net direction, which actually helps the
+        // final post seal). Wraparound coverage during the brief transit
+        // slide is weaker than a larger angle, but the pad still sweeps
+        // the goal line as the body moves across. Set pose uses the
+        // larger AnchorFacingAngle (60°) for full near-post and wrap-
+        // around coverage at steady state.
+        public float AnchorTransitFacingAngle = 10f;
+        // Anchor-mode dash gate: dash only fires once body.forward is
+        // within this many degrees of facingTarget. Without this gate
+        // the dash fires the moment |body.right.x| crosses the 0.7
+        // alignment threshold — which happens at body angle ±45° from
+        // forward, still mid-rotation. Result: first dash fires from a
+        // big outward angle, impulse has a huge Z component, body
+        // drifts out of the crease. This gate forces the body to finish
+        // rotating to the Transit pose first, so the dash impulse is
+        // near-pure X. Trade-off: ~0.6s longer post-to-post (full
+        // rotation completes before dash 1). Doesn't apply outside
+        // anchor mode — normal saving tracks a moving puck and the
+        // body is always "close enough" to its facing target.
+        public float AnchorDashAngleTolerance = 8f;
+        // Lateral speed below which the Sliding phase may chain-fire a
+        // second dash without going through ButterflyBrake. Active only
+        // in anchor Transit. The normal cycle (Sliding→Brake→Defending)
+        // takes ~1.5s between dashes because Sliding times out (0.9s)
+        // and the brake needs ~0.6s to settle below SettleSpeedThreshold
+        // (0.3 m/s). Chaining once velocity decays to 1.5 m/s collapses
+        // the gap to ~0.3s — about a full second saved per post-to-post.
+        // Cost: combined velocity peaks higher (residual + 6 m/s
+        // impulse) so total travel may overshoot the 3m post gap by
+        // ~0.3-0.5m before the Set rotation closes it back.
+        public float AnchorTransitChainSpeedThreshold = 1.5f;
+        // Depth-driven Transit angle boost. Each meter of depth error
+        // adds this many degrees to the outward facing clamp, so a dash
+        // from a goalie 2m out comes in at a steeper diagonal (more Z
+        // per dash) than a dash from a goalie already at AnchorDepth.
+        // 18°/m (raised from 12) makes the diagonal aggressive enough
+        // to close most depth gaps in one or two dashes without needing
+        // a separate Positioning back-skate.
+        public float AnchorTransitDepthAngleScale = 18f;
+        // Cap on the Transit angle. Set to 45° = cos(45°) = 0.707, the
+        // floor of DashAlignmentThreshold (0.7). Going past this would
+        // start to fail the dash gate, blocking the diagonal dash
+        // entirely.
+        public float AnchorTransitFacingAngleMax = 45f;
+        // Overshoot/undershoot-driven Set angle boost. When the body
+        // ends up off the post (signed lateral gap ≠ 0), increase the
+        // outward angle to tilt the pad more aggressively across the
+        // gap. 85° cap (raised from 80°) gives a bit more seal margin
+        // — at the cost of an even smaller body.right.x, meaning the
+        // next post-to-post transition starts from a more sideways
+        // pose. User accepted this trade-off explicitly.
+        public float AnchorOvershootAngleScale = 50f;
+        public float AnchorOvershootAngleMax = 85f;
+        // In Positioning, when the body is being shoved away from the
+        // net (e.g., PhysX resolving a collider overlap with the net
+        // frame on stand-up) faster than this, override the back-skate
+        // input with StopInput so stopDrag (2.5) brakes the unwanted
+        // outward velocity before the body drifts out of position. The
+        // back-skate spool-up alone is too slow (~2.88s to top speed)
+        // to fight an impulsive push.
+        public float PositioningPushVelocityThreshold = 1.0f;
+
+        [Header("Emergency Counter")]
+        // Generalized push-counter that runs in Saving Defending (i.e.,
+        // body supposed to be at rest in butterfly). If the body's
+        // velocity carries it away from the saving target faster than
+        // EmergencyCounterPushThreshold, stand up + StopInput +
+        // counter-direction MoveInput.y to brake the push impulse
+        // before the body drifts out of position. Scoped to Defending
+        // because Sliding/ButterflyBrake velocity is legitimate dash
+        // coast, and to no-recent-dash so we never trigger on dash
+        // overshoot. Mirrors what a human goalie does — when knocked,
+        // stand instantly and resist with the opposite key.
+        public float EmergencyCounterPushThreshold = 2.0f;
+        public float EmergencyCounterSpeedThreshold = 1.5f;
+        public float EmergencyCounterDashLockout = 1.0f;
+        // While anchoring AND in Transit sub-phase AND a lateral dash is
+        // still needed, Positioning is fully suppressed (set to 100m so
+        // the trigger is unreachable in practice). The diagonal dash
+        // handles depth correction in the same motion as the lateral
+        // move — going through Positioning first would back-skate the
+        // body to the center of the goal mouth before dashing laterally,
+        // which is exactly the "back up to other post then dash over"
+        // behavior we're trying to avoid. Any leftover depth gap once
+        // the body reaches Set sub-phase is corrected by normal
+        // Positioning (with the 0.6m trigger), and stand-up at the
+        // post is now safer with the 1m AnchorDepth clearance from the
+        // net frame.
+        public float AnchorTransitDepthTrigger = 100f;
 
         [Header("Sprint")]
         // Saving/Positioning → Sprinting when horizontal distance to
@@ -219,10 +331,13 @@ namespace PuckAIPractice.GoalieNew
         // dashes; beyond ~5m it's faster to stand up and skate forward
         // (5 m/s top per `/goalieMeasure backSkate`).
         public float SprintTriggerDistance = 5.0f;
-        // Sprinting → Saving when distance drops below this. 2.5m gap
-        // (trigger − exit) is the hysteresis — wide enough that the
-        // body's last few meters of momentum can't bounce back into Sprint.
-        public float SprintExitDistance = 2.5f;
+        // Sprinting → Saving when distance drops below this. Lowered to
+        // 1.0m (was 2.5m) so Sprint covers basically all of a long
+        // recovery in one continuous standing skate. The previous 2.5m
+        // exit forced 2-3 dash/brake cycles to close the last few meters
+        // — much slower than just continuing to skate. The 4m hysteresis
+        // gap to SprintTriggerDistance still prevents bounce-back.
+        public float SprintExitDistance = 1.0f;
         // Forward input only engages when the body is aimed within this
         // angle of the sprint heading. Below: turn only (don't sprint
         // sideways and corkscrew). Standing turn rate is 62°/s per
@@ -237,6 +352,16 @@ namespace PuckAIPractice.GoalieNew
         private SavingPhase _phase = SavingPhase.Defending;
         private float _phaseStartTime;
         private float _dashSignAtFire;
+
+        // Anchor sub-phase. Transit: body squared to InRinkDirection so
+        // dashes travel cleanly along world X (body.right.x ≈ 1.0). Set:
+        // body rotated to ±AnchorFacingAngle outward, "locked" at the
+        // post. Transitions are gated by AnchorTransitTrigger /
+        // AnchorSetThreshold on |goalieX − targetPostX|. Default Transit
+        // so the very first anchor entry doesn't already commit to an
+        // outward pose before the body has reached the post.
+        private enum AnchorSubPhase { Transit, Set }
+        private AnchorSubPhase _anchorSubPhase = AnchorSubPhase.Transit;
 
         // Last committed post side in Wraparound. Holding this across frames
         // with a hysteresis band (puckPos.x must clear ±PostSideHysteresis)
@@ -313,6 +438,16 @@ namespace PuckAIPractice.GoalieNew
             var body = ControlledPlayer.PlayerBody;
             if (input == null || body == null) return;
 
+            // Top-of-frame emergency counter. Detects an unexpected push
+            // (body at rest, suddenly accelerating away from where it
+            // should be) and overrides input to brake it. Returns true
+            // if it engaged — short-circuits the rest of the frame so
+            // the Saving/Positioning/Sprinting state machine doesn't
+            // fight the counter input. Scoped tightly (only Saving
+            // Defending, no recent dash) so legitimate dash coast and
+            // mode transitions aren't disrupted.
+            if (TryEmergencyCounter(input, body)) return;
+
             UpdateModeArbitration(body);
 
             switch (CurrentMode)
@@ -327,6 +462,62 @@ namespace PuckAIPractice.GoalieNew
                     UpdateSprinting(input, body);
                     break;
             }
+        }
+
+        // Emergency push counter. Mirrors a human goalie's instinct: if
+        // something knocks you off position, stand up and hold the
+        // opposite key to kill the unwanted momentum before it carries
+        // you out of position. Without this, the body coasts under
+        // slideDrag (0.2) for several seconds after any impulse from
+        // stand-up collider resolution or stick-net contact.
+        private bool TryEmergencyCounter(PlayerInput input, PlayerBody body)
+        {
+            // Tight scope: only in butterfly-at-rest. Sliding/ButterflyBrake
+            // have legitimate post-dash velocity; Positioning/Sprinting
+            // are intentional motion modes with their own logic.
+            if (CurrentMode != GoalieMode.Saving) return false;
+            if (_phase != SavingPhase.Defending) return false;
+            if (Time.time - _lastDashTime < EmergencyCounterDashLockout) return false;
+
+            Vector3 goaliePos = body.transform.position;
+            Vector3 puckPos = FindThreateningPuckPosition() ?? (NetCenter + InRinkDirection * 10f);
+            Vector3 desiredPos, _facingIgnored;
+            ComputeSavingPose(puckPos, goaliePos, out desiredPos, out _facingIgnored);
+
+            Vector3 toTarget = desiredPos - goaliePos;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude < 0.04f) return false;  // within 0.2m of target
+
+            Vector3 vel = body.Rigidbody != null ? body.Rigidbody.linearVelocity : Vector3.zero;
+            vel.y = 0f;
+            if (vel.sqrMagnitude
+                < EmergencyCounterSpeedThreshold * EmergencyCounterSpeedThreshold) return false;
+
+            Vector3 awayDir = -toTarget.normalized;
+            float vAwayFromTarget = Vector3.Dot(vel, awayDir);
+            if (vAwayFromTarget < EmergencyCounterPushThreshold) return false;
+
+            // Engaged. Stand up + StopInput for stopDrag (2.5) + hold
+            // the input that opposes the push direction so the body
+            // accelerates back toward the target as soon as the
+            // unwanted velocity dies.
+            Vector3 bodyForward = FlattenForward(body.transform.forward);
+            Vector3 towardTarget = toTarget.normalized;
+            float forwardComponent = Vector3.Dot(towardTarget, bodyForward);
+            float moveY = Mathf.Sign(forwardComponent);
+
+            float signedAngle = Vector3.SignedAngle(bodyForward, towardTarget, Vector3.up);
+            float turn = Mathf.Abs(signedAngle) < TurnDeadzoneAngle
+                ? 0f
+                : Mathf.Clamp(signedAngle / TurnMaxInputAngle, -1f, 1f);
+
+            input.SlideInput.ServerValue = false;
+            input.StopInput.ServerValue = true;
+            input.MoveInput.ServerValue = new Vector2(turn, moveY);
+            SetThought(
+                $"Emergency counter — v {vAwayFromTarget:F1}m/s away, " +
+                (moveY > 0f ? "forward" : "back") + "-skating");
+            return true;
         }
 
         // Three-tier mode arbitration with hysteresis on each transition:
@@ -404,8 +595,24 @@ namespace PuckAIPractice.GoalieNew
 
             // Asymmetric trigger when anchoring: only "too far out" enters
             // Positioning. When too deep, the body sits where it is.
+            // Positioning is suppressed during Anchor Transit in two
+            // cases: (1) a dash just fired and we're mid-slide (don't
+            // interrupt the chain), and (2) the body still has a real
+            // lateral gap to the post — in that case the (depth-scaled)
+            // Transit dashes are doing the depth correction diagonally,
+            // and Positioning would just back-skate uselessly into the
+            // middle of the goal mouth before the lateral dashes resume.
+            bool recentDash = Time.time - _lastDashTime < 1.5f;
+            bool needsLateralDash =
+                anchoring && Mathf.Abs(desiredPos.x - goaliePos.x) > LateralDashTrigger;
+            bool suppressTransitDepth =
+                anchoring && _anchorSubPhase == AnchorSubPhase.Transit
+                    && (recentDash || needsLateralDash);
+            float anchorDepthTrigger = suppressTransitDepth
+                ? AnchorTransitDepthTrigger
+                : DepthRepositionTrigger;
             bool depthNeedsCorrection = anchoring
-                ? depthError > DepthRepositionTrigger
+                ? depthError > anchorDepthTrigger
                 : absDepth > DepthRepositionTrigger;
 
             // Velocity-settled gate for exit. Magnitude of horizontal
@@ -487,15 +694,13 @@ namespace PuckAIPractice.GoalieNew
                 ? Mathf.Abs(body.Rigidbody.linearVelocity.x)
                 : 0f;
 
-            // Anchor-to-anchor dashes need a tighter alignment because the
-            // body is rotating ~120° between post poses; firing a dash at
-            // ~45° off InRinkDirection sends most of the impulse along Z
-            // (away from the post target) instead of along X. Use a stricter
-            // threshold while anchoring so the body finishes rotating
-            // before any dash fires.
-            float puckDepthForAlign = Vector3.Dot(puckPos - NetCenter, InRinkDirection);
-            bool savingAnchoring = ShouldAnchorToPost(puckPos, puckDepthForAlign);
-            float dashAlign = savingAnchoring ? AnchorDashAlignmentThreshold : DashAlignmentThreshold;
+            // Anchor-mode rotation gate: only relevant when we're in
+            // anchor mode and the body still has real rotation to do.
+            // Recompute the anchoring flag here (ComputeSavingPose resets
+            // _anchorSubPhase to Transit when non-anchoring, so the
+            // sub-phase value alone can't disambiguate).
+            float puckDepthForGate = Vector3.Dot(puckPos - NetCenter, InRinkDirection);
+            bool inAnchorMode = ShouldAnchorToPost(puckPos, puckDepthForGate);
 
             switch (_phase)
             {
@@ -506,15 +711,25 @@ namespace PuckAIPractice.GoalieNew
 
                     bool offsetLargeEnough = Mathf.Abs(worldXDelta) > LateralDashTrigger;
                     bool staminaOk = body.Stamina.Value >= DashStaminaFloor;
-                    bool bodyAligned = Mathf.Abs(body.transform.right.x) >= dashAlign;
+                    bool bodyAligned = Mathf.Abs(body.transform.right.x) >= DashAlignmentThreshold;
                     bool bodySettled = lateralSpeed < SettleSpeedThreshold;
                     // IsSliding lags SlideInput by one FixedUpdate; the body's
                     // DashLeft/Right silently returns if IsSliding is false.
                     // Checking the live value avoids wasted "fire and miss"
                     // transitions to Sliding right after exiting Stopping.
                     bool sliding = body.IsSliding != null && body.IsSliding.Value;
+                    // Wait-for-rotation gate (anchor mode only). Without
+                    // this, dash 1 fires the instant body.right.x crosses
+                    // 0.7 — at body angle ±45° from forward, still mid-
+                    // rotation from Set→Transit. The dash impulse then
+                    // carries a large Z component (out of the crease).
+                    // Holding off until the body has reached the Transit
+                    // pose makes dash 1 fire at ~10° outward, with near-
+                    // pure X impulse and a small Z drift toward the net.
+                    bool facingReady = !inAnchorMode
+                        || Mathf.Abs(signedAngle) < AnchorDashAngleTolerance;
 
-                    if (offsetLargeEnough && staminaOk && bodyAligned && bodySettled && sliding)
+                    if (offsetLargeEnough && staminaOk && bodyAligned && bodySettled && sliding && facingReady)
                     {
                         FireDash(body, worldXDelta, goaliePos, desiredPos, puckPos);
                         _dashSignAtFire = Mathf.Sign(worldXDelta);
@@ -529,12 +744,45 @@ namespace PuckAIPractice.GoalieNew
                                        : !sliding     ? "not sliding yet"
                                        : !bodyAligned ? "body misaligned"
                                        : !bodySettled ? "still settling"
+                                       : !facingReady ? $"rotating ({signedAngle:F0}°)"
                                        :                "?";
                         SetThought($"Want dash ({worldXDelta:+0.00;-0.00}m) — {blocker}");
                     }
                     else
                     {
-                        SetThought("Holding butterfly");
+                        // No dash wanted — describe what state the body
+                        // is in, so the user can see what it's trying to
+                        // do (vs the previous bare "Holding butterfly"
+                        // which gave no info about anchor pose).
+                        if (inAnchorMode)
+                        {
+                            string side = _lastPostSide > 0 ? "right" : "left";
+                            if (_anchorSubPhase == AnchorSubPhase.Set)
+                            {
+                                float depthErr = ComputeDepthError(goaliePos, desiredPos);
+                                float angleGap = Mathf.Abs(signedAngle);
+                                if (angleGap > 5f)
+                                {
+                                    SetThought($"Post hold ({side}) — rotating {angleGap:F0}° to seal");
+                                }
+                                else if (Mathf.Abs(depthErr) > 0.15f)
+                                {
+                                    SetThought($"Post hold ({side}) — depth off {depthErr:+0.00;-0.00}m");
+                                }
+                                else
+                                {
+                                    SetThought($"Post sealed ({side})");
+                                }
+                            }
+                            else
+                            {
+                                SetThought($"Anchor transit ({side}) — {Mathf.Abs(worldXDelta):F2}m to post");
+                            }
+                        }
+                        else
+                        {
+                            SetThought("Holding butterfly");
+                        }
                     }
                     break;
 
@@ -542,6 +790,33 @@ namespace PuckAIPractice.GoalieNew
                     input.SlideInput.ServerValue = true;
                     input.StopInput.ServerValue = false;
                     input.MoveInput.ServerValue = new Vector2(turn, 0f);
+
+                    // Chain-dash shortcut for anchor Transit. The normal
+                    // Sliding→Brake→Defending cycle takes ~1.5s between
+                    // dashes; firing dash 2 directly from Sliding once
+                    // the body's coasted under AnchorTransitChainSpeed-
+                    // Threshold drops that to ~0.3s. Same gates as
+                    // Defending (offset/stamina/aligned/facing/sliding)
+                    // but with the relaxed speed threshold. Reset
+                    // _phaseStartTime so the SlidingMaxDuration safety
+                    // cap restarts for the second dash.
+                    if (inAnchorMode && _anchorSubPhase == AnchorSubPhase.Transit)
+                    {
+                        bool chainOffsetLarge = Mathf.Abs(worldXDelta) > LateralDashTrigger;
+                        bool chainStaminaOk = body.Stamina.Value >= DashStaminaFloor;
+                        bool chainBodyAligned = Mathf.Abs(body.transform.right.x) >= DashAlignmentThreshold;
+                        bool chainFacingReady = Mathf.Abs(signedAngle) < AnchorDashAngleTolerance;
+                        bool chainSpeedDecayed = lateralSpeed < AnchorTransitChainSpeedThreshold;
+                        bool chainSliding = body.IsSliding != null && body.IsSliding.Value;
+                        if (chainOffsetLarge && chainStaminaOk && chainBodyAligned
+                            && chainFacingReady && chainSpeedDecayed && chainSliding)
+                        {
+                            FireDash(body, worldXDelta, goaliePos, desiredPos, puckPos);
+                            _dashSignAtFire = Mathf.Sign(worldXDelta);
+                            _phaseStartTime = Time.time;
+                            break;
+                        }
+                    }
 
                     bool approached = Mathf.Abs(worldXDelta) < ApproachThreshold;
                     bool overshot = Mathf.Sign(worldXDelta) != _dashSignAtFire
@@ -743,6 +1018,14 @@ namespace PuckAIPractice.GoalieNew
             float puckDepthValue = Vector3.Dot(puckPos - NetCenter, InRinkDirection);
             bool anchoring = ShouldAnchorToPost(puckPos, puckDepthValue);
             bool tooDeepBlocked = anchoring && depthError < 0f;
+            // Detect a shove away from the target depth — e.g., PhysX
+            // resolving a stand-up collider overlap with the net frame.
+            // The back-skate spool-up (~2.88s to top speed) is too slow
+            // to overcome an impulsive push, so we engage StopInput to
+            // brake the unwanted velocity. The MoveInput.y input is
+            // still held so the body accelerates in the right direction
+            // as soon as the bad velocity is killed.
+            bool unwantedPush = vTowardTarget < -PositioningPushVelocityThreshold;
 
             if (insideDeadZone || predictBrake || tooDeepBlocked)
             {
@@ -752,6 +1035,13 @@ namespace PuckAIPractice.GoalieNew
                     tooDeepBlocked ? $"Anchor — too deep ({depthError:F2}m), bracing" :
                     insideDeadZone ? $"Locking in — depth {depthError:F2}m, v={horizontalSpeed(body):F2}m/s" :
                     $"Coasting in — {distToTarget:F2}m, v={vTowardTarget:F1}m/s");
+            }
+            else if (unwantedPush)
+            {
+                input.StopInput.ServerValue = true;
+                float forwardInput = -Mathf.Sign(depthError);
+                input.MoveInput.ServerValue = new Vector2(turn, forwardInput);
+                SetThought($"Counter-push — v {-vTowardTarget:F1}m/s wrong way, braking");
             }
             else
             {
@@ -864,9 +1154,91 @@ namespace PuckAIPractice.GoalieNew
                 // depth.
                 float anchorPlaneZ = NetCenter.z + InRinkDirection.z * AnchorDepth;
                 target = new Vector3(_lastPostSide * PostX, goaliePos.y, anchorPlaneZ);
-                facing = ComputeClampedFacing(puckPos, AnchorFacingAngle);
+
+                // Signed gap measured along (post − goalie) on the post
+                // side: positive = body still short of the post (toward
+                // center), negative = body past the post (overshoot).
+                // Using a signed value lets overshoot drop straight into
+                // Set (so the pad seals rather than flapping back through
+                // Transit), and lets us scale the Set angle by overshoot
+                // amount to compensate for the wraparound gap left when
+                // the body slid past the post target.
+                float signedGap = (target.x - goaliePos.x) * _lastPostSide;
+                if (_anchorSubPhase == AnchorSubPhase.Set
+                    && signedGap > AnchorTransitTrigger)
+                {
+                    _anchorSubPhase = AnchorSubPhase.Transit;
+                    SetThought($"Anchor transit — {signedGap:F2}m to post");
+                }
+                else if (_anchorSubPhase == AnchorSubPhase.Transit
+                    && signedGap <= AnchorSetThreshold)
+                {
+                    _anchorSubPhase = AnchorSubPhase.Set;
+                    SetThought(signedGap < -0.05f
+                        ? $"Anchor set — overshoot {-signedGap:F2}m"
+                        : signedGap > 0.05f
+                            ? $"Anchor set — undershoot {signedGap:F2}m, sealing"
+                            : "Anchor set — at post");
+                }
+
+                // Effective Transit facing angle. Bumped up by depth
+                // error so the diagonal dash to the post simultaneously
+                // closes the depth gap — instead of a separate Position-
+                // ing back-skate phase. Stays at the small base angle
+                // (10°) once depth is already correct (post-to-post
+                // transit) so dashes stay near-pure lateral.
+                float depthErrForAngle =
+                    Vector3.Dot(goaliePos - NetCenter, InRinkDirection) - AnchorDepth;
+                float effectiveTransitAngle = Mathf.Clamp(
+                    AnchorTransitFacingAngle
+                        + Mathf.Max(0f, depthErrForAngle) * AnchorTransitDepthAngleScale,
+                    AnchorTransitFacingAngle,
+                    AnchorTransitFacingAngleMax);
+
+                // Effective Set facing angle. Bumped up by *either*
+                // overshoot or undershoot — both leave a wraparound gap
+                // that's partially covered by tilting the pad more
+                // outward. The general cap is AnchorOvershootAngleMax;
+                // the stick-side post (left post for righties, right
+                // for lefties) uses the tighter StickSideAngleCap so
+                // the stick can't swing into the net frame as the body
+                // over-rotates past a safe threshold.
+                float gapMagnitudeForAngle = Mathf.Abs(signedGap);
+                bool isStickSidePost =
+                    (IsRightHandedGoalie && _lastPostSide < 0f) ||
+                    (!IsRightHandedGoalie && _lastPostSide > 0f);
+                float setAngleCap = isStickSidePost
+                    ? StickSideAngleCap
+                    : AnchorOvershootAngleMax;
+                float effectiveSetAngle = Mathf.Min(
+                    setAngleCap,
+                    AnchorFacingAngle + gapMagnitudeForAngle * AnchorOvershootAngleScale);
+
+                // Bias facing toward _lastPostSide when the puck is near
+                // centerline. Without this, ComputeClampedFacing hits its
+                // degenerate-axis path (cross product zero when netToPuck
+                // is parallel to ±InRinkDirection) and returns straight
+                // forward — meaning the body never tilts outward, dashes
+                // go pure lateral, and no Z gain happens. With the bias,
+                // a dead-center wraparound still rotates the body toward
+                // the post we're committed to via the hysteresis side.
+                Vector3 facingPuck = puckPos;
+                if (Mathf.Abs(puckPos.x) < 0.5f)
+                {
+                    facingPuck = new Vector3(
+                        _lastPostSide * 0.5f, puckPos.y, puckPos.z);
+                }
+
+                facing = _anchorSubPhase == AnchorSubPhase.Transit
+                    ? ComputeClampedFacing(facingPuck, effectiveTransitAngle)
+                    : ComputeClampedFacing(facingPuck, effectiveSetAngle);
                 return;
             }
+
+            // Not anchoring — reset sub-phase so the next anchor entry
+            // starts in Transit (safe default; body squares forward
+            // before committing to outward rotation).
+            _anchorSubPhase = AnchorSubPhase.Transit;
 
             // Normal save: target on puck-to-net line at default depth.
             target = ComputeNormalSavingTarget(puckPos, goaliePos.y);

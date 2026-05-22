@@ -4,11 +4,11 @@ using UnityEngine.InputSystem.Utilities;
 
 namespace UnityEngine.InputSystem.Composites
 {
-	// Token: 0x02000176 RID: 374
+	// Token: 0x0200025A RID: 602
 	[DisplayStringFormat("{modifier}+{button}")]
 	public class ButtonWithOneOrNoneModifier : InputBindingComposite<float>
 	{
-		// Token: 0x06000CB4 RID: 3252 RVA: 0x0000F4E1 File Offset: 0x0000D6E1
+		// Token: 0x0600110D RID: 4365 RVA: 0x00049D89 File Offset: 0x00047F89
 		public override float ReadValue(ref InputBindingCompositeContext context)
 		{
 			if (this.ModifierIsPressed(ref context) || this.modifier == 0)
@@ -18,7 +18,7 @@ namespace UnityEngine.InputSystem.Composites
 			return 0f;
 		}
 
-		// Token: 0x06000CB5 RID: 3253 RVA: 0x0004C010 File Offset: 0x0004A210
+		// Token: 0x0600110E RID: 4366 RVA: 0x00049DB0 File Offset: 0x00047FB0
 		private bool ModifierIsPressed(ref InputBindingCompositeContext context)
 		{
 			bool flag = context.ReadValueAsButton(this.modifier);
@@ -30,21 +30,21 @@ namespace UnityEngine.InputSystem.Composites
 			return flag;
 		}
 
-		// Token: 0x06000CB6 RID: 3254 RVA: 0x0000F506 File Offset: 0x0000D706
+		// Token: 0x0600110F RID: 4367 RVA: 0x00049DF6 File Offset: 0x00047FF6
 		public override float EvaluateMagnitude(ref InputBindingCompositeContext context)
 		{
 			return this.ReadValue(ref context);
 		}
 
-		// Token: 0x04000761 RID: 1889
+		// Token: 0x04000A1E RID: 2590
 		[InputControl]
 		public int modifier;
 
-		// Token: 0x04000762 RID: 1890
+		// Token: 0x04000A1F RID: 2591
 		[InputControl]
 		public int button;
 
-		// Token: 0x04000763 RID: 1891
+		// Token: 0x04000A20 RID: 2592
 		public bool ignoreOrder;
 	}
 }

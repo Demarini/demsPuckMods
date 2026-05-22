@@ -1,10 +1,10 @@
 ﻿using System;
 using Unity.Netcode;
 
-// Token: 0x02000015 RID: 21
+// Token: 0x0200001D RID: 29
 public struct NetworkObjectCollision : INetworkSerializable, IEquatable<NetworkObjectCollision>
 {
-	// Token: 0x0600009A RID: 154 RVA: 0x00010CCC File Offset: 0x0000EECC
+	// Token: 0x06000099 RID: 153 RVA: 0x00003B5C File Offset: 0x00001D5C
 	public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
 	{
 		if (serializer.IsReader)
@@ -19,15 +19,15 @@ public struct NetworkObjectCollision : INetworkSerializable, IEquatable<NetworkO
 		fastBufferWriter.WriteValueSafe<float>(this.Time, default(FastBufferWriter.ForPrimitives));
 	}
 
-	// Token: 0x0600009B RID: 155 RVA: 0x00007207 File Offset: 0x00005407
+	// Token: 0x0600009A RID: 154 RVA: 0x00003BDB File Offset: 0x00001DDB
 	public bool Equals(NetworkObjectCollision other)
 	{
 		return this.NetworkObjectReference.Equals(other.NetworkObjectReference) && this.Time == other.Time;
 	}
 
-	// Token: 0x04000042 RID: 66
+	// Token: 0x04000046 RID: 70
 	public NetworkObjectReference NetworkObjectReference;
 
-	// Token: 0x04000043 RID: 67
+	// Token: 0x04000047 RID: 71
 	public float Time;
 }

@@ -1,117 +1,146 @@
 ﻿using System;
-using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using DG.Tweening;
 using UnityEngine;
 
-// Token: 0x02000095 RID: 149
+// Token: 0x02000123 RID: 291
 public class EdgegapManager : MonoBehaviour
 {
-	// Token: 0x1700004F RID: 79
-	// (get) Token: 0x060003B5 RID: 949 RVA: 0x00009529 File Offset: 0x00007729
-	// (set) Token: 0x060003B6 RID: 950 RVA: 0x00009531 File Offset: 0x00007731
+	// Token: 0x170000D8 RID: 216
+	// (get) Token: 0x06000812 RID: 2066 RVA: 0x0002750F File Offset: 0x0002570F
+	// (set) Token: 0x06000813 RID: 2067 RVA: 0x00027517 File Offset: 0x00025717
 	public string RequestId { get; private set; }
 
-	// Token: 0x17000050 RID: 80
-	// (get) Token: 0x060003B7 RID: 951 RVA: 0x0000953A File Offset: 0x0000773A
-	// (set) Token: 0x060003B8 RID: 952 RVA: 0x00009542 File Offset: 0x00007742
+	// Token: 0x170000D9 RID: 217
+	// (get) Token: 0x06000814 RID: 2068 RVA: 0x00027520 File Offset: 0x00025720
+	// (set) Token: 0x06000815 RID: 2069 RVA: 0x00027528 File Offset: 0x00025728
 	public string ArbitriumPublicIp { get; private set; }
 
-	// Token: 0x17000051 RID: 81
-	// (get) Token: 0x060003B9 RID: 953 RVA: 0x0000954B File Offset: 0x0000774B
-	// (set) Token: 0x060003BA RID: 954 RVA: 0x00009553 File Offset: 0x00007753
-	public ushort ArbitriumPortGamePortExternal { get; private set; }
+	// Token: 0x170000DA RID: 218
+	// (get) Token: 0x06000816 RID: 2070 RVA: 0x00027531 File Offset: 0x00025731
+	// (set) Token: 0x06000817 RID: 2071 RVA: 0x00027539 File Offset: 0x00025739
+	public ushort ArbitriumPortPuckExternal { get; private set; }
 
-	// Token: 0x17000052 RID: 82
-	// (get) Token: 0x060003BB RID: 955 RVA: 0x0000955C File Offset: 0x0000775C
-	// (set) Token: 0x060003BC RID: 956 RVA: 0x00009564 File Offset: 0x00007764
-	public ushort ArbitriumPortPingPortExternal { get; private set; }
-
-	// Token: 0x17000053 RID: 83
-	// (get) Token: 0x060003BD RID: 957 RVA: 0x0000956D File Offset: 0x0000776D
-	// (set) Token: 0x060003BE RID: 958 RVA: 0x00009575 File Offset: 0x00007775
+	// Token: 0x170000DB RID: 219
+	// (get) Token: 0x06000818 RID: 2072 RVA: 0x00027542 File Offset: 0x00025742
+	// (set) Token: 0x06000819 RID: 2073 RVA: 0x0002754A File Offset: 0x0002574A
 	public string ArbitriumDeleteUrl { get; private set; }
 
-	// Token: 0x17000054 RID: 84
-	// (get) Token: 0x060003BF RID: 959 RVA: 0x0000957E File Offset: 0x0000777E
-	// (set) Token: 0x060003C0 RID: 960 RVA: 0x00009586 File Offset: 0x00007786
+	// Token: 0x170000DC RID: 220
+	// (get) Token: 0x0600081A RID: 2074 RVA: 0x00027553 File Offset: 0x00025753
+	// (set) Token: 0x0600081B RID: 2075 RVA: 0x0002755B File Offset: 0x0002575B
 	public string ArbitriumDeleteToken { get; private set; }
 
-	// Token: 0x17000055 RID: 85
-	// (get) Token: 0x060003C1 RID: 961 RVA: 0x0000958F File Offset: 0x0000778F
-	public bool IsEdgegap
-	{
-		get
-		{
-			return !string.IsNullOrEmpty(this.RequestId) && !string.IsNullOrEmpty(this.ArbitriumPublicIp) && this.ArbitriumPortGamePortExternal != 0 && this.ArbitriumPortPingPortExternal > 0;
-		}
-	}
+	// Token: 0x170000DD RID: 221
+	// (get) Token: 0x0600081C RID: 2076 RVA: 0x00027564 File Offset: 0x00025764
+	// (set) Token: 0x0600081D RID: 2077 RVA: 0x0002756C File Offset: 0x0002576C
+	public bool IsEdgegap { get; private set; }
 
-	// Token: 0x060003C2 RID: 962 RVA: 0x0001AE5C File Offset: 0x0001905C
+	// Token: 0x0600081E RID: 2078 RVA: 0x00027578 File Offset: 0x00025778
 	private void Awake()
 	{
 		string environmentVariable = Environment.GetEnvironmentVariable("ARBITRIUM_REQUEST_ID");
 		string environmentVariable2 = Environment.GetEnvironmentVariable("ARBITRIUM_PUBLIC_IP");
-		string environmentVariable3 = Environment.GetEnvironmentVariable("ARBITRIUM_PORT_GAME_PORT_EXTERNAL");
-		string environmentVariable4 = Environment.GetEnvironmentVariable("ARBITRIUM_PORT_PING_PORT_EXTERNAL");
-		string environmentVariable5 = Environment.GetEnvironmentVariable("ARBITRIUM_DELETE_URL");
-		string environmentVariable6 = Environment.GetEnvironmentVariable("ARBITRIUM_DELETE_TOKEN");
-		if (!string.IsNullOrEmpty(environmentVariable) && !string.IsNullOrEmpty(environmentVariable2) && !string.IsNullOrEmpty(environmentVariable3) && !string.IsNullOrEmpty(environmentVariable4) && !string.IsNullOrEmpty(environmentVariable5) && !string.IsNullOrEmpty(environmentVariable6))
+		string environmentVariable3 = Environment.GetEnvironmentVariable("ARBITRIUM_PORT_PUCK_EXTERNAL");
+		string environmentVariable4 = Environment.GetEnvironmentVariable("ARBITRIUM_DELETE_URL");
+		string environmentVariable5 = Environment.GetEnvironmentVariable("ARBITRIUM_DELETE_TOKEN");
+		if (!string.IsNullOrEmpty(environmentVariable) && !string.IsNullOrEmpty(environmentVariable2) && !string.IsNullOrEmpty(environmentVariable3) && !string.IsNullOrEmpty(environmentVariable4) && !string.IsNullOrEmpty(environmentVariable5))
 		{
 			this.RequestId = environmentVariable;
 			this.ArbitriumPublicIp = environmentVariable2;
-			this.ArbitriumPortGamePortExternal = ushort.Parse(environmentVariable3);
-			this.ArbitriumPortPingPortExternal = ushort.Parse(environmentVariable4);
-			this.ArbitriumDeleteUrl = environmentVariable5;
-			this.ArbitriumDeleteToken = environmentVariable6;
+			this.ArbitriumPortPuckExternal = ushort.Parse(environmentVariable3);
+			this.ArbitriumDeleteUrl = environmentVariable4;
+			this.ArbitriumDeleteToken = environmentVariable5;
+			this.IsEdgegap = true;
+			EdgegapManager.Logger.Info(string.Format("Running in Edgegap (RequestId: {0}, ArbitriumPublicIp: {1}, ArbitriumPortPuckExternal: {2}, ArbitriumDeleteUrl: {3}, ArbitriumDeleteToken: {4})", new object[]
+			{
+				this.RequestId,
+				this.ArbitriumPublicIp,
+				this.ArbitriumPortPuckExternal,
+				this.ArbitriumDeleteUrl,
+				this.ArbitriumDeleteToken
+			}));
 		}
 	}
 
-	// Token: 0x060003C3 RID: 963 RVA: 0x000095BE File Offset: 0x000077BE
-	private void Start()
-	{
-		if (this.IsEdgegap)
-		{
-			this.StartDeleteDeploymentCoroutine();
-		}
-	}
-
-	// Token: 0x060003C4 RID: 964 RVA: 0x0001AF18 File Offset: 0x00019118
-	public void StartDeleteDeploymentCoroutine()
-	{
-		if (!this.IsEdgegap)
-		{
-			return;
-		}
-		this.StopDeleteDeploymentCoroutine();
-		Debug.Log(string.Format("[EdgegapManager] Starting delete deployment coroutine with delay: {0}", 60));
-		this.deleteDeploymentCoroutine = this.IDeleteDeployment(60f);
-		base.StartCoroutine(this.deleteDeploymentCoroutine);
-	}
-
-	// Token: 0x060003C5 RID: 965 RVA: 0x000095CE File Offset: 0x000077CE
-	public void StopDeleteDeploymentCoroutine()
+	// Token: 0x0600081F RID: 2079 RVA: 0x00027670 File Offset: 0x00025870
+	public void StartDependencyTimeout(EdgegapDependency dependency)
 	{
 		if (!this.IsEdgegap)
 		{
 			return;
 		}
-		Debug.Log("[EdgegapManager] Stopping delete deployment coroutine");
-		if (this.deleteDeploymentCoroutine != null)
+		EdgegapManager.Logger.Info(string.Format("Starting timeout for dependency {0}", dependency));
+		if (this.dependencyTweenMap.ContainsKey(dependency))
 		{
-			base.StopCoroutine(this.deleteDeploymentCoroutine);
+			Tween tween = this.dependencyTweenMap[dependency];
+			if (tween != null)
+			{
+				tween.Kill(false);
+			}
+		}
+		this.dependencyTweenMap[dependency] = DOVirtual.DelayedCall(Constants.EDGEGAP_DEPENDENCY_TIMEOUTS[dependency], delegate
+		{
+			this.OnDependencyFailed(dependency);
+		}, true);
+	}
+
+	// Token: 0x06000820 RID: 2080 RVA: 0x0002771C File Offset: 0x0002591C
+	public void StopDependencyTimeout(EdgegapDependency dependency)
+	{
+		if (!this.IsEdgegap)
+		{
+			return;
+		}
+		EdgegapManager.Logger.Info(string.Format("Stopping timeout for dependency {0}", dependency));
+		if (this.dependencyTweenMap.ContainsKey(dependency))
+		{
+			Tween tween = this.dependencyTweenMap[dependency];
+			if (tween == null)
+			{
+				return;
+			}
+			tween.Kill(false);
 		}
 	}
 
-	// Token: 0x060003C6 RID: 966 RVA: 0x000095F7 File Offset: 0x000077F7
-	private IEnumerator IDeleteDeployment(float delay)
+	// Token: 0x06000821 RID: 2081 RVA: 0x00027771 File Offset: 0x00025971
+	public void SetDependency(EdgegapDependency dependency, bool value)
 	{
-		yield return new WaitForSeconds(delay);
+		if (!this.IsEdgegap)
+		{
+			return;
+		}
+		this.dependencyStatusMap[dependency] = value;
+		if (value)
+		{
+			this.OnDependencyMet(dependency);
+			return;
+		}
+		this.OnDependencyFailed(dependency);
+	}
+
+	// Token: 0x06000822 RID: 2082 RVA: 0x0002779B File Offset: 0x0002599B
+	private void StartDeploymentDeletion(float repeatInterval = 1f)
+	{
+		if (!this.IsEdgegap)
+		{
+			return;
+		}
+		if (this.deploymentDeletionTween != null)
+		{
+			return;
+		}
 		this.DeleteDeployment();
-		yield break;
+		this.deploymentDeletionTween = DOVirtual.DelayedCall(repeatInterval, delegate
+		{
+			this.DeleteDeployment();
+		}, true).SetLoops(-1);
 	}
 
-	// Token: 0x060003C7 RID: 967 RVA: 0x0001AF68 File Offset: 0x00019168
-	public void DeleteDeployment()
+	// Token: 0x06000823 RID: 2083 RVA: 0x000277D4 File Offset: 0x000259D4
+	private void DeleteDeployment()
 	{
 		EdgegapManager.<DeleteDeployment>d__33 <DeleteDeployment>d__;
 		<DeleteDeployment>d__.<>t__builder = AsyncVoidMethodBuilder.Create();
@@ -120,9 +149,38 @@ public class EdgegapManager : MonoBehaviour
 		<DeleteDeployment>d__.<>t__builder.Start<EdgegapManager.<DeleteDeployment>d__33>(ref <DeleteDeployment>d__);
 	}
 
-	// Token: 0x0400021E RID: 542
-	private const int EDGEGAP_DEPLOYMENT_DELETE_TIMEOUT = 60;
+	// Token: 0x06000824 RID: 2084 RVA: 0x0002780B File Offset: 0x00025A0B
+	private void OnDependencyMet(EdgegapDependency dependency)
+	{
+		if (!this.IsEdgegap)
+		{
+			return;
+		}
+		EdgegapManager.Logger.Info(string.Format("Dependency {0} met", dependency));
+		this.StopDependencyTimeout(dependency);
+	}
 
-	// Token: 0x04000225 RID: 549
-	private IEnumerator deleteDeploymentCoroutine;
+	// Token: 0x06000825 RID: 2085 RVA: 0x00027837 File Offset: 0x00025A37
+	private void OnDependencyFailed(EdgegapDependency dependency)
+	{
+		if (!this.IsEdgegap)
+		{
+			return;
+		}
+		EdgegapManager.Logger.Info(string.Format("Dependency {0} failed", dependency));
+		this.StopDependencyTimeout(dependency);
+		this.StartDeploymentDeletion(1f);
+	}
+
+	// Token: 0x040004DE RID: 1246
+	private static readonly global::Logger Logger = new global::Logger("EdgegapManager");
+
+	// Token: 0x040004E5 RID: 1253
+	private Dictionary<EdgegapDependency, Tween> dependencyTweenMap = new Dictionary<EdgegapDependency, Tween>();
+
+	// Token: 0x040004E6 RID: 1254
+	private Dictionary<EdgegapDependency, bool> dependencyStatusMap = new Dictionary<EdgegapDependency, bool>();
+
+	// Token: 0x040004E7 RID: 1255
+	private Tween deploymentDeletionTween;
 }

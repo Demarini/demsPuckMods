@@ -1,10 +1,10 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000173 RID: 371
+// Token: 0x02000209 RID: 521
 public class Vector3PIDController
 {
-	// Token: 0x06000CAC RID: 3244 RVA: 0x0004BCC4 File Offset: 0x00049EC4
+	// Token: 0x06000F73 RID: 3955 RVA: 0x0004759C File Offset: 0x0004579C
 	public Vector3PIDController(float proportionalGain = 0f, float integralGain = 0f, float derivativeGain = 0f)
 	{
 		this.proportionalGain = proportionalGain;
@@ -12,7 +12,7 @@ public class Vector3PIDController
 		this.derivativeGain = derivativeGain;
 	}
 
-	// Token: 0x06000CAD RID: 3245 RVA: 0x0004BD44 File Offset: 0x00049F44
+	// Token: 0x06000F74 RID: 3956 RVA: 0x0004761C File Offset: 0x0004581C
 	public Vector3 Update(float deltaTime, Vector3 currentValue, Vector3 targetValue)
 	{
 		if (deltaTime <= 0f)
@@ -52,7 +52,7 @@ public class Vector3PIDController
 		return this.ClampVector3(value2, this.outputMin, this.outputMax);
 	}
 
-	// Token: 0x06000CAE RID: 3246 RVA: 0x0004BE70 File Offset: 0x0004A070
+	// Token: 0x06000F75 RID: 3957 RVA: 0x00047748 File Offset: 0x00045948
 	public Vector3 UpdateAngle(float deltaTime, Vector3 currentValue, Vector3 targetValue)
 	{
 		if (deltaTime <= 0f)
@@ -92,7 +92,7 @@ public class Vector3PIDController
 		return this.ClampVector3(value2, this.outputMin, this.outputMax);
 	}
 
-	// Token: 0x06000CAF RID: 3247 RVA: 0x0000F444 File Offset: 0x0000D644
+	// Token: 0x06000F76 RID: 3958 RVA: 0x00047876 File Offset: 0x00045A76
 	public void Reset()
 	{
 		this.derivativeInitialized = false;
@@ -102,54 +102,54 @@ public class Vector3PIDController
 		this.derivativeLast = Vector3.zero;
 	}
 
-	// Token: 0x06000CB0 RID: 3248 RVA: 0x0000F479 File Offset: 0x0000D679
+	// Token: 0x06000F77 RID: 3959 RVA: 0x000478AB File Offset: 0x00045AAB
 	private Vector3 AngleDifference(Vector3 a, Vector3 b)
 	{
 		return new Vector3(Mathf.DeltaAngle(b.x, a.x), Mathf.DeltaAngle(b.y, a.y), Mathf.DeltaAngle(b.z, a.z));
 	}
 
-	// Token: 0x06000CB1 RID: 3249 RVA: 0x0000F4B3 File Offset: 0x0000D6B3
+	// Token: 0x06000F78 RID: 3960 RVA: 0x000478E5 File Offset: 0x00045AE5
 	private Vector3 ClampVector3(Vector3 value, float min, float max)
 	{
 		return new Vector3(Mathf.Clamp(value.x, min, max), Mathf.Clamp(value.y, min, max), Mathf.Clamp(value.z, min, max));
 	}
 
-	// Token: 0x0400074F RID: 1871
+	// Token: 0x0400094A RID: 2378
 	public float proportionalGain;
 
-	// Token: 0x04000750 RID: 1872
+	// Token: 0x0400094B RID: 2379
 	public float integralGain;
 
-	// Token: 0x04000751 RID: 1873
+	// Token: 0x0400094C RID: 2380
 	public float integralSaturation = float.MaxValue;
 
-	// Token: 0x04000752 RID: 1874
+	// Token: 0x0400094D RID: 2381
 	public float derivativeGain;
 
-	// Token: 0x04000753 RID: 1875
+	// Token: 0x0400094E RID: 2382
 	public float derivativeSmoothing = 1f;
 
-	// Token: 0x04000754 RID: 1876
+	// Token: 0x0400094F RID: 2383
 	public float outputMin = float.MinValue;
 
-	// Token: 0x04000755 RID: 1877
+	// Token: 0x04000950 RID: 2384
 	public float outputMax = float.MaxValue;
 
-	// Token: 0x04000756 RID: 1878
+	// Token: 0x04000951 RID: 2385
 	private Vector3 errorLast = Vector3.zero;
 
-	// Token: 0x04000757 RID: 1879
+	// Token: 0x04000952 RID: 2386
 	private Vector3 valueLast = Vector3.zero;
 
-	// Token: 0x04000758 RID: 1880
+	// Token: 0x04000953 RID: 2387
 	private Vector3 integrationStored = Vector3.zero;
 
-	// Token: 0x04000759 RID: 1881
+	// Token: 0x04000954 RID: 2388
 	private Vector3 derivativeLast = Vector3.zero;
 
-	// Token: 0x0400075A RID: 1882
+	// Token: 0x04000955 RID: 2389
 	private bool derivativeInitialized;
 
-	// Token: 0x0400075B RID: 1883
+	// Token: 0x04000956 RID: 2390
 	public DerivativeMeasurement derivativeMeasurement;
 }

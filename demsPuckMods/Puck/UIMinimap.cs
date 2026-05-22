@@ -3,24 +3,24 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x02000112 RID: 274
-public class UIMinimap : UIComponent<UIMinimap>
+// Token: 0x0200019B RID: 411
+public class UIMinimap : UIView
 {
-	// Token: 0x170000DB RID: 219
-	// (get) Token: 0x060009A4 RID: 2468 RVA: 0x00039EA4 File Offset: 0x000380A4
+	// Token: 0x17000115 RID: 277
+	// (get) Token: 0x06000C01 RID: 3073 RVA: 0x00038A80 File Offset: 0x00036C80
 	[HideInInspector]
 	public Vector2 Position
 	{
 		get
 		{
-			return new Vector2(this.minimapVisualElement.style.left.value.value, this.minimapVisualElement.style.bottom.value.value);
+			return new Vector2(this.minimap.style.left.value.value, this.minimap.style.top.value.value);
 		}
 	}
 
-	// Token: 0x060009A5 RID: 2469 RVA: 0x00039EF8 File Offset: 0x000380F8
+	// Token: 0x06000C02 RID: 3074 RVA: 0x00038AD4 File Offset: 0x00036CD4
 	private void Update()
 	{
-		if (Application.isBatchMode)
+		if (ApplicationManager.IsDedicatedGameServer)
 		{
 			return;
 		}
@@ -30,72 +30,55 @@ public class UIMinimap : UIComponent<UIMinimap>
 			return;
 		}
 		this.updateAccumulator = 0f;
-		foreach (KeyValuePair<PlayerBodyV2, VisualElement> keyValuePair in this.playerBodyVisualElementMap)
+		foreach (KeyValuePair<PlayerBody, VisualElement> keyValuePair in this.playerBodyVisualElementMap)
 		{
-			PlayerBodyV2 key = keyValuePair.Key;
+			PlayerBody key = keyValuePair.Key;
 			VisualElement value = keyValuePair.Value;
 			if (key)
 			{
 				VisualElement visualElement = value.Query("Body", null);
 				Vector3 position = (this.Team == PlayerTeam.Blue) ? key.transform.position : (-key.transform.position);
-				float num = (this.Team == PlayerTeam.Blue) ? key.transform.rotation.eulerAngles.y : (key.transform.rotation.eulerAngles.y + 180f);
-				Vector2 vector = this.WorldPositionToMinimapPosition(position, NetworkBehaviourSingleton<LevelManager>.Instance.IceBounds);
+				float value2 = (this.Team == PlayerTeam.Blue) ? key.transform.rotation.eulerAngles.y : (key.transform.rotation.eulerAngles.y + 180f);
+				Vector2 vector = this.WorldPositionToMinimapPosition(position, this.Bounds);
 				value.style.translate = new Translate(-vector.x, vector.y);
-				visualElement.style.rotate = new Rotate(num);
-				VisualElement e = this.playerBodyVisualElementMap[key];
-				if (!key.Player)
-				{
-					return;
-				}
-				e.Query("Number", null).style.rotate = new Rotate(-num + 180f);
-				if (key.IsClient)
-				{
-					this.minimapVisualElement.style.rotate = new Rotate(-num + 180f);
-				}
+				visualElement.style.rotate = new Rotate(value2);
 			}
 		}
 		foreach (KeyValuePair<Puck, VisualElement> keyValuePair2 in this.puckVisualElementMap)
 		{
 			Puck key2 = keyValuePair2.Key;
-			VisualElement value2 = keyValuePair2.Value;
+			VisualElement value3 = keyValuePair2.Value;
 			if (key2)
 			{
 				Vector3 position2 = (this.Team == PlayerTeam.Blue) ? key2.transform.position : (-key2.transform.position);
-				float value3 = (this.Team == PlayerTeam.Blue) ? key2.transform.rotation.eulerAngles.y : (key2.transform.rotation.eulerAngles.y + 180f);
-				Vector2 vector2 = this.WorldPositionToMinimapPosition(position2, NetworkBehaviourSingleton<LevelManager>.Instance.IceBounds);
-				value2.style.translate = new Translate(-vector2.x, vector2.y);
-				value2.style.rotate = new Rotate(value3);
+				float value4 = (this.Team == PlayerTeam.Blue) ? key2.transform.rotation.eulerAngles.y : (key2.transform.rotation.eulerAngles.y + 180f);
+				Vector2 vector2 = this.WorldPositionToMinimapPosition(position2, this.Bounds);
+				value3.style.translate = new Translate(-vector2.x, vector2.y);
+				value3.style.rotate = new Rotate(value4);
 			}
 		}
 	}
 
-	// Token: 0x060009A6 RID: 2470 RVA: 0x0003A24C File Offset: 0x0003844C
+	// Token: 0x06000C03 RID: 3075 RVA: 0x00038D9C File Offset: 0x00036F9C
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("MinimapContainer", null);
-		this.minimapVisualElement = this.container.Query("Minimap", null);
-		this.minimapBackgroundVisualElement = this.minimapVisualElement.Query("MinimapBackground", null);
-		this.minimapMarkingsVisualElement = this.minimapVisualElement.Query("MinimapMarkings", null);
+		base.View = rootVisualElement.Query("MinimapView", null);
+		this.minimap = base.View.Query("Minimap", null);
+		this.background = this.minimap.Query("Background", null);
+		this.foreground = this.minimap.Query("Foreground", null);
+		this.content = this.minimap.Query("Content", null);
+		this.content.Clear();
 	}
 
-	// Token: 0x060009A7 RID: 2471 RVA: 0x0000D242 File Offset: 0x0000B442
-	public override void Show()
+	// Token: 0x06000C04 RID: 3076 RVA: 0x0003311A File Offset: 0x0003131A
+	public override bool Show()
 	{
-		if (MonoBehaviourSingleton<SettingsManager>.Instance.ShowGameUserInterface == 0)
-		{
-			return;
-		}
-		base.Show();
-		this.SetOpacity(MonoBehaviourSingleton<SettingsManager>.Instance.MinimapOpacity);
+		return SettingsManager.ShowGameUserInterface && base.Show();
 	}
 
-	// Token: 0x060009A8 RID: 2472 RVA: 0x0003A2C4 File Offset: 0x000384C4
-	public void AddPlayerBody(PlayerBodyV2 playerBody)
+	// Token: 0x06000C05 RID: 3077 RVA: 0x00038E3C File Offset: 0x0003703C
+	public void AddPlayerBody(PlayerBody playerBody)
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
 		if (!playerBody)
 		{
 			return;
@@ -104,15 +87,15 @@ public class UIMinimap : UIComponent<UIMinimap>
 		{
 			return;
 		}
-		VisualElement visualElement = Utils.InstantiateVisualTreeAsset(this.playerAsset, UnityEngine.UIElements.Position.Absolute).Query("MinimapPlayer", null);
-		this.playerBodyVisualElementMap.Add(playerBody, visualElement);
-		this.minimapMarkingsVisualElement.Add(visualElement);
-		visualElement.SendToBack();
-		this.UpdatePlayerBody(playerBody);
+		TemplateContainer templateContainer = this.playerAsset.Instantiate();
+		this.playerBodyVisualElementMap.Add(playerBody, templateContainer);
+		this.content.Add(templateContainer);
+		templateContainer.SendToBack();
+		this.StylePlayer(playerBody);
 	}
 
-	// Token: 0x060009A9 RID: 2473 RVA: 0x0003A334 File Offset: 0x00038534
-	public void UpdatePlayerBody(PlayerBodyV2 playerBody)
+	// Token: 0x06000C06 RID: 3078 RVA: 0x00038E94 File Offset: 0x00037094
+	public void StylePlayer(PlayerBody playerBody)
 	{
 		if (!playerBody)
 		{
@@ -122,38 +105,20 @@ public class UIMinimap : UIComponent<UIMinimap>
 		{
 			return;
 		}
-		VisualElement e = this.playerBodyVisualElementMap[playerBody];
 		Player player = playerBody.Player;
 		if (!player)
 		{
 			return;
 		}
-		VisualElement visualElement = e.Query("Body", null);
-		VisualElement visualElement2 = e.Query("Local", null);
-		Label label = e.Query("Number", null);
-		PlayerTeam value = player.Team.Value;
-		if (value != PlayerTeam.Blue)
-		{
-			if (value != PlayerTeam.Red)
-			{
-				visualElement.style.unityBackgroundImageTintColor = new StyleColor(Color.gray);
-			}
-			else
-			{
-				visualElement.style.unityBackgroundImageTintColor = new StyleColor(this.teamRedColor);
-			}
-		}
-		else
-		{
-			visualElement.style.unityBackgroundImageTintColor = new StyleColor(this.teamBlueColor);
-		}
+		VisualElement visualElement = this.playerBodyVisualElementMap[playerBody].Query("Player", null);
+		Label label = visualElement.Query("NumberLabel", null);
+		UIUtils.SetTeamClass(visualElement, player.Team);
+		visualElement.EnableInClassList("isLocalPlayer", player.IsLocalPlayer);
 		label.text = player.Number.Value.ToString();
-		label.style.visibility = (player.IsLocalPlayer ? Visibility.Hidden : Visibility.Visible);
-		visualElement2.style.visibility = (player.IsLocalPlayer ? Visibility.Visible : Visibility.Hidden);
 	}
 
-	// Token: 0x060009AA RID: 2474 RVA: 0x0000D267 File Offset: 0x0000B467
-	public void RemovePlayerBody(PlayerBodyV2 playerBody)
+	// Token: 0x06000C07 RID: 3079 RVA: 0x00038F2C File Offset: 0x0003712C
+	public void RemovePlayerBody(PlayerBody playerBody)
 	{
 		if (!playerBody)
 		{
@@ -163,17 +128,13 @@ public class UIMinimap : UIComponent<UIMinimap>
 		{
 			return;
 		}
-		this.minimapMarkingsVisualElement.Remove(this.playerBodyVisualElementMap[playerBody]);
+		this.content.Remove(this.playerBodyVisualElementMap[playerBody]);
 		this.playerBodyVisualElementMap.Remove(playerBody);
 	}
 
-	// Token: 0x060009AB RID: 2475 RVA: 0x0003A458 File Offset: 0x00038658
+	// Token: 0x06000C08 RID: 3080 RVA: 0x00038F6C File Offset: 0x0003716C
 	public void AddPuck(Puck puck)
 	{
-		if (Application.isBatchMode)
-		{
-			return;
-		}
 		if (!puck)
 		{
 			return;
@@ -182,13 +143,13 @@ public class UIMinimap : UIComponent<UIMinimap>
 		{
 			return;
 		}
-		VisualElement visualElement = Utils.InstantiateVisualTreeAsset(this.puckAsset, UnityEngine.UIElements.Position.Absolute).Query("MinimapPuck", null);
-		this.puckVisualElementMap.Add(puck, visualElement);
-		this.minimapMarkingsVisualElement.Add(visualElement);
-		visualElement.BringToFront();
+		TemplateContainer templateContainer = this.puckAsset.Instantiate();
+		this.puckVisualElementMap.Add(puck, templateContainer);
+		this.content.Add(templateContainer);
+		templateContainer.BringToFront();
 	}
 
-	// Token: 0x060009AC RID: 2476 RVA: 0x0000D2A5 File Offset: 0x0000B4A5
+	// Token: 0x06000C09 RID: 3081 RVA: 0x00038FBC File Offset: 0x000371BC
 	public void RemovePuck(Puck puck)
 	{
 		if (!puck)
@@ -199,135 +160,105 @@ public class UIMinimap : UIComponent<UIMinimap>
 		{
 			return;
 		}
-		this.minimapMarkingsVisualElement.Remove(this.puckVisualElementMap[puck]);
+		this.content.Remove(this.puckVisualElementMap[puck]);
 		this.puckVisualElementMap.Remove(puck);
 	}
 
-	// Token: 0x060009AD RID: 2477 RVA: 0x0003A4C4 File Offset: 0x000386C4
+	// Token: 0x06000C0A RID: 3082 RVA: 0x00038FFC File Offset: 0x000371FC
 	private Vector2 WorldPositionToMinimapPosition(Vector3 position, Bounds bounds)
 	{
 		Vector2 vector = new Vector2((position.x + bounds.center.x) / bounds.size.x, (position.z + bounds.center.z) / bounds.size.z);
-		Vector2 vector2 = new Vector2(this.minimapMarkingsVisualElement.resolvedStyle.width, this.minimapMarkingsVisualElement.resolvedStyle.height);
+		Vector2 vector2 = new Vector2(this.content.resolvedStyle.width, this.content.resolvedStyle.height);
 		return new Vector2(vector2.x * vector.x, vector2.y * vector.y);
 	}
 
-	// Token: 0x060009AE RID: 2478 RVA: 0x0000D2E3 File Offset: 0x0000B4E3
+	// Token: 0x06000C0B RID: 3083 RVA: 0x00039096 File Offset: 0x00037296
 	public void SetOpacity(float opacity)
 	{
-		if (this.minimapVisualElement == null)
+		if (this.minimap == null)
 		{
 			return;
 		}
-		this.minimapVisualElement.style.opacity = opacity;
+		this.minimap.style.opacity = opacity;
 	}
 
-	// Token: 0x060009AF RID: 2479 RVA: 0x0003A560 File Offset: 0x00038760
+	// Token: 0x06000C0C RID: 3084 RVA: 0x000390B8 File Offset: 0x000372B8
 	public void SetPosition(Vector2 position)
 	{
-		if (this.minimapVisualElement == null)
+		if (this.minimap == null)
 		{
 			return;
 		}
-		this.minimapVisualElement.style.left = new Length(position.x, LengthUnit.Percent);
-		this.minimapVisualElement.style.bottom = new Length(position.y, LengthUnit.Percent);
-		float value = Utils.Map(position.x, 0f, 100f, 0f, -100f);
-		float value2 = Utils.Map(position.y, 0f, 100f, 0f, 100f);
-		this.minimapVisualElement.style.translate = new Translate(new Length(value, LengthUnit.Percent), new Length(value2, LengthUnit.Percent));
+		Length x = new Length(Utils.Map(position.x, 0f, 100f, 0f, -100f), LengthUnit.Percent);
+		Length y = new Length(Utils.Map(position.y, 0f, 100f, 0f, -100f), LengthUnit.Percent);
+		Length x2 = new Length(-x.value, LengthUnit.Percent);
+		Length y2 = new Length(-y.value, LengthUnit.Percent);
+		this.minimap.style.left = new Length(position.x, LengthUnit.Percent);
+		this.minimap.style.top = new Length(position.y, LengthUnit.Percent);
+		this.minimap.style.translate = new Translate(x, y);
+		this.minimap.style.transformOrigin = new TransformOrigin(x2, y2);
 	}
 
-	// Token: 0x060009B0 RID: 2480 RVA: 0x0000D304 File Offset: 0x0000B504
+	// Token: 0x06000C0D RID: 3085 RVA: 0x000391B6 File Offset: 0x000373B6
 	public void SetBackgroundOpacity(float opacity)
 	{
-		if (this.minimapBackgroundVisualElement == null)
+		if (this.background == null)
 		{
 			return;
 		}
-		this.minimapBackgroundVisualElement.style.opacity = 0f;
+		this.background.style.opacity = opacity;
 	}
 
-	// Token: 0x060009B1 RID: 2481 RVA: 0x0003A620 File Offset: 0x00038820
+	// Token: 0x06000C0E RID: 3086 RVA: 0x000391D7 File Offset: 0x000373D7
 	public void SetScale(float scale)
 	{
-		if (this.minimapVisualElement == null)
+		if (this.minimap == null)
 		{
 			return;
 		}
-		this.minimapVisualElement.style.width = new Length(this.size.x * scale, LengthUnit.Pixel);
-		this.minimapVisualElement.style.height = new Length(this.size.y * scale, LengthUnit.Pixel);
+		this.minimap.style.scale = new Vector2(scale, scale);
 	}
 
-	// Token: 0x060009B3 RID: 2483 RVA: 0x0000D329 File Offset: 0x0000B529
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
-
-	// Token: 0x060009B4 RID: 2484 RVA: 0x0000D331 File Offset: 0x0000B531
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x060009B5 RID: 2485 RVA: 0x0000D339 File Offset: 0x0000B539
-	protected internal override string __getTypeName()
-	{
-		return "UIMinimap";
-	}
-
-	// Token: 0x060009B6 RID: 2486 RVA: 0x0000D340 File Offset: 0x0000B540
-	private void Start()
-	{
-		if (this.Team == PlayerTeam.Blue)
-		{
-			this.minimapVisualElement.style.rotate = new Rotate(new Angle(180f, AngleUnit.Degree));
-		}
-	}
-
-	// Token: 0x040005C7 RID: 1479
-	[Header("Components")]
-	[SerializeField]
-	private VisualTreeAsset playerAsset;
-
-	// Token: 0x040005C8 RID: 1480
-	[SerializeField]
-	private VisualTreeAsset puckAsset;
-
-	// Token: 0x040005C9 RID: 1481
+	// Token: 0x0400072E RID: 1838
 	[Header("Settings")]
 	[SerializeField]
 	private int updateRate = 30;
 
-	// Token: 0x040005CA RID: 1482
+	// Token: 0x0400072F RID: 1839
+	[Header("References")]
 	[SerializeField]
-	private Color teamBlueColor = Color.blue;
+	private VisualTreeAsset playerAsset;
 
-	// Token: 0x040005CB RID: 1483
+	// Token: 0x04000730 RID: 1840
 	[SerializeField]
-	private Color teamRedColor = Color.red;
+	private VisualTreeAsset puckAsset;
 
-	// Token: 0x040005CC RID: 1484
-	[SerializeField]
-	private Vector2 size = new Vector2(256f, 512f);
-
-	// Token: 0x040005CD RID: 1485
+	// Token: 0x04000731 RID: 1841
 	[HideInInspector]
 	public PlayerTeam Team;
 
-	// Token: 0x040005CE RID: 1486
-	private VisualElement minimapVisualElement;
+	// Token: 0x04000732 RID: 1842
+	[HideInInspector]
+	public Bounds Bounds;
 
-	// Token: 0x040005CF RID: 1487
-	private VisualElement minimapBackgroundVisualElement;
+	// Token: 0x04000733 RID: 1843
+	private VisualElement minimap;
 
-	// Token: 0x040005D0 RID: 1488
-	private VisualElement minimapMarkingsVisualElement;
+	// Token: 0x04000734 RID: 1844
+	private VisualElement background;
 
-	// Token: 0x040005D1 RID: 1489
-	private Dictionary<PlayerBodyV2, VisualElement> playerBodyVisualElementMap = new Dictionary<PlayerBodyV2, VisualElement>();
+	// Token: 0x04000735 RID: 1845
+	private VisualElement foreground;
 
-	// Token: 0x040005D2 RID: 1490
+	// Token: 0x04000736 RID: 1846
+	private VisualElement content;
+
+	// Token: 0x04000737 RID: 1847
+	private Dictionary<PlayerBody, VisualElement> playerBodyVisualElementMap = new Dictionary<PlayerBody, VisualElement>();
+
+	// Token: 0x04000738 RID: 1848
 	private Dictionary<Puck, VisualElement> puckVisualElementMap = new Dictionary<Puck, VisualElement>();
 
-	// Token: 0x040005D3 RID: 1491
+	// Token: 0x04000739 RID: 1849
 	private float updateAccumulator;
 }

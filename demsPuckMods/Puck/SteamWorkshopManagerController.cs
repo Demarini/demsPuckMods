@@ -1,69 +1,90 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
+using System.Linq;
 
-// Token: 0x020000B4 RID: 180
-public class SteamWorkshopManagerController : MonoBehaviour
+// Token: 0x02000147 RID: 327
+public static class SteamWorkshopManagerController
 {
-	// Token: 0x0600055D RID: 1373 RVA: 0x0000A632 File Offset: 0x00008832
-	private void Awake()
+	// Token: 0x060009D2 RID: 2514 RVA: 0x0002EC3C File Offset: 0x0002CE3C
+	public static void Initialize()
 	{
-		this.steamWorkshopManager = base.GetComponent<SteamWorkshopManager>();
+		EventManager.AddEventListener("Event_OnSteamConnected", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnSteamConnected));
+		EventManager.AddEventListener("Event_OnSteamWorkshopSubscribedItemsListChanged", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnSteamWorkshopSubscribedItemsListChanged));
+		EventManager.AddEventListener("Event_OnSteamWorkshopItemDownloaded", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnSteamWorkshopItemDownloaded));
+		EventManager.AddEventListener("Event_OnModsClickRefresh", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnModsClickRefresh));
+		EventManager.AddEventListener("Event_OnReconnectionStateChanged", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnReconnectionStateChanged));
+		EventManager.AddEventListener("Event_Server_OnServerStarted", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_Server_OnServerStarted));
 	}
 
-	// Token: 0x0600055E RID: 1374 RVA: 0x00022098 File Offset: 0x00020298
-	private void Start()
+	// Token: 0x060009D3 RID: 2515 RVA: 0x0002ECD0 File Offset: 0x0002CED0
+	public static void Dispose()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnSteamServersConnected", new Action<Dictionary<string, object>>(this.Event_Client_OnSteamServersConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnItemDownloadSucceeded", new Action<Dictionary<string, object>>(this.Event_Client_OnItemDownloadSucceeded));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnPendingModsSet", new Action<Dictionary<string, object>>(this.Event_Client_OnPendingModsSet));
-		base.StartCoroutine(this.LateStart());
+		EventManager.RemoveEventListener("Event_OnSteamConnected", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnSteamConnected));
+		EventManager.RemoveEventListener("Event_OnSteamWorkshopSubscribedItemsListChanged", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnSteamWorkshopSubscribedItemsListChanged));
+		EventManager.RemoveEventListener("Event_OnSteamWorkshopItemDownloaded", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnSteamWorkshopItemDownloaded));
+		EventManager.RemoveEventListener("Event_OnModsClickRefresh", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnModsClickRefresh));
+		EventManager.RemoveEventListener("Event_OnReconnectionStateChanged", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_OnReconnectionStateChanged));
+		EventManager.RemoveEventListener("Event_Server_OnServerStarted", new Action<Dictionary<string, object>>(SteamWorkshopManagerController.Event_Server_OnServerStarted));
 	}
 
-	// Token: 0x0600055F RID: 1375 RVA: 0x0000A640 File Offset: 0x00008840
-	private IEnumerator LateStart()
+	// Token: 0x060009D4 RID: 2516 RVA: 0x0002ED61 File Offset: 0x0002CF61
+	private static void Event_OnSteamConnected(Dictionary<string, object> message)
 	{
-		yield return new WaitForEndOfFrame();
-		this.steamWorkshopManager.VerifyItemIntegrity();
-		yield break;
-	}
-
-	// Token: 0x06000560 RID: 1376 RVA: 0x00022104 File Offset: 0x00020304
-	private void OnDestroy()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnSteamServersConnected", new Action<Dictionary<string, object>>(this.Event_Client_OnSteamServersConnected));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnItemDownloadSucceeded", new Action<Dictionary<string, object>>(this.Event_Client_OnItemDownloadSucceeded));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnPendingModsSet", new Action<Dictionary<string, object>>(this.Event_Client_OnPendingModsSet));
-	}
-
-	// Token: 0x06000561 RID: 1377 RVA: 0x00022164 File Offset: 0x00020364
-	private void Event_Client_OnSteamServersConnected(Dictionary<string, object> message)
-	{
-		foreach (ulong itemId in NetworkBehaviourSingleton<ServerManager>.Instance.ServerConfigurationManager.EnabledModIds)
+		if (!ApplicationManager.IsDedicatedGameServer)
 		{
-			this.steamWorkshopManager.DownloadItem(itemId);
+			SteamWorkshopManager.VerifyIntegrity();
 		}
 	}
 
-	// Token: 0x06000562 RID: 1378 RVA: 0x0000A64F File Offset: 0x0000884F
-	private void Event_Client_OnItemDownloadSucceeded(Dictionary<string, object> message)
+	// Token: 0x060009D5 RID: 2517 RVA: 0x0002ED6F File Offset: 0x0002CF6F
+	private static void Event_OnSteamWorkshopSubscribedItemsListChanged(Dictionary<string, object> message)
 	{
-		this.steamWorkshopManager.VerifyItemIntegrity();
+		SteamWorkshopManager.VerifyIntegrity();
 	}
 
-	// Token: 0x06000563 RID: 1379 RVA: 0x000221A0 File Offset: 0x000203A0
-	private void Event_Client_OnPendingModsSet(Dictionary<string, object> message)
+	// Token: 0x060009D6 RID: 2518 RVA: 0x0002ED76 File Offset: 0x0002CF76
+	private static void Event_OnSteamWorkshopItemDownloaded(Dictionary<string, object> message)
 	{
-		foreach (PendingMod pendingMod in (PendingMod[])message["pendingMods"])
+		SteamWorkshopManager.VerifyItemIntegrity((string)message["itemId"]);
+	}
+
+	// Token: 0x060009D7 RID: 2519 RVA: 0x0002ED6F File Offset: 0x0002CF6F
+	private static void Event_OnModsClickRefresh(Dictionary<string, object> message)
+	{
+		SteamWorkshopManager.VerifyIntegrity();
+	}
+
+	// Token: 0x060009D8 RID: 2520 RVA: 0x0002ED90 File Offset: 0x0002CF90
+	private static void Event_OnReconnectionStateChanged(Dictionary<string, object> message)
+	{
+		ReconnectionState reconnectionState = (ReconnectionState)message["oldReconnectionState"];
+		ReconnectionState reconnectionState2 = (ReconnectionState)message["newReconnectionState"];
+		if (reconnectionState2.Phase == ReconnectionPhase.AwaitingMods && !reconnectionState.PendingReadinessModIds.SequenceEqual(reconnectionState2.PendingReadinessModIds))
 		{
-			if (pendingMod.Mod == null)
+			foreach (string text in reconnectionState2.PendingReadinessModIds.Except(reconnectionState.PendingReadinessModIds).ToArray<string>())
 			{
-				this.steamWorkshopManager.SubscribeItem(pendingMod.Id);
+				if (ModManager.GetModById(text) == null)
+				{
+					SteamWorkshopManager.SubscribeItem(text);
+				}
 			}
 		}
 	}
 
-	// Token: 0x040002E8 RID: 744
-	private SteamWorkshopManager steamWorkshopManager;
+	// Token: 0x060009D9 RID: 2521 RVA: 0x0002EE18 File Offset: 0x0002D018
+	private static void Event_Server_OnServerStarted(Dictionary<string, object> message)
+	{
+		ServerConfig serverConfig = (ServerConfig)message["serverConfig"];
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			string[] enabledModIds = serverConfig.EnabledModIds;
+			for (int i = 0; i < enabledModIds.Length; i++)
+			{
+				SteamWorkshopManager.DownloadItem(enabledModIds[i]);
+			}
+		}
+	}
+
+	// Token: 0x040005B7 RID: 1463
+	private static readonly Logger Logger = new Logger("SteamWorkshopManagerController");
 }

@@ -2,17 +2,17 @@
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000D6 RID: 214
+// Token: 0x02000022 RID: 34
 [RequireComponent(typeof(Rigidbody))]
 public class KeepUpright : MonoBehaviour
 {
-	// Token: 0x06000675 RID: 1653 RVA: 0x0000B160 File Offset: 0x00009360
+	// Token: 0x060000C0 RID: 192 RVA: 0x000042E6 File Offset: 0x000024E6
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x06000676 RID: 1654 RVA: 0x000264CC File Offset: 0x000246CC
+	// Token: 0x060000C1 RID: 193 RVA: 0x000042F4 File Offset: 0x000024F4
 	private void FixedUpdate()
 	{
 		this.pidController.proportionalGain = this.proportionalGain * this.Balance;
@@ -26,27 +26,27 @@ public class KeepUpright : MonoBehaviour
 		this.Rigidbody.AddTorque(-a, ForceMode.Acceleration);
 	}
 
-	// Token: 0x0400038D RID: 909
+	// Token: 0x04000060 RID: 96
 	[Header("Settings")]
 	[SerializeField]
 	private float proportionalGain = 50f;
 
-	// Token: 0x0400038E RID: 910
+	// Token: 0x04000061 RID: 97
 	[SerializeField]
 	private float integralGain;
 
-	// Token: 0x0400038F RID: 911
+	// Token: 0x04000062 RID: 98
 	[SerializeField]
 	private float derivativeGain = 5f;
 
-	// Token: 0x04000390 RID: 912
+	// Token: 0x04000063 RID: 99
 	[HideInInspector]
 	public float Balance = 1f;
 
-	// Token: 0x04000391 RID: 913
+	// Token: 0x04000064 RID: 100
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000392 RID: 914
+	// Token: 0x04000065 RID: 101
 	private Vector3PIDController pidController = new Vector3PIDController(0f, 0f, 0f);
 }

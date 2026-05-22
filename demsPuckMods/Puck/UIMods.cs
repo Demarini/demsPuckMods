@@ -1,139 +1,290 @@
 ﻿using System;
 using System.Collections.Generic;
+using UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x02000114 RID: 276
-public class UIMods : UIComponent<UIMods>
+// Token: 0x0200019D RID: 413
+public class UIMods : UIView
 {
-	// Token: 0x060009CC RID: 2508 RVA: 0x0000D3BE File Offset: 0x0000B5BE
-	private void Start()
-	{
-		base.VisibilityRequiresMouse = true;
-	}
-
-	// Token: 0x060009CD RID: 2509 RVA: 0x0003AC34 File Offset: 0x00038E34
+	// Token: 0x06000C24 RID: 3108 RVA: 0x0003983C File Offset: 0x00037A3C
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("ModsContainer", null);
-		this.scrollView = this.container.Query("ScrollView", null);
-		this.noModsContainer = this.container.Query("NoModsContainer", null);
-		this.closeButton = this.container.Query("CloseButton", null);
-		this.closeButton.clicked += this.OnClickClose;
-		this.findModsButton = this.container.Query("FindModsButton", null);
+		base.View = rootVisualElement.Query("ModsView", null);
+		this.mods = base.View.Query("Mods", null);
+		this.modsList = this.mods.Query("ModsList", null);
+		this.noMods = this.mods.Query("NoMods", null);
+		this.closeIconButton = this.mods.Query("CloseIconButtonContainer", null).First().Query(null, null);
+		this.closeIconButton.clicked += this.OnClickClose;
+		this.findModsButton = this.mods.Query("FindModsButton", null);
 		this.findModsButton.clicked += this.OnClickFindMods;
-		this.refreshButton = this.container.Query("RefreshButton", null);
+		this.refreshButton = this.mods.Query("RefreshButton", null);
 		this.refreshButton.clicked += this.OnClickRefresh;
+		this.modsList.Clear();
 	}
 
-	// Token: 0x060009CE RID: 2510 RVA: 0x0000D3C7 File Offset: 0x0000B5C7
-	public override void Show()
+	// Token: 0x06000C25 RID: 3109 RVA: 0x00039967 File Offset: 0x00037B67
+	public override bool Show()
 	{
-		base.Show();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnModsShow", null);
+		bool flag = base.Show();
+		if (flag)
+		{
+			EventManager.TriggerEvent("Event_OnModsShow", null);
+		}
+		return flag;
 	}
 
-	// Token: 0x060009CF RID: 2511 RVA: 0x0003AD2C File Offset: 0x00038F2C
-	public void AddMod(Mod mod)
+	// Token: 0x06000C26 RID: 3110 RVA: 0x00039980 File Offset: 0x00037B80
+	public void AddPlugin(Plugin plugin)
 	{
-		if (this.modVisualElementMap.ContainsKey(mod))
+		if (this.pluginTemplateContainerMap.ContainsKey(plugin))
 		{
 			return;
 		}
-		VisualElement visualElement = Utils.InstantiateVisualTreeAsset(this.modAsset, Position.Relative);
-		visualElement.Query("EnableButton", null).clicked += delegate()
+		TemplateContainer templateContainer = this.modAsset.Instantiate();
+		UI.Mod uiMod = templateContainer.Query(null, null);
+		UI.Mod uiMod2 = uiMod;
+		EventCallback<ChangeEvent<bool>> <>9__1;
+		uiMod2.Ready = (Action)Delegate.Combine(uiMod2.Ready, new Action(delegate()
 		{
-			this.OnClickEnable(mod);
-		};
-		visualElement.Query("DisableButton", null).clicked += delegate()
-		{
-			this.OnClickDisable(mod);
-		};
-		this.modVisualElementMap.Add(mod, visualElement);
-		this.scrollView.contentContainer.Add(visualElement);
-		this.UpdateMod(mod);
-		this.UpdateNoModsContainer();
+			uiMod.Toggle.value = plugin.IsEnabled;
+			INotifyValueChanged<bool> toggle = uiMod.Toggle;
+			EventCallback<ChangeEvent<bool>> callback;
+			if ((callback = <>9__1) == null)
+			{
+				callback = (<>9__1 = delegate(ChangeEvent<bool> e)
+				{
+					this.OnPluginToggleChanged(plugin, e.newValue);
+				});
+			}
+			toggle.RegisterValueChangedCallback(callback);
+			this.UpdatePlugin(plugin);
+		}));
+		this.pluginTemplateContainerMap.Add(plugin, templateContainer);
+		this.modsList.Add(templateContainer);
+		this.UpdateNoMods();
 	}
 
-	// Token: 0x060009D0 RID: 2512 RVA: 0x0003ADE8 File Offset: 0x00038FE8
-	public void UpdateMod(Mod mod)
+	// Token: 0x06000C27 RID: 3111 RVA: 0x00039A20 File Offset: 0x00037C20
+	public void UpdatePlugin(Plugin plugin)
 	{
-		if (!this.modVisualElementMap.ContainsKey(mod))
+		if (!this.pluginTemplateContainerMap.ContainsKey(plugin))
 		{
 			return;
 		}
-		InstalledItem installedItem = mod.InstalledItem;
-		ItemDetails itemDetails = installedItem.ItemDetails;
-		VisualElement e = this.modVisualElementMap[mod];
-		VisualElement visualElement = e.Query("PreviewVisualElement", null);
-		if (mod.PreviewTexture != null)
+		UI.Mod mod = this.pluginTemplateContainerMap[plugin].Query(null, null);
+		mod.Description = string.Empty;
+		mod.PreviewTexture = this.defaultPreviewTexture;
+		mod.Toggle.enabledSelf = plugin.HasAssembly;
+		mod.Toggle.value = plugin.IsEnabled;
+		mod.ModPreview.Link.enabledSelf = false;
+		mod.ModPreview.Link.Text = plugin.Id;
+		mod.ModPreview.IsStatisticsVisible = false;
+	}
+
+	// Token: 0x06000C28 RID: 3112 RVA: 0x00039AC0 File Offset: 0x00037CC0
+	public void RemovePlugin(Plugin plugin)
+	{
+		if (!this.pluginTemplateContainerMap.ContainsKey(plugin))
 		{
-			visualElement.style.backgroundImage = Background.FromTexture2D(mod.PreviewTexture);
+			return;
 		}
-		e.Query("TitleLabel", null).text = ((itemDetails != null) ? itemDetails.Title : installedItem.Id.ToString());
-		TextElement textElement = e.Query("DescriptionLabel", null);
+		TemplateContainer element = this.pluginTemplateContainerMap[plugin];
+		this.modsList.Remove(element);
+		this.pluginTemplateContainerMap.Remove(plugin);
+		this.UpdateNoMods();
+	}
+
+	// Token: 0x06000C29 RID: 3113 RVA: 0x00039B08 File Offset: 0x00037D08
+	public void AddMod(global::Mod mod)
+	{
+		if (this.modTemplateContainerMap.ContainsKey(mod))
+		{
+			return;
+		}
+		TemplateContainer templateContainer = this.modAsset.Instantiate();
+		UI.Mod uiMod = templateContainer.Query(null, null);
+		UI.Mod uiMod2 = uiMod;
+		EventCallback<ChangeEvent<bool>> <>9__1;
+		Action <>9__2;
+		uiMod2.Ready = (Action)Delegate.Combine(uiMod2.Ready, new Action(delegate()
+		{
+			uiMod.Toggle.value = mod.IsEnabled;
+			INotifyValueChanged<bool> toggle = uiMod.Toggle;
+			EventCallback<ChangeEvent<bool>> callback;
+			if ((callback = <>9__1) == null)
+			{
+				callback = (<>9__1 = delegate(ChangeEvent<bool> e)
+				{
+					this.OnModToggleChanged(mod, e.newValue);
+				});
+			}
+			toggle.RegisterValueChangedCallback(callback);
+			Link link = uiMod.ModPreview.Link;
+			Delegate clicked = link.Clicked;
+			Action b;
+			if ((b = <>9__2) == null)
+			{
+				b = (<>9__2 = delegate()
+				{
+					this.OnModPreviewLinkClicked(mod);
+				});
+			}
+			link.Clicked = (Action)Delegate.Combine(clicked, b);
+			this.UpdateMod(mod);
+		}));
+		this.modTemplateContainerMap.Add(mod, templateContainer);
+		this.modsList.Add(templateContainer);
+		this.UpdateNoMods();
+	}
+
+	// Token: 0x06000C2A RID: 3114 RVA: 0x00039BA8 File Offset: 0x00037DA8
+	public void UpdateMod(global::Mod mod)
+	{
+		if (!this.modTemplateContainerMap.ContainsKey(mod))
+		{
+			return;
+		}
+		UI.Mod mod2 = this.modTemplateContainerMap[mod].Query(null, null);
+		SteamWorkshopItem steamWorkshopItem = mod.SteamWorkshopItem;
 		string text;
-		if (itemDetails == null)
+		if (steamWorkshopItem == null)
 		{
-			text = "";
+			text = null;
 		}
 		else
 		{
-			string description = itemDetails.Description;
-			text = ((description != null && description.Length > 128) ? (itemDetails.Description.Substring(0, 256) + "...") : itemDetails.Description);
+			SteamWorkshopItemDetails details = steamWorkshopItem.Details;
+			text = ((details != null) ? details.Description : null);
 		}
-		textElement.text = text;
-		e.Query("EnableButton", null).style.display = ((mod.IsAssemblyMod && !mod.IsEnabled) ? DisplayStyle.Flex : DisplayStyle.None);
-		e.Query("DisableButton", null).style.display = ((mod.IsAssemblyMod && mod.IsEnabled) ? DisplayStyle.Flex : DisplayStyle.None);
+		mod2.Description = (text ?? string.Empty);
+		SteamWorkshopItem steamWorkshopItem2 = mod.SteamWorkshopItem;
+		Texture2D texture2D;
+		if (steamWorkshopItem2 == null)
+		{
+			texture2D = null;
+		}
+		else
+		{
+			SteamWorkshopItemDetails details2 = steamWorkshopItem2.Details;
+			texture2D = ((details2 != null) ? details2.PreviewTexture : null);
+		}
+		Texture2D texture2D2 = texture2D;
+		mod2.PreviewTexture = ((texture2D2 != null) ? texture2D2 : this.defaultPreviewTexture);
+		mod2.Toggle.enabledSelf = mod.HasAssembly;
+		mod2.Toggle.value = mod.IsEnabled;
+		Link link = mod2.ModPreview.Link;
+		SteamWorkshopItem steamWorkshopItem3 = mod.SteamWorkshopItem;
+		string text2;
+		if (steamWorkshopItem3 == null)
+		{
+			text2 = null;
+		}
+		else
+		{
+			SteamWorkshopItemDetails details3 = steamWorkshopItem3.Details;
+			text2 = ((details3 != null) ? details3.Title : null);
+		}
+		link.Text = (text2 ?? mod.Id);
+		ModPreview modPreview = mod2.ModPreview;
+		SteamWorkshopItem steamWorkshopItem4 = mod.SteamWorkshopItem;
+		modPreview.IsStatisticsVisible = (((steamWorkshopItem4 != null) ? steamWorkshopItem4.Details : null) != null);
+		ModPreview modPreview2 = mod2.ModPreview;
+		SteamWorkshopItem steamWorkshopItem5 = mod.SteamWorkshopItem;
+		int? num;
+		if (steamWorkshopItem5 == null)
+		{
+			num = null;
+		}
+		else
+		{
+			SteamWorkshopItemDetails details4 = steamWorkshopItem5.Details;
+			num = ((details4 != null) ? new int?(details4.Subscriptions) : null);
+		}
+		int? num2 = num;
+		modPreview2.Subscriptions = num2.GetValueOrDefault();
+		ModPreview modPreview3 = mod2.ModPreview;
+		SteamWorkshopItem steamWorkshopItem6 = mod.SteamWorkshopItem;
+		int? num3;
+		if (steamWorkshopItem6 == null)
+		{
+			num3 = null;
+		}
+		else
+		{
+			SteamWorkshopItemDetails details5 = steamWorkshopItem6.Details;
+			num3 = ((details5 != null) ? new int?(details5.Upvotes) : null);
+		}
+		num2 = num3;
+		modPreview3.Upvotes = num2.GetValueOrDefault();
+		ModPreview modPreview4 = mod2.ModPreview;
+		SteamWorkshopItem steamWorkshopItem7 = mod.SteamWorkshopItem;
+		int? num4;
+		if (steamWorkshopItem7 == null)
+		{
+			num4 = null;
+		}
+		else
+		{
+			SteamWorkshopItemDetails details6 = steamWorkshopItem7.Details;
+			num4 = ((details6 != null) ? new int?(details6.Downvotes) : null);
+		}
+		num2 = num4;
+		modPreview4.Downvotes = num2.GetValueOrDefault();
 	}
 
-	// Token: 0x060009D1 RID: 2513 RVA: 0x0003AF50 File Offset: 0x00039150
-	public void RemoveMod(Mod mod)
+	// Token: 0x06000C2B RID: 3115 RVA: 0x00039D8C File Offset: 0x00037F8C
+	public void RemoveMod(global::Mod mod)
 	{
-		if (!this.modVisualElementMap.ContainsKey(mod))
+		if (!this.modTemplateContainerMap.ContainsKey(mod))
 		{
 			return;
 		}
-		VisualElement element = this.modVisualElementMap[mod];
-		this.scrollView.contentContainer.Remove(element);
-		this.modVisualElementMap.Remove(mod);
-		this.UpdateNoModsContainer();
+		TemplateContainer element = this.modTemplateContainerMap[mod];
+		this.modsList.Remove(element);
+		this.modTemplateContainerMap.Remove(mod);
+		this.UpdateNoMods();
 	}
 
-	// Token: 0x060009D2 RID: 2514 RVA: 0x0000D3DF File Offset: 0x0000B5DF
-	public void ClearMods()
+	// Token: 0x06000C2C RID: 3116 RVA: 0x00039DD4 File Offset: 0x00037FD4
+	private void UpdateNoMods()
 	{
-		this.scrollView.contentContainer.Clear();
+		this.noMods.style.display = ((this.modTemplateContainerMap.Count > 0 || this.pluginTemplateContainerMap.Count > 0) ? DisplayStyle.None : DisplayStyle.Flex);
 	}
 
-	// Token: 0x060009D3 RID: 2515 RVA: 0x0000D3F1 File Offset: 0x0000B5F1
-	private void UpdateNoModsContainer()
-	{
-		this.noModsContainer.style.display = ((this.modVisualElementMap.Count > 0) ? DisplayStyle.None : DisplayStyle.Flex);
-	}
-
-	// Token: 0x060009D4 RID: 2516 RVA: 0x0000D41A File Offset: 0x0000B61A
+	// Token: 0x06000C2D RID: 3117 RVA: 0x00039E0B File Offset: 0x0003800B
 	private void OnClickClose()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnModsClickClose", null);
+		EventManager.TriggerEvent("Event_OnModsClickClose", null);
 	}
 
-	// Token: 0x060009D5 RID: 2517 RVA: 0x0000D42C File Offset: 0x0000B62C
+	// Token: 0x06000C2E RID: 3118 RVA: 0x00039E18 File Offset: 0x00038018
 	private void OnClickFindMods()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnModsClickFindMods", null);
+		EventManager.TriggerEvent("Event_OnModsClickFindMods", null);
 	}
 
-	// Token: 0x060009D6 RID: 2518 RVA: 0x0000D43E File Offset: 0x0000B63E
+	// Token: 0x06000C2F RID: 3119 RVA: 0x00039E25 File Offset: 0x00038025
 	private void OnClickRefresh()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnModsClickRefresh", null);
+		EventManager.TriggerEvent("Event_OnModsClickRefresh", null);
 	}
 
-	// Token: 0x060009D7 RID: 2519 RVA: 0x0000D450 File Offset: 0x0000B650
-	private void OnClickEnable(Mod mod)
+	// Token: 0x06000C30 RID: 3120 RVA: 0x00039E32 File Offset: 0x00038032
+	private void OnModToggleChanged(global::Mod mod, bool value)
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnModClickEnable", new Dictionary<string, object>
+		if (value)
+		{
+			EventManager.TriggerEvent("Event_OnModsModEnabled", new Dictionary<string, object>
+			{
+				{
+					"mod",
+					mod
+				}
+			});
+			return;
+		}
+		EventManager.TriggerEvent("Event_OnModsModDisabled", new Dictionary<string, object>
 		{
 			{
 				"mod",
@@ -142,55 +293,74 @@ public class UIMods : UIComponent<UIMods>
 		});
 	}
 
-	// Token: 0x060009D8 RID: 2520 RVA: 0x0000D472 File Offset: 0x0000B672
-	private void OnClickDisable(Mod mod)
+	// Token: 0x06000C31 RID: 3121 RVA: 0x00039E6E File Offset: 0x0003806E
+	private void OnModPreviewLinkClicked(global::Mod mod)
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnModClickDisable", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnModPreviewLinkClicked", new Dictionary<string, object>
 		{
 			{
-				"mod",
-				mod
+				"id",
+				mod.Id
 			}
 		});
 	}
 
-	// Token: 0x060009DA RID: 2522 RVA: 0x0003AFA0 File Offset: 0x000391A0
-	protected override void __initializeVariables()
+	// Token: 0x06000C32 RID: 3122 RVA: 0x00039E90 File Offset: 0x00038090
+	private void OnPluginToggleChanged(Plugin plugin, bool value)
 	{
-		base.__initializeVariables();
+		if (value)
+		{
+			EventManager.TriggerEvent("Event_OnModsPluginEnabled", new Dictionary<string, object>
+			{
+				{
+					"plugin",
+					plugin
+				}
+			});
+			return;
+		}
+		EventManager.TriggerEvent("Event_OnModsPluginDisabled", new Dictionary<string, object>
+		{
+			{
+				"plugin",
+				plugin
+			}
+		});
 	}
 
-	// Token: 0x060009DB RID: 2523 RVA: 0x0000D4A7 File Offset: 0x0000B6A7
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
+	// Token: 0x0400073B RID: 1851
+	private static readonly global::Logger Logger = new global::Logger("UIMods");
 
-	// Token: 0x060009DC RID: 2524 RVA: 0x0000D4B1 File Offset: 0x0000B6B1
-	protected internal override string __getTypeName()
-	{
-		return "UIMods";
-	}
+	// Token: 0x0400073C RID: 1852
+	[Header("References")]
+	[SerializeField]
+	private VisualTreeAsset modAsset;
 
-	// Token: 0x040005D5 RID: 1493
-	[Header("Components")]
-	public VisualTreeAsset modAsset;
+	// Token: 0x0400073D RID: 1853
+	[SerializeField]
+	private StyleBackground defaultPreviewTexture;
 
-	// Token: 0x040005D6 RID: 1494
-	private ScrollView scrollView;
+	// Token: 0x0400073E RID: 1854
+	private VisualElement mods;
 
-	// Token: 0x040005D7 RID: 1495
-	private VisualElement noModsContainer;
+	// Token: 0x0400073F RID: 1855
+	private VisualElement modsList;
 
-	// Token: 0x040005D8 RID: 1496
-	private Button closeButton;
+	// Token: 0x04000740 RID: 1856
+	private VisualElement noMods;
 
-	// Token: 0x040005D9 RID: 1497
+	// Token: 0x04000741 RID: 1857
+	private IconButton closeIconButton;
+
+	// Token: 0x04000742 RID: 1858
 	private Button findModsButton;
 
-	// Token: 0x040005DA RID: 1498
+	// Token: 0x04000743 RID: 1859
 	private Button refreshButton;
 
-	// Token: 0x040005DB RID: 1499
-	private Dictionary<Mod, VisualElement> modVisualElementMap = new Dictionary<Mod, VisualElement>();
+	// Token: 0x04000744 RID: 1860
+	private Dictionary<global::Mod, TemplateContainer> modTemplateContainerMap = new Dictionary<global::Mod, TemplateContainer>();
+
+	// Token: 0x04000745 RID: 1861
+	private Dictionary<Plugin, TemplateContainer> pluginTemplateContainerMap = new Dictionary<Plugin, TemplateContainer>();
 }

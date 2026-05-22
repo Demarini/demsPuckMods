@@ -153,6 +153,10 @@ namespace SceneryLoader.Behaviors
             Debug.Log("Scene Loaded!");
             SceneryChanger.Patches.Patch_LevelController.ResetCaches();
 
+            // Any scene transition (incl. locker_room post-disconnect) invalidates the
+            // server-locked rink context. Clear state up front so IsServerLocked resets.
+            SceneLoadCoordinator.ClearActiveSceneState();
+
             if (scene.name.Equals("level_default", StringComparison.OrdinalIgnoreCase))
             {
                 //SceneDumper.DumpActiveSceneHierarchy(scene);

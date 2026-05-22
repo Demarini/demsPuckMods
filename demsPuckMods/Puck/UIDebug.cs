@@ -1,47 +1,34 @@
 ﻿using System;
 using UnityEngine.UIElements;
 
-// Token: 0x02000108 RID: 264
-public class UIDebug : UIComponent<UIDebug>
+// Token: 0x02000188 RID: 392
+public class UIDebug : UIView
 {
-	// Token: 0x0600093C RID: 2364 RVA: 0x0000CC24 File Offset: 0x0000AE24
-	public override void Awake()
-	{
-		base.Awake();
-		base.AlwaysVisible = true;
-	}
-
-	// Token: 0x0600093D RID: 2365 RVA: 0x0000CC33 File Offset: 0x0000AE33
+	// Token: 0x06000B73 RID: 2931 RVA: 0x000368E6 File Offset: 0x00034AE6
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("DebugContainer", null);
-		this.buildLabel = this.container.Query("BuildLabel", null);
+		base.View = rootVisualElement.Query("DebugView", null);
+		this.buildLabel = base.View.Query("BuildLabel", null);
 	}
 
-	// Token: 0x0600093E RID: 2366 RVA: 0x0000CC68 File Offset: 0x0000AE68
-	public void SetBuildLabelText(string text)
+	// Token: 0x06000B74 RID: 2932 RVA: 0x0003691B File Offset: 0x00034B1B
+	public override bool Show()
+	{
+		return SettingsManager.Debug && base.Show();
+	}
+
+	// Token: 0x06000B75 RID: 2933 RVA: 0x00036931 File Offset: 0x00034B31
+	public override bool Hide()
+	{
+		return !SettingsManager.Debug && base.Hide();
+	}
+
+	// Token: 0x06000B76 RID: 2934 RVA: 0x00036947 File Offset: 0x00034B47
+	public void SetBuild(string text)
 	{
 		this.buildLabel.text = text;
 	}
 
-	// Token: 0x06000940 RID: 2368 RVA: 0x0003904C File Offset: 0x0003724C
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
-
-	// Token: 0x06000941 RID: 2369 RVA: 0x0000CC7E File Offset: 0x0000AE7E
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000942 RID: 2370 RVA: 0x0000CC88 File Offset: 0x0000AE88
-	protected internal override string __getTypeName()
-	{
-		return "UIDebug";
-	}
-
-	// Token: 0x040005A0 RID: 1440
+	// Token: 0x040006E0 RID: 1760
 	private Label buildLabel;
 }

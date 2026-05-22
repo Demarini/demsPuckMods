@@ -2,10 +2,10 @@
 using UnityEngine;
 using UnityEngine.Splines;
 
-// Token: 0x02000158 RID: 344
+// Token: 0x020001E7 RID: 487
 public class MoveAlongSpline : MonoBehaviour
 {
-	// Token: 0x06000C29 RID: 3113 RVA: 0x000416D0 File Offset: 0x0003F8D0
+	// Token: 0x06000E87 RID: 3719 RVA: 0x000444CC File Offset: 0x000426CC
 	private void Update()
 	{
 		this.splinePosition += Time.deltaTime * this.speed;
@@ -18,14 +18,14 @@ public class MoveAlongSpline : MonoBehaviour
 		base.transform.LookAt(Vector3.zero);
 	}
 
-	// Token: 0x04000701 RID: 1793
-	[Header("References")]
-	public SplineContainer spline;
-
-	// Token: 0x04000702 RID: 1794
+	// Token: 0x040008E7 RID: 2279
 	[Header("Settings")]
 	public float speed = 1f;
 
-	// Token: 0x04000703 RID: 1795
+	// Token: 0x040008E8 RID: 2280
+	[Header("References")]
+	public SplineContainer spline;
+
+	// Token: 0x040008E9 RID: 2281
 	private float splinePosition;
 }

@@ -3,65 +3,80 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x020000E3 RID: 227
+// Token: 0x0200003C RID: 60
 public class PlayerCamera : BaseCamera
 {
-	// Token: 0x170000AC RID: 172
-	// (get) Token: 0x06000720 RID: 1824 RVA: 0x0000B8D2 File Offset: 0x00009AD2
+	// Token: 0x17000021 RID: 33
+	// (get) Token: 0x06000171 RID: 369 RVA: 0x00007D4E File Offset: 0x00005F4E
 	[HideInInspector]
-	public PlayerBodyV2 PlayerBody
+	public PlayerBody PlayerBody
 	{
 		get
 		{
-			return this.Player.PlayerBody;
+			if (!(this.Player == null))
+			{
+				return this.Player.PlayerBody;
+			}
+			return null;
 		}
 	}
 
-	// Token: 0x06000721 RID: 1825 RVA: 0x00029B54 File Offset: 0x00027D54
+	// Token: 0x06000172 RID: 370 RVA: 0x00007D6C File Offset: 0x00005F6C
+	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
+	{
+		this.InitializeNetworkVariables(default(NetworkObjectReference));
+		base.OnNetworkPreSpawn(ref networkManager);
+	}
+
+	// Token: 0x06000173 RID: 371 RVA: 0x00007D8F File Offset: 0x00005F8F
+	public override void OnNetworkSpawn()
+	{
+		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
+		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Combine(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
+		base.OnNetworkSpawn();
+	}
+
+	// Token: 0x06000174 RID: 372 RVA: 0x00007DC0 File Offset: 0x00005FC0
 	protected override void OnNetworkPostSpawn()
 	{
-		NetworkObject networkObject;
-		if (this.PlayerReference.Value.TryGet(out networkObject, null))
+		NetworkObjectReference value = this.PlayerReference.Value;
+		this.HandlePlayerReference(default(NetworkObjectReference), value);
+		EventManager.TriggerEvent("Event_Everyone_OnPlayerCameraSpawned", new Dictionary<string, object>
 		{
-			this.Player = networkObject.GetComponent<Player>();
-		}
-		if (this.Player)
-		{
-			this.Player.PlayerCamera = this;
-			if (this.Player.IsLocalPlayer)
 			{
-				this.Enable();
+				"playerCamera",
+				this
 			}
-		}
+		});
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x06000722 RID: 1826 RVA: 0x0000B8DF File Offset: 0x00009ADF
+	// Token: 0x06000175 RID: 373 RVA: 0x00007E0A File Offset: 0x0000600A
 	public override void OnNetworkDespawn()
 	{
-		if (base.IsEnabled)
-		{
-			this.Disable();
-		}
+		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
+		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Remove(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x06000723 RID: 1827 RVA: 0x0000B8F5 File Offset: 0x00009AF5
-	public override void OnDestroy()
+	// Token: 0x06000176 RID: 374 RVA: 0x00007E39 File Offset: 0x00006039
+	public void InitializeNetworkVariables(NetworkObjectReference playerReference = default(NetworkObjectReference))
 	{
-		if (base.IsEnabled)
+		if (this.isNetworkVariablesInitialized)
 		{
-			this.Disable();
+			return;
 		}
-		base.OnDestroy();
+		this.isNetworkVariablesInitialized = true;
+		this.PlayerReference = new NetworkVariable<NetworkObjectReference>(playerReference, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 	}
 
-	// Token: 0x06000724 RID: 1828 RVA: 0x0000B90B File Offset: 0x00009B0B
-	public override void Enable()
+	// Token: 0x06000177 RID: 375 RVA: 0x00007E59 File Offset: 0x00006059
+	public override bool Enable()
 	{
-		if (!base.IsEnabled)
+		bool flag = base.Enable();
+		if (flag)
 		{
-			MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerCameraEnabled", new Dictionary<string, object>
+			EventManager.TriggerEvent("Event_OnPlayerCameraEnabled", new Dictionary<string, object>
 			{
 				{
 					"playerCamera",
@@ -69,15 +84,16 @@ public class PlayerCamera : BaseCamera
 				}
 			});
 		}
-		base.Enable();
+		return flag;
 	}
 
-	// Token: 0x06000725 RID: 1829 RVA: 0x0000B93B File Offset: 0x00009B3B
-	public override void Disable()
+	// Token: 0x06000178 RID: 376 RVA: 0x00007E7F File Offset: 0x0000607F
+	public override bool Disable()
 	{
-		if (base.IsEnabled)
+		bool flag = base.Disable();
+		if (flag)
 		{
-			MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPlayerCameraDisabled", new Dictionary<string, object>
+			EventManager.TriggerEvent("Event_OnPlayerCameraDisabled", new Dictionary<string, object>
 			{
 				{
 					"playerCamera",
@@ -85,10 +101,10 @@ public class PlayerCamera : BaseCamera
 				}
 			});
 		}
-		base.Disable();
+		return flag;
 	}
 
-	// Token: 0x06000726 RID: 1830 RVA: 0x00029BB8 File Offset: 0x00027DB8
+	// Token: 0x06000179 RID: 377 RVA: 0x00007EA8 File Offset: 0x000060A8
 	public override void OnTick(float deltaTime)
 	{
 		base.OnTick(deltaTime);
@@ -105,7 +121,33 @@ public class PlayerCamera : BaseCamera
 		base.transform.localRotation = Quaternion.Euler(this.Player.IsLocalPlayer ? playerInput.LookAngleInput.ClientValue : playerInput.LookAngleInput.ServerValue);
 	}
 
-	// Token: 0x06000728 RID: 1832 RVA: 0x00029C5C File Offset: 0x00027E5C
+	// Token: 0x0600017A RID: 378 RVA: 0x00007F20 File Offset: 0x00006120
+	private void HandlePlayerReference(NetworkObjectReference oldPlayerReference = default(NetworkObjectReference), NetworkObjectReference newPlayerReference = default(NetworkObjectReference))
+	{
+		NetworkObject networkObject;
+		Player player = oldPlayerReference.TryGet(out networkObject, null) ? networkObject.GetComponent<Player>() : null;
+		NetworkObject networkObject2;
+		Player player2 = newPlayerReference.TryGet(out networkObject2, null) ? networkObject2.GetComponent<Player>() : null;
+		if (player)
+		{
+			player.PlayerCamera = null;
+		}
+		if (player2)
+		{
+			this.Player = player2;
+			this.Player.PlayerCamera = this;
+			return;
+		}
+		this.Player = null;
+	}
+
+	// Token: 0x0600017B RID: 379 RVA: 0x00007F8B File Offset: 0x0000618B
+	private void OnPlayerReferenceChanged(NetworkObjectReference oldPlayerReference, NetworkObjectReference newPlayerReference)
+	{
+		this.HandlePlayerReference(oldPlayerReference, newPlayerReference);
+	}
+
+	// Token: 0x0600017D RID: 381 RVA: 0x00007F98 File Offset: 0x00006198
 	protected override void __initializeVariables()
 	{
 		bool flag = this.PlayerReference == null;
@@ -119,23 +161,26 @@ public class PlayerCamera : BaseCamera
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000729 RID: 1833 RVA: 0x00007917 File Offset: 0x00005B17
+	// Token: 0x0600017E RID: 382 RVA: 0x00002DE2 File Offset: 0x00000FE2
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x0600072A RID: 1834 RVA: 0x0000B96B File Offset: 0x00009B6B
+	// Token: 0x0600017F RID: 383 RVA: 0x00007FFB File Offset: 0x000061FB
 	protected internal override string __getTypeName()
 	{
 		return "PlayerCamera";
 	}
 
-	// Token: 0x04000438 RID: 1080
+	// Token: 0x04000125 RID: 293
 	[HideInInspector]
-	public NetworkVariable<NetworkObjectReference> PlayerReference = new NetworkVariable<NetworkObjectReference>(default(NetworkObjectReference), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+	public NetworkVariable<NetworkObjectReference> PlayerReference;
 
-	// Token: 0x04000439 RID: 1081
+	// Token: 0x04000126 RID: 294
 	[HideInInspector]
 	public Player Player;
+
+	// Token: 0x04000127 RID: 295
+	private bool isNetworkVariablesInitialized;
 }

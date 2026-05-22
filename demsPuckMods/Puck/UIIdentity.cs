@@ -1,176 +1,136 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
+using UI;
+using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x0200010E RID: 270
-public class UIIdentity : UIComponent<UIIdentity>
+// Token: 0x02000195 RID: 405
+public class UIIdentity : UIView
 {
-	// Token: 0x06000973 RID: 2419 RVA: 0x0000CED7 File Offset: 0x0000B0D7
-	private void Start()
-	{
-		base.VisibilityRequiresMouse = true;
-	}
-
-	// Token: 0x06000974 RID: 2420 RVA: 0x00039734 File Offset: 0x00037934
+	// Token: 0x06000BC3 RID: 3011 RVA: 0x00037B70 File Offset: 0x00035D70
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("IdentityContainer", null);
-		this.confirmButton = this.container.Query("ConfirmButton", null);
+		base.View = rootVisualElement.Query("IdentityView", null);
+		this.identity = base.View.Query("Identity", null);
+		this.closeIconButton = this.identity.Query("CloseIconButtonContainer", null).First().Query(null, null);
+		this.closeIconButton.clicked += this.OnClickClose;
+		this.confirmButton = this.identity.Query("ConfirmButton", null);
 		this.confirmButton.clicked += this.OnClickConfirm;
-		this.closeButton = this.container.Query("CloseButton", null);
-		this.closeButton.clicked += this.OnClickClose;
-		this.nameTextField = this.container.Query("NameTextField", null).First().Query("TextField", null);
-		this.nameTextField.RegisterValueChangedCallback(new EventCallback<ChangeEvent<string>>(this.OnNameChanged));
-		this.nameTextField.RegisterCallback<FocusOutEvent>(new EventCallback<FocusOutEvent>(this.OnNameFocusOut), TrickleDown.NoTrickleDown);
-		this.numberTextField = this.container.Query("NumberTextField", null).First().Query("TextField", null);
-		this.numberTextField.RegisterValueChangedCallback(new EventCallback<ChangeEvent<string>>(this.OnNumberChanged));
+		this.usernameTextField = this.identity.Query("UsernameTextField", null).First().Query(null, null);
+		this.usernameTextField.RegisterValueChangedCallback(new EventCallback<ChangeEvent<string>>(this.OnNameChanged));
+		this.usernameTextField.RegisterCallback<FocusOutEvent>(new EventCallback<FocusOutEvent>(this.OnNameFocusOut), TrickleDown.NoTrickleDown);
+		this.numberIntegerField = this.identity.Query("NumberIntegerField", null).First().Query(null, null);
+		this.numberIntegerField.RegisterValueChangedCallback(new EventCallback<ChangeEvent<int>>(this.OnNumberChanged));
+		this.numberIntegerField.RegisterCallback<FocusOutEvent>(new EventCallback<FocusOutEvent>(this.OnNumberFocusOut), TrickleDown.NoTrickleDown);
 	}
 
-	// Token: 0x06000975 RID: 2421 RVA: 0x00039864 File Offset: 0x00037A64
-	public void ApplyIdentityValues()
+	// Token: 0x06000BC4 RID: 3012 RVA: 0x00037CDB File Offset: 0x00035EDB
+	public override bool Show()
 	{
-		this.nameTextField.value = MonoBehaviourSingleton<StateManager>.Instance.PlayerData.username;
-		this.numberTextField.value = MonoBehaviourSingleton<StateManager>.Instance.PlayerData.number.ToString();
-	}
-
-	// Token: 0x06000976 RID: 2422 RVA: 0x0000CEE0 File Offset: 0x0000B0E0
-	public override void Show()
-	{
-		base.Show();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityShow", null);
-	}
-
-	// Token: 0x06000977 RID: 2423 RVA: 0x0000CEF8 File Offset: 0x0000B0F8
-	public override void Hide(bool ignoreAlwaysVisible = false)
-	{
-		base.Hide(ignoreAlwaysVisible);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityHide", null);
-	}
-
-	// Token: 0x06000978 RID: 2424 RVA: 0x000398B0 File Offset: 0x00037AB0
-	private void ResetName()
-	{
-		this.username = "PLAYER";
-		this.nameTextField.value = "PLAYER";
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityNameChanged", new Dictionary<string, object>
+		bool flag = base.Show();
+		if (flag)
 		{
-			{
-				"value",
-				this.username
-			}
-		});
+			EventManager.TriggerEvent("Event_OnIdentityShow", null);
+		}
+		return flag;
 	}
 
-	// Token: 0x06000979 RID: 2425 RVA: 0x00039900 File Offset: 0x00037B00
+	// Token: 0x06000BC5 RID: 3013 RVA: 0x00037CF1 File Offset: 0x00035EF1
+	public override bool Hide()
+	{
+		bool flag = base.Hide();
+		if (flag)
+		{
+			EventManager.TriggerEvent("Event_OnIdentityHide", null);
+		}
+		return flag;
+	}
+
+	// Token: 0x06000BC6 RID: 3014 RVA: 0x00037D07 File Offset: 0x00035F07
+	public void SetIdentity(string username, int number)
+	{
+		this.username = username;
+		this.usernameTextField.value = this.username;
+		this.number = number;
+		this.numberIntegerField.value = this.number;
+	}
+
+	// Token: 0x06000BC7 RID: 3015 RVA: 0x00037D39 File Offset: 0x00035F39
 	private void OnNameChanged(ChangeEvent<string> changeEvent)
 	{
 		this.username = changeEvent.newValue;
 		if (!string.IsNullOrEmpty(this.username))
 		{
-			this.username = Utils.FilterStringSpecialCharacters(this.username);
-			this.username = Utils.FilterStringNotLetters(this.username);
-			this.nameTextField.value = this.username;
+			this.username = StringUtils.FilterStringNotLetters(this.username);
+			this.usernameTextField.value = this.username;
 		}
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityNameChanged", new Dictionary<string, object>
-		{
-			{
-				"value",
-				this.username
-			}
-		});
 	}
 
-	// Token: 0x0600097A RID: 2426 RVA: 0x00039980 File Offset: 0x00037B80
+	// Token: 0x06000BC8 RID: 3016 RVA: 0x00037D78 File Offset: 0x00035F78
 	private void OnNameFocusOut(FocusOutEvent focusOutEvent)
 	{
-		if (string.IsNullOrEmpty(this.username))
+		this.username = this.usernameTextField.value;
+		if (!string.IsNullOrEmpty(this.username))
 		{
-			this.ResetName();
-			return;
+			this.username = StringUtils.FilterStringNotLetters(this.username);
+			this.username = StringUtils.FilterStringProfanity(this.username, false);
+			this.usernameTextField.value = this.username;
 		}
-		this.username = Utils.FilterStringSpecialCharacters(this.username);
-		this.username = Utils.FilterStringNotLetters(this.username);
-		this.username = Utils.FilterStringProfanity(this.username, false);
-		if (string.IsNullOrEmpty(this.username))
-		{
-			this.ResetName();
-			return;
-		}
-		this.nameTextField.value = this.username;
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityNameChanged", new Dictionary<string, object>
+	}
+
+	// Token: 0x06000BC9 RID: 3017 RVA: 0x00037DD7 File Offset: 0x00035FD7
+	private void OnNumberChanged(ChangeEvent<int> changeEvent)
+	{
+		this.number = changeEvent.newValue;
+	}
+
+	// Token: 0x06000BCA RID: 3018 RVA: 0x00037DE5 File Offset: 0x00035FE5
+	private void OnNumberFocusOut(FocusOutEvent focusOutEvent)
+	{
+		this.number = Mathf.Clamp(this.numberIntegerField.value, 1, 99);
+		this.numberIntegerField.value = this.number;
+	}
+
+	// Token: 0x06000BCB RID: 3019 RVA: 0x00037E11 File Offset: 0x00036011
+	private void OnClickClose()
+	{
+		EventManager.TriggerEvent("Event_OnIdentityClickClose", null);
+	}
+
+	// Token: 0x06000BCC RID: 3020 RVA: 0x00037E1E File Offset: 0x0003601E
+	private void OnClickConfirm()
+	{
+		EventManager.TriggerEvent("Event_OnIdentityClickConfirm", new Dictionary<string, object>
 		{
 			{
-				"value",
+				"username",
 				this.username
+			},
+			{
+				"number",
+				this.number
 			}
 		});
 	}
 
-	// Token: 0x0600097B RID: 2427 RVA: 0x00039A20 File Offset: 0x00037C20
-	private void OnNumberChanged(ChangeEvent<string> changeEvent)
-	{
-		string text = new Regex("[^0-9]").Replace(changeEvent.newValue, "");
-		this.numberTextField.value = text;
-		int num;
-		if (int.TryParse(text, out num))
-		{
-			this.number = num;
-			MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityNumberChanged", new Dictionary<string, object>
-			{
-				{
-					"value",
-					this.number
-				}
-			});
-		}
-	}
+	// Token: 0x0400070C RID: 1804
+	private VisualElement identity;
 
-	// Token: 0x0600097C RID: 2428 RVA: 0x0000CF11 File Offset: 0x0000B111
-	private void OnClickClose()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityClickClose", null);
-	}
+	// Token: 0x0400070D RID: 1805
+	private TextField usernameTextField;
 
-	// Token: 0x0600097D RID: 2429 RVA: 0x0000CF23 File Offset: 0x0000B123
-	private void OnClickConfirm()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnIdentityClickConfirm", null);
-	}
+	// Token: 0x0400070E RID: 1806
+	private IntegerField numberIntegerField;
 
-	// Token: 0x0600097F RID: 2431 RVA: 0x00039A90 File Offset: 0x00037C90
-	protected override void __initializeVariables()
-	{
-		base.__initializeVariables();
-	}
+	// Token: 0x0400070F RID: 1807
+	private IconButton closeIconButton;
 
-	// Token: 0x06000980 RID: 2432 RVA: 0x0000CF3D File Offset: 0x0000B13D
-	protected override void __initializeRpcs()
-	{
-		base.__initializeRpcs();
-	}
-
-	// Token: 0x06000981 RID: 2433 RVA: 0x0000CF47 File Offset: 0x0000B147
-	protected internal override string __getTypeName()
-	{
-		return "UIIdentity";
-	}
-
-	// Token: 0x040005AD RID: 1453
-	private TextField nameTextField;
-
-	// Token: 0x040005AE RID: 1454
-	private TextField numberTextField;
-
-	// Token: 0x040005AF RID: 1455
+	// Token: 0x04000710 RID: 1808
 	private Button confirmButton;
 
-	// Token: 0x040005B0 RID: 1456
-	private Button closeButton;
-
-	// Token: 0x040005B1 RID: 1457
+	// Token: 0x04000711 RID: 1809
 	private string username;
 
-	// Token: 0x040005B2 RID: 1458
+	// Token: 0x04000712 RID: 1810
 	private int number;
 }

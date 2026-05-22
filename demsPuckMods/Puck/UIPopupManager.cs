@@ -3,43 +3,34 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x02000127 RID: 295
-public class UIPopupManager : UIComponent<UIPopupManager>
+// Token: 0x020001BA RID: 442
+public class UIPopupManager : UIView
 {
-	// Token: 0x06000A54 RID: 2644 RVA: 0x0000D98F File Offset: 0x0000BB8F
-	public override void Awake()
-	{
-		base.Awake();
-		base.VisibilityRequiresMouse = true;
-		base.AlwaysVisible = true;
-	}
-
-	// Token: 0x06000A55 RID: 2645 RVA: 0x0000D9A5 File Offset: 0x0000BBA5
+	// Token: 0x06000CF0 RID: 3312 RVA: 0x0003CBA4 File Offset: 0x0003ADA4
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("PopupsContainer", null);
+		base.View = rootVisualElement.Query("PopupsView", null);
+		this.popups = base.View.Query("Popups", null);
+		this.popups.Clear();
+		this.UpdateFocus();
 		this.UpdateVisibility();
 	}
 
-	// Token: 0x06000A56 RID: 2646 RVA: 0x0003C294 File Offset: 0x0003A494
-	public void ShowPopup(string name, string title, object content, bool showOkButton, bool showCloseButton)
+	// Token: 0x06000CF1 RID: 3313 RVA: 0x0003CBFC File Offset: 0x0003ADFC
+	public void ShowPopup(string name, string title, BasePopupContent content, bool showOkButton, bool showCloseButton, object data = null)
 	{
-		if (Application.isBatchMode)
+		if (this.GetPopupByName(name) != null)
 		{
 			return;
 		}
-		if (this.activePopups.ContainsKey(name))
-		{
-			return;
-		}
-		TemplateContainer templateContainer = Utils.InstantiateVisualTreeAsset(this.popupAsset, Position.Absolute);
-		VisualElement visualElement = templateContainer.Query("Popup", null);
-		Popup popup = new Popup(templateContainer, visualElement, name, title, content, showOkButton, showCloseButton);
-		this.container.Add(popup.TemplateContainer);
+		Popup popup = new Popup(this.popupAsset.Instantiate(), name, title, content, showOkButton, showCloseButton, data);
+		this.popups.Add(popup.VisualElement);
+		this.namePopupMap.Add(name, popup);
+		popup.Initialize();
 		popup.VisualElement.BringToFront();
-		this.activePopups.Add(name, popup);
+		this.UpdateFocus();
 		this.UpdateVisibility();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPopupShow", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnPopupShow", new Dictionary<string, object>
 		{
 			{
 				"name",
@@ -48,18 +39,20 @@ public class UIPopupManager : UIComponent<UIPopupManager>
 		});
 	}
 
-	// Token: 0x06000A57 RID: 2647 RVA: 0x0003C334 File Offset: 0x0003A534
+	// Token: 0x06000CF2 RID: 3314 RVA: 0x0003CC84 File Offset: 0x0003AE84
 	public void HidePopup(string name)
 	{
-		if (!this.activePopups.ContainsKey(name))
+		Popup popupByName = this.GetPopupByName(name);
+		if (popupByName == null)
 		{
 			return;
 		}
-		this.container.Remove(this.activePopups[name].TemplateContainer);
-		this.activePopups[name].Dispose();
-		this.activePopups.Remove(name);
+		this.popups.Remove(popupByName.VisualElement);
+		this.namePopupMap.Remove(name);
+		popupByName.Dispose();
+		this.UpdateFocus();
 		this.UpdateVisibility();
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnPopupHide", new Dictionary<string, object>
+		EventManager.TriggerEvent("Event_OnPopupHide", new Dictionary<string, object>
 		{
 			{
 				"name",
@@ -68,48 +61,70 @@ public class UIPopupManager : UIComponent<UIPopupManager>
 		});
 	}
 
-	// Token: 0x06000A58 RID: 2648 RVA: 0x0000D9C4 File Offset: 0x0000BBC4
+	// Token: 0x06000CF3 RID: 3315 RVA: 0x0003CCE8 File Offset: 0x0003AEE8
+	public Popup GetPopupByName(string name)
+	{
+		if (this.namePopupMap.ContainsKey(name))
+		{
+			return this.namePopupMap[name];
+		}
+		return null;
+	}
+
+	// Token: 0x06000CF4 RID: 3316 RVA: 0x0003CD06 File Offset: 0x0003AF06
+	private void UpdateFocus()
+	{
+		base.IsFocused = (this.namePopupMap.Count > 0);
+	}
+
+	// Token: 0x06000CF5 RID: 3317 RVA: 0x0003CD1C File Offset: 0x0003AF1C
 	private void UpdateVisibility()
 	{
-		if (this.activePopups.Count > 0)
-		{
-			this.Show();
-			return;
-		}
-		this.Hide(true);
+		this.popups.style.display = ((this.namePopupMap.Count > 0) ? DisplayStyle.Flex : DisplayStyle.None);
 	}
 
-	// Token: 0x06000A5A RID: 2650 RVA: 0x0003C3B0 File Offset: 0x0003A5B0
-	protected override void __initializeVariables()
+	// Token: 0x06000CF6 RID: 3318 RVA: 0x0003CD45 File Offset: 0x0003AF45
+	public PopupNotificationContent CreateNotificationContent(string text)
 	{
-		base.__initializeVariables();
+		return new PopupNotificationContent(this.notificationContentAsset, text);
 	}
 
-	// Token: 0x06000A5B RID: 2651 RVA: 0x0000D9F5 File Offset: 0x0000BBF5
-	protected override void __initializeRpcs()
+	// Token: 0x06000CF7 RID: 3319 RVA: 0x0003CD53 File Offset: 0x0003AF53
+	public PopupMissingPasswordContent CreateMissingPasswordContent()
 	{
-		base.__initializeRpcs();
+		return new PopupMissingPasswordContent(this.missingPasswordContentAsset);
 	}
 
-	// Token: 0x06000A5C RID: 2652 RVA: 0x0000D9FF File Offset: 0x0000BBFF
-	protected internal override string __getTypeName()
+	// Token: 0x06000CF8 RID: 3320 RVA: 0x0003CD60 File Offset: 0x0003AF60
+	public PopupMissingModsPopupContent CreateMissingModsContent(string text, string notice, string[] missingModIds)
 	{
-		return "UIPopupManager";
+		return new PopupMissingModsPopupContent(this.missingModsContentAsset, this.modPreviewAsset, text, notice, missingModIds);
 	}
 
-	// Token: 0x0400061C RID: 1564
-	[Header("Components")]
+	// Token: 0x040007C9 RID: 1993
+	[Header("References")]
 	[SerializeField]
-	public VisualTreeAsset popupAsset;
+	private VisualTreeAsset popupAsset;
 
-	// Token: 0x0400061D RID: 1565
+	// Token: 0x040007CA RID: 1994
 	[SerializeField]
-	public VisualTreeAsset popupContentTextAsset;
+	private VisualTreeAsset notificationContentAsset;
 
-	// Token: 0x0400061E RID: 1566
+	// Token: 0x040007CB RID: 1995
 	[SerializeField]
-	public VisualTreeAsset popupContentPasswordAsset;
+	private VisualTreeAsset missingPasswordContentAsset;
 
-	// Token: 0x0400061F RID: 1567
-	private Dictionary<string, Popup> activePopups = new Dictionary<string, Popup>();
+	// Token: 0x040007CC RID: 1996
+	[SerializeField]
+	private VisualTreeAsset missingModsContentAsset;
+
+	// Token: 0x040007CD RID: 1997
+	[SerializeField]
+	private VisualTreeAsset modPreviewAsset;
+
+	// Token: 0x040007CE RID: 1998
+	private VisualElement popups;
+
+	// Token: 0x040007CF RID: 1999
+	private Dictionary<string, Popup> namePopupMap = new Dictionary<string, Popup>();
 }

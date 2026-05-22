@@ -2,161 +2,185 @@
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode;
-using UnityEngine;
 
-// Token: 0x020000C6 RID: 198
-public class VoteManager : NetworkBehaviourSingleton<VoteManager>
+// Token: 0x02000154 RID: 340
+public class VoteManager : MonoBehaviourSingleton<VoteManager>
 {
-	// Token: 0x06000602 RID: 1538 RVA: 0x00024C18 File Offset: 0x00022E18
-	private void Update()
+	// Token: 0x06000A62 RID: 2658 RVA: 0x00031B08 File Offset: 0x0002FD08
+	public void Server_AddVote(string name, string title, string description, PlayerTeam[] teams, float timeout, string steamId, int requiredVotes, object data = null)
 	{
-		if (!base.IsSpawned)
-		{
-			return;
-		}
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		foreach (Vote vote in this.votes.ToList<Vote>())
-		{
-			vote.Tick(Time.deltaTime);
-		}
-	}
-
-	// Token: 0x06000603 RID: 1539 RVA: 0x00024C88 File Offset: 0x00022E88
-	public void Server_CreateVote(VoteType voteType, int votesNeeded, Player startedBy, object data = null)
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		if (this.Server_IsVoteStarted(voteType))
-		{
-			return;
-		}
-		new Vote(voteType, votesNeeded, startedBy, new Action<Vote>(this.OnVoteStarted), new Action<Vote, Player>(this.OnVoteProgress), new Action<Vote>(this.OnVoteSuccess), new Action<Vote>(this.OnVoteFailed), data);
-	}
-
-	// Token: 0x06000604 RID: 1540 RVA: 0x0000ABF0 File Offset: 0x00008DF0
-	public void Server_SubmitVote(VoteType voteType, Player voter)
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		if (!this.Server_IsVoteStarted(voteType))
-		{
-			return;
-		}
-		this.Server_GetVote(voteType).SubmitVote(voter, true);
-	}
-
-	// Token: 0x06000605 RID: 1541 RVA: 0x00024CE8 File Offset: 0x00022EE8
-	public bool Server_IsVoteStarted(VoteType type)
-	{
-		return NetworkManager.Singleton.IsServer && this.votes.Any((Vote v) => v.Type == type && v.IsInProgress);
-	}
-
-	// Token: 0x06000606 RID: 1542 RVA: 0x00024D28 File Offset: 0x00022F28
-	public Vote Server_GetVote(VoteType type)
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return null;
-		}
-		if (!this.Server_IsVoteStarted(type))
-		{
-			return null;
-		}
-		return this.votes.FirstOrDefault((Vote v) => v.Type == type);
-	}
-
-	// Token: 0x06000607 RID: 1543 RVA: 0x0000AC17 File Offset: 0x00008E17
-	private void AddVote(Vote vote)
-	{
-		this.votes.Add(vote);
-	}
-
-	// Token: 0x06000608 RID: 1544 RVA: 0x0000AC25 File Offset: 0x00008E25
-	private void RemoveVote(Vote vote)
-	{
-		this.votes.Remove(vote);
-	}
-
-	// Token: 0x06000609 RID: 1545 RVA: 0x0000AC34 File Offset: 0x00008E34
-	private void OnVoteStarted(Vote vote)
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnVoteStarted", new Dictionary<string, object>
-		{
-			{
-				"vote",
-				vote
-			}
-		});
-		this.AddVote(vote);
-	}
-
-	// Token: 0x0600060A RID: 1546 RVA: 0x0000AC5D File Offset: 0x00008E5D
-	private void OnVoteProgress(Vote vote, Player voter)
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnVoteProgress", new Dictionary<string, object>
+		Vote vote = new Vote(name, title, description, teams, timeout, steamId, requiredVotes, data);
+		this.Votes.Add(vote);
+		EventManager.TriggerEvent("Event_Server_OnVoteAdded", new Dictionary<string, object>
 		{
 			{
 				"vote",
 				vote
 			},
 			{
-				"voter",
-				voter
+				"teams",
+				teams
 			}
 		});
+		Vote vote2 = vote;
+		vote2.Progressed = (Action<Vote, string, bool>)Delegate.Combine(vote2.Progressed, new Action<Vote, string, bool>(this.Server_OnVoteProgressed));
+		Vote vote3 = vote;
+		vote3.Ended = (Action<Vote>)Delegate.Combine(vote3.Ended, new Action<Vote>(this.Server_OnVoteEnded));
+		vote.Initialize();
 	}
 
-	// Token: 0x0600060B RID: 1547 RVA: 0x0000AC8B File Offset: 0x00008E8B
-	private void OnVoteSuccess(Vote vote)
+	// Token: 0x06000A63 RID: 2659 RVA: 0x00031BA8 File Offset: 0x0002FDA8
+	public void Server_RemoveVote(Vote vote)
 	{
-		this.RemoveVote(vote);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnVoteSuccess", new Dictionary<string, object>
+		if (!this.Votes.Contains(vote))
+		{
+			return;
+		}
+		this.Votes.Remove(vote);
+		EventManager.TriggerEvent("Event_Server_OnVoteRemoved", new Dictionary<string, object>
 		{
 			{
 				"vote",
 				vote
 			}
 		});
+		vote.Progressed = (Action<Vote, string, bool>)Delegate.Remove(vote.Progressed, new Action<Vote, string, bool>(this.Server_OnVoteProgressed));
+		vote.Ended = (Action<Vote>)Delegate.Remove(vote.Ended, new Action<Vote>(this.Server_OnVoteEnded));
+		vote.Dispose();
 	}
 
-	// Token: 0x0600060C RID: 1548 RVA: 0x0000ACB4 File Offset: 0x00008EB4
-	private void OnVoteFailed(Vote vote)
+	// Token: 0x06000A64 RID: 2660 RVA: 0x00031C38 File Offset: 0x0002FE38
+	public Vote[] Server_GetVotesByName(string name)
 	{
-		this.RemoveVote(vote);
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Server_OnVoteFailed", new Dictionary<string, object>
+		return (from v in this.Votes
+		where v.Name == name
+		select v).ToArray<Vote>();
+	}
+
+	// Token: 0x06000A65 RID: 2661 RVA: 0x00031C70 File Offset: 0x0002FE70
+	public Vote Server_GetVoteByName(string name)
+	{
+		return this.Votes.Find((Vote v) => v.Name == name);
+	}
+
+	// Token: 0x06000A66 RID: 2662 RVA: 0x00031CA4 File Offset: 0x0002FEA4
+	public Vote[] Server_GetTeamVotesByName(string name, PlayerTeam team)
+	{
+		return (from v in this.Votes
+		where v.Name == name && v.Teams.Contains(team)
+		select v).ToArray<Vote>();
+	}
+
+	// Token: 0x06000A67 RID: 2663 RVA: 0x00031CE4 File Offset: 0x0002FEE4
+	public Vote Server_GetTeamVoteByName(string name, PlayerTeam team)
+	{
+		return this.Votes.Find((Vote v) => v.Name == name && v.Teams.Contains(team));
+	}
+
+	// Token: 0x06000A68 RID: 2664 RVA: 0x00031D1C File Offset: 0x0002FF1C
+	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
+	public void Server_NotifyVoteStartedRpc(string name, string description, string steamId, int inFavourVotes, int againstVotes, int requiredVotes, object data)
+	{
+		EventManager.TriggerEvent("Event_OnVoteStarted", new Dictionary<string, object>
 		{
 			{
-				"vote",
-				vote
+				"name",
+				name
+			},
+			{
+				"description",
+				description
+			},
+			{
+				"steamId",
+				steamId
+			},
+			{
+				"inFavourVotes",
+				inFavourVotes
+			},
+			{
+				"againstVotes",
+				againstVotes
+			},
+			{
+				"requiredVotes",
+				requiredVotes
+			},
+			{
+				"data",
+				data
 			}
 		});
 	}
 
-	// Token: 0x0600060E RID: 1550 RVA: 0x00024D78 File Offset: 0x00022F78
-	protected override void __initializeVariables()
+	// Token: 0x06000A69 RID: 2665 RVA: 0x00031D9F File Offset: 0x0002FF9F
+	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
+	public void Server_NotifyVoteProgressedRpc(string name, int inFavourVotes, int againstVotes)
 	{
-		base.__initializeVariables();
+		EventManager.TriggerEvent("Event_OnVoteProgressed", new Dictionary<string, object>
+		{
+			{
+				"name",
+				name
+			},
+			{
+				"inFavourVotes",
+				inFavourVotes
+			},
+			{
+				"againstVotes",
+				againstVotes
+			}
+		});
 	}
 
-	// Token: 0x0600060F RID: 1551 RVA: 0x0000ACF0 File Offset: 0x00008EF0
-	protected override void __initializeRpcs()
+	// Token: 0x06000A6A RID: 2666 RVA: 0x00031DDE File Offset: 0x0002FFDE
+	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
+	public void Server_NotifyVoteEndedRpc(string name, bool succeeded)
 	{
-		base.__initializeRpcs();
+		EventManager.TriggerEvent("Event_OnVoteEnded", new Dictionary<string, object>
+		{
+			{
+				"name",
+				name
+			},
+			{
+				"succeeded",
+				succeeded
+			}
+		});
 	}
 
-	// Token: 0x06000610 RID: 1552 RVA: 0x0000ACFA File Offset: 0x00008EFA
-	protected internal override string __getTypeName()
+	// Token: 0x06000A6B RID: 2667 RVA: 0x00031E0C File Offset: 0x0003000C
+	private void Server_OnVoteProgressed(Vote vote, string steamId, bool inFavour)
 	{
-		return "VoteManager";
+		EventManager.TriggerEvent("Event_Server_OnVoteProgressed", new Dictionary<string, object>
+		{
+			{
+				"vote",
+				vote
+			},
+			{
+				"steamId",
+				steamId
+			},
+			{
+				"inFavour",
+				inFavour
+			}
+		});
 	}
 
-	// Token: 0x04000349 RID: 841
-	private List<Vote> votes = new List<Vote>();
+	// Token: 0x06000A6C RID: 2668 RVA: 0x00031E46 File Offset: 0x00030046
+	private void Server_OnVoteEnded(Vote vote)
+	{
+		this.Server_RemoveVote(vote);
+	}
+
+	// Token: 0x04000614 RID: 1556
+	private static readonly Logger Logger = new Logger("VoteManager");
+
+	// Token: 0x04000615 RID: 1557
+	public List<Vote> Votes = new List<Vote>();
 }

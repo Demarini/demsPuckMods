@@ -1,12 +1,19 @@
 {
     "useGlass": false,
-    "useCustomAmbient": true,
+    "useCustomAmbient": false,
     "ambientMultiplier": 1.0,
+    "useGameDirectional": true,
+    "gameDirectionalIntensity": 0.20000000298023225,
+    "gameDirectionalShadowStrength": -1.0,
+    "propsCastShadows": false,
+    "keepReflections": false,
+    "keepGameLights": false,
     "musicEnabled": false,
     "musicPath": "",
     "musicVolume": 0.5,
     "ambientAudioEnabled": false,
     "ambientAudioPath": "",
     "ambientAudioVolume": 0.30000001192092898,
-    "goalCrowdNoiseVolume": 0.09799999743700028
+    "goalCrowdNoiseVolume": 0.3700000047683716,
+    "skyboxName": "FS013_Rainy"
 }

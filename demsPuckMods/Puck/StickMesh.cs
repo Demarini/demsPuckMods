@@ -1,12 +1,12 @@
 ﻿using System;
-using AYellowpaper.SerializedCollections;
+using System.Collections.Generic;
 using UnityEngine;
 
-// Token: 0x020000F3 RID: 243
+// Token: 0x0200004F RID: 79
 public class StickMesh : MonoBehaviour
 {
-	// Token: 0x170000BB RID: 187
-	// (get) Token: 0x0600083A RID: 2106 RVA: 0x0000C002 File Offset: 0x0000A202
+	// Token: 0x17000047 RID: 71
+	// (get) Token: 0x0600028C RID: 652 RVA: 0x00010A9C File Offset: 0x0000EC9C
 	[HideInInspector]
 	public Collider ShaftCollider
 	{
@@ -16,8 +16,8 @@ public class StickMesh : MonoBehaviour
 		}
 	}
 
-	// Token: 0x170000BC RID: 188
-	// (get) Token: 0x0600083B RID: 2107 RVA: 0x0000C00A File Offset: 0x0000A20A
+	// Token: 0x17000048 RID: 72
+	// (get) Token: 0x0600028D RID: 653 RVA: 0x00010AA4 File Offset: 0x0000ECA4
 	[HideInInspector]
 	public Collider BladeCollider
 	{
@@ -27,123 +27,108 @@ public class StickMesh : MonoBehaviour
 		}
 	}
 
-	// Token: 0x0600083C RID: 2108 RVA: 0x00033E44 File Offset: 0x00032044
-	public void SetSkin(PlayerTeam team, string skinName)
+	// Token: 0x0600028E RID: 654 RVA: 0x00010AAC File Offset: 0x0000ECAC
+	private void OnDestroy()
 	{
-		string key = ((team == PlayerTeam.Blue) ? "blue_" : "red_") + skinName;
-		if (this.stickMaterialMap == null || !this.stickMaterialMap.ContainsKey(key))
-		{
-			return;
-		}
-		if (!this.stickMeshRenderer)
-		{
-			return;
-		}
-		UnityEngine.Object.Destroy(this.stickMeshRenderer.material);
-		this.stickMeshRenderer.material = this.stickMaterialMap[key];
+		Object.Destroy(this.stickMeshRenderer.material);
+		Object.Destroy(this.shaftTapeMeshRenderer.material);
+		Object.Destroy(this.bladeTapeMeshRenderer.material);
 	}
 
-	// Token: 0x0600083D RID: 2109 RVA: 0x00033EB4 File Offset: 0x000320B4
-	public void SetShaftTape(string tapeSkinName)
+	// Token: 0x0600028F RID: 655 RVA: 0x00010AE0 File Offset: 0x0000ECE0
+	public void SetSkinID(int skinID, PlayerTeam team)
 	{
-		if (this.shaftTapeMaterialMap == null || !this.shaftTapeMaterialMap.ContainsKey(tapeSkinName))
+		StickSkin stickSkin = this.skins.Find((StickSkin s) => s.ID == skinID && s.IsForTeam(team));
+		if (stickSkin == null)
 		{
+			StickMesh.Logger.Warning(string.Format("Tried to set invalid skinID {0}", skinID));
 			return;
 		}
-		if (!this.shaftTapeMeshRenderer)
-		{
-			return;
-		}
-		if (!this.shaftTapeGameObject)
-		{
-			return;
-		}
-		if (this.shaftTapeMaterialMap[tapeSkinName] == null)
+		Object.Destroy(this.stickMeshRenderer.material);
+		this.stickMeshRenderer.material = new Material(stickSkin.Material);
+	}
+
+	// Token: 0x06000290 RID: 656 RVA: 0x00010B64 File Offset: 0x0000ED64
+	public void SetShaftTapeID(int shaftTapeID)
+	{
+		if (shaftTapeID == -1)
 		{
 			this.shaftTapeGameObject.SetActive(false);
 			return;
 		}
+		StickTape stickTape = this.shaftTapes.Find((StickTape t) => t.ID == shaftTapeID && t.Material != null);
+		if (stickTape == null)
+		{
+			StickMesh.Logger.Warning(string.Format("Tried to set invalid shaftTapeID {0}", shaftTapeID));
+			return;
+		}
 		this.shaftTapeGameObject.SetActive(true);
-		UnityEngine.Object.Destroy(this.shaftTapeMeshRenderer.material);
-		this.shaftTapeMeshRenderer.material = this.shaftTapeMaterialMap[tapeSkinName];
+		Object.Destroy(this.shaftTapeMeshRenderer.material);
+		this.shaftTapeMeshRenderer.material = new Material(stickTape.Material);
 	}
 
-	// Token: 0x0600083E RID: 2110 RVA: 0x00033F48 File Offset: 0x00032148
-	public void SetBladeTape(string tapeSkinName)
+	// Token: 0x06000291 RID: 657 RVA: 0x00010C04 File Offset: 0x0000EE04
+	public void SetBladeTapeID(int bladeTapeID)
 	{
-		if (this.bladeTapeMaterialMap == null || !this.bladeTapeMaterialMap.ContainsKey(tapeSkinName))
-		{
-			return;
-		}
-		if (!this.bladeTapeMeshRenderer)
-		{
-			return;
-		}
-		if (!this.bladeTapeGameObject)
-		{
-			return;
-		}
-		if (this.bladeTapeMaterialMap[tapeSkinName] == null)
+		if (bladeTapeID == -1)
 		{
 			this.bladeTapeGameObject.SetActive(false);
 			return;
 		}
+		StickTape stickTape = this.bladeTapes.Find((StickTape t) => t.ID == bladeTapeID && t.Material != null);
+		if (stickTape == null)
+		{
+			StickMesh.Logger.Warning(string.Format("Tried to set invalid bladeTapeID {0}", bladeTapeID));
+			return;
+		}
 		this.bladeTapeGameObject.SetActive(true);
-		UnityEngine.Object.Destroy(this.bladeTapeMeshRenderer.material);
-		this.bladeTapeMeshRenderer.material = this.bladeTapeMaterialMap[tapeSkinName];
+		Object.Destroy(this.bladeTapeMeshRenderer.material);
+		this.bladeTapeMeshRenderer.material = new Material(stickTape.Material);
 	}
 
-	// Token: 0x0600083F RID: 2111 RVA: 0x0000C012 File Offset: 0x0000A212
-	private void OnDestroy()
-	{
-		this.stickMaterialMap.Clear();
-		this.bladeTapeMaterialMap.Clear();
-		this.shaftTapeMaterialMap.Clear();
-		this.stickMaterialMap = null;
-		this.bladeTapeMaterialMap = null;
-		this.shaftTapeMaterialMap = null;
-	}
+	// Token: 0x040001B9 RID: 441
+	private static readonly global::Logger Logger = new global::Logger("StickMesh");
 
-	// Token: 0x040004CC RID: 1228
+	// Token: 0x040001BA RID: 442
+	[Header("Settings")]
+	[SerializeField]
+	private List<StickSkin> skins = new List<StickSkin>();
+
+	// Token: 0x040001BB RID: 443
+	[SerializeField]
+	private List<StickTape> shaftTapes = new List<StickTape>();
+
+	// Token: 0x040001BC RID: 444
+	[SerializeField]
+	private List<StickTape> bladeTapes = new List<StickTape>();
+
+	// Token: 0x040001BD RID: 445
 	[Header("References")]
 	[SerializeField]
 	private MeshRenderer stickMeshRenderer;
 
-	// Token: 0x040004CD RID: 1229
+	// Token: 0x040001BE RID: 446
 	[SerializeField]
 	private GameObject shaftTapeGameObject;
 
-	// Token: 0x040004CE RID: 1230
+	// Token: 0x040001BF RID: 447
 	[SerializeField]
 	private MeshRenderer shaftTapeMeshRenderer;
 
-	// Token: 0x040004CF RID: 1231
+	// Token: 0x040001C0 RID: 448
 	[SerializeField]
 	private GameObject bladeTapeGameObject;
 
-	// Token: 0x040004D0 RID: 1232
+	// Token: 0x040001C1 RID: 449
 	[SerializeField]
 	private MeshRenderer bladeTapeMeshRenderer;
 
-	// Token: 0x040004D1 RID: 1233
+	// Token: 0x040001C2 RID: 450
 	[Space(20f)]
 	[SerializeField]
 	private Collider shaftCollider;
 
-	// Token: 0x040004D2 RID: 1234
+	// Token: 0x040001C3 RID: 451
 	[SerializeField]
 	private Collider bladeCollider;
-
-	// Token: 0x040004D3 RID: 1235
-	[Header("Settings")]
-	[SerializeField]
-	private SerializedDictionary<string, Material> stickMaterialMap = new SerializedDictionary<string, Material>();
-
-	// Token: 0x040004D4 RID: 1236
-	[SerializeField]
-	private SerializedDictionary<string, Material> bladeTapeMaterialMap = new SerializedDictionary<string, Material>();
-
-	// Token: 0x040004D5 RID: 1237
-	[SerializeField]
-	private SerializedDictionary<string, Material> shaftTapeMaterialMap = new SerializedDictionary<string, Material>();
 }

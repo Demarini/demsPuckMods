@@ -1,67 +1,48 @@
 ﻿using System;
 using System.Collections.Generic;
-using Unity.Netcode;
-using UnityEngine;
 
-// Token: 0x0200012D RID: 301
-internal class UIScoreboardController : NetworkBehaviour
+// Token: 0x020001C1 RID: 449
+internal class UIScoreboardController : UIViewController<UIScoreboard>
 {
-	// Token: 0x06000A98 RID: 2712 RVA: 0x0000DC2F File Offset: 0x0000BE2F
-	private void Awake()
+	// Token: 0x06000D2D RID: 3373 RVA: 0x0003E1B4 File Offset: 0x0003C3B4
+	public override void Awake()
 	{
+		base.Awake();
 		this.uiScoreboard = base.GetComponent<UIScoreboard>();
+		EventManager.AddEventListener("Event_Everyone_OnPlayerAdded", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerAdded));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerRemoved", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerRemoved));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerGameStateChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerGameStateChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerUsernameChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerUsernameChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerGoalsChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerGoalsChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerAssistsChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerAssistsChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerPingChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerPingChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerPositionChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerPositionChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerPatreonLevelChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerPatreonLevelChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerAdminLevelChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerAdminLevelChanged));
+		EventManager.AddEventListener("Event_Everyone_OnPlayerSteamIdChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerSteamIdChanged));
+		EventManager.AddEventListener("Event_Everyone_OnServerChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnServerChanged));
 	}
 
-	// Token: 0x06000A99 RID: 2713 RVA: 0x0003D490 File Offset: 0x0003B690
-	private void Start()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerAdded", new Action<Dictionary<string, object>>(this.Event_OnPlayerAdded));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerRemoved", new Action<Dictionary<string, object>>(this.Event_OnPlayerRemoved));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerTeamChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerTeamChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerUsernameChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerUsernameChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerGoalsChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerGoalsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerAssistsChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerAssistsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerPingChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerPingChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerPositionChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerPositionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerPatreonLevelChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerPatreonLevelChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerAdminLevelChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerAdminLevelChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnPlayerSteamIdChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerSteamIdChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_OnGamePhaseChanged", new Action<Dictionary<string, object>>(this.Event_OnGamePhaseChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnServerConfiguration", new Action<Dictionary<string, object>>(this.Event_Client_OnServerConfiguration));
-	}
-
-	// Token: 0x06000A9A RID: 2714 RVA: 0x0000DC3D File Offset: 0x0000BE3D
-	public override void OnNetworkDespawn()
-	{
-		this.uiScoreboard.Clear();
-		base.OnNetworkDespawn();
-	}
-
-	// Token: 0x06000A9B RID: 2715 RVA: 0x0003D634 File Offset: 0x0003B834
+	// Token: 0x06000D2E RID: 3374 RVA: 0x0003E2DC File Offset: 0x0003C4DC
 	public override void OnDestroy()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerSpawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerSpawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerDespawned", new Action<Dictionary<string, object>>(this.Event_OnPlayerDespawned));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerAdded", new Action<Dictionary<string, object>>(this.Event_OnPlayerAdded));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerRemoved", new Action<Dictionary<string, object>>(this.Event_OnPlayerRemoved));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerTeamChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerTeamChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerUsernameChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerUsernameChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerGoalsChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerGoalsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerAssistsChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerAssistsChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerPingChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerPingChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerPositionChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerPositionChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerPatreonLevelChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerPatreonLevelChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerAdminLevelChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerAdminLevelChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnPlayerSteamIdChanged", new Action<Dictionary<string, object>>(this.Event_OnPlayerSteamIdChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_OnGamePhaseChanged", new Action<Dictionary<string, object>>(this.Event_OnGamePhaseChanged));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnServerConfiguration", new Action<Dictionary<string, object>>(this.Event_Client_OnServerConfiguration));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerAdded", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerAdded));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerRemoved", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerRemoved));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerGameStateChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerGameStateChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerUsernameChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerUsernameChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerGoalsChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerGoalsChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerAssistsChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerAssistsChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerPingChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerPingChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerPositionChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerPositionChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerPatreonLevelChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerPatreonLevelChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerAdminLevelChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerAdminLevelChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnPlayerSteamIdChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnPlayerSteamIdChanged));
+		EventManager.RemoveEventListener("Event_Everyone_OnServerChanged", new Action<Dictionary<string, object>>(this.Event_Everyone_OnServerChanged));
 		base.OnDestroy();
 	}
 
-	// Token: 0x06000A9C RID: 2716 RVA: 0x0003D7DC File Offset: 0x0003B9DC
-	private void Event_OnPlayerSpawned(Dictionary<string, object> message)
+	// Token: 0x06000D2F RID: 3375 RVA: 0x0003E3F8 File Offset: 0x0003C5F8
+	private void Event_Everyone_OnPlayerAdded(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
 		if (player.IsReplay.Value)
@@ -69,139 +50,90 @@ internal class UIScoreboardController : NetworkBehaviour
 			return;
 		}
 		this.uiScoreboard.AddPlayer(player);
+		this.uiScoreboard.StyleServer(NetworkBehaviourSingleton<ServerManager>.Instance.Server.Value, MonoBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
 	}
 
-	// Token: 0x06000A9D RID: 2717 RVA: 0x0003D814 File Offset: 0x0003BA14
-	private void Event_OnPlayerDespawned(Dictionary<string, object> message)
+	// Token: 0x06000D30 RID: 3376 RVA: 0x0003E45C File Offset: 0x0003C65C
+	private void Event_Everyone_OnPlayerRemoved(Dictionary<string, object> message)
 	{
 		Player player = (Player)message["player"];
-		this.uiScoreboard.RemovePlayer(player);
-	}
-
-	// Token: 0x06000A9E RID: 2718 RVA: 0x0000DC50 File Offset: 0x0000BE50
-	private void Event_OnPlayerAdded(Dictionary<string, object> message)
-	{
-		this.uiScoreboard.UpdateServer(NetworkBehaviourSingleton<ServerManager>.Instance.Server, NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
-	}
-
-	// Token: 0x06000A9F RID: 2719 RVA: 0x0000DC50 File Offset: 0x0000BE50
-	private void Event_OnPlayerRemoved(Dictionary<string, object> message)
-	{
-		this.uiScoreboard.UpdateServer(NetworkBehaviourSingleton<ServerManager>.Instance.Server, NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
-	}
-
-	// Token: 0x06000AA0 RID: 2720 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerTeamChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA1 RID: 2721 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerUsernameChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA2 RID: 2722 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerGoalsChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA3 RID: 2723 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerAssistsChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA4 RID: 2724 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerPingChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA5 RID: 2725 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerPositionChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA6 RID: 2726 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerPatreonLevelChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA7 RID: 2727 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerAdminLevelChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA8 RID: 2728 RVA: 0x0003D840 File Offset: 0x0003BA40
-	private void Event_OnPlayerSteamIdChanged(Dictionary<string, object> message)
-	{
-		Player player = (Player)message["player"];
-		this.uiScoreboard.UpdatePlayer(player);
-	}
-
-	// Token: 0x06000AA9 RID: 2729 RVA: 0x0003D86C File Offset: 0x0003BA6C
-	private void Event_OnGamePhaseChanged(Dictionary<string, object> message)
-	{
-		GamePhase gamePhase = (GamePhase)message["newGamePhase"];
-		int num = (int)message["period"];
-		if (gamePhase == GamePhase.Playing || gamePhase == GamePhase.GameOver)
+		if (player.IsReplay.Value)
 		{
-			string data = "";
-			NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).ForEach(delegate(Player player)
-			{
-				data += string.Format("\nPlayer {0} ({1}) [{2}] has {3} goals and {4} assists", new object[]
-				{
-					player.Username.Value,
-					player.OwnerClientId,
-					player.SteamId.Value,
-					player.Goals.Value,
-					player.Assists.Value
-				});
-			});
-			string str = (gamePhase == GamePhase.Playing) ? string.Format("Period {0}", num) : "Game over";
-			Debug.Log("[UIScoreboardController] " + str + ": " + data);
+			return;
 		}
+		this.uiScoreboard.RemovePlayer(player);
+		this.uiScoreboard.StyleServer(NetworkBehaviourSingleton<ServerManager>.Instance.Server.Value, MonoBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
 	}
 
-	// Token: 0x06000AAA RID: 2730 RVA: 0x0003D908 File Offset: 0x0003BB08
-	private void Event_Client_OnServerConfiguration(Dictionary<string, object> message)
+	// Token: 0x06000D31 RID: 3377 RVA: 0x0003E4C0 File Offset: 0x0003C6C0
+	private void Event_Everyone_OnPlayerGameStateChanged(Dictionary<string, object> message)
 	{
-		Server server = (Server)message["server"];
-		this.uiScoreboard.UpdateServer(server, NetworkBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
 	}
 
-	// Token: 0x06000AAC RID: 2732 RVA: 0x0000F5B8 File Offset: 0x0000D7B8
-	protected override void __initializeVariables()
+	// Token: 0x06000D32 RID: 3378 RVA: 0x0003E4EC File Offset: 0x0003C6EC
+	private void Event_Everyone_OnPlayerUsernameChanged(Dictionary<string, object> message)
 	{
-		base.__initializeVariables();
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
 	}
 
-	// Token: 0x06000AAD RID: 2733 RVA: 0x00006C33 File Offset: 0x00004E33
-	protected override void __initializeRpcs()
+	// Token: 0x06000D33 RID: 3379 RVA: 0x0003E518 File Offset: 0x0003C718
+	private void Event_Everyone_OnPlayerGoalsChanged(Dictionary<string, object> message)
 	{
-		base.__initializeRpcs();
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
 	}
 
-	// Token: 0x06000AAE RID: 2734 RVA: 0x0000DC77 File Offset: 0x0000BE77
-	protected internal override string __getTypeName()
+	// Token: 0x06000D34 RID: 3380 RVA: 0x0003E544 File Offset: 0x0003C744
+	private void Event_Everyone_OnPlayerAssistsChanged(Dictionary<string, object> message)
 	{
-		return "UIScoreboardController";
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
 	}
 
-	// Token: 0x0400062E RID: 1582
+	// Token: 0x06000D35 RID: 3381 RVA: 0x0003E570 File Offset: 0x0003C770
+	private void Event_Everyone_OnPlayerPingChanged(Dictionary<string, object> message)
+	{
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
+	}
+
+	// Token: 0x06000D36 RID: 3382 RVA: 0x0003E59C File Offset: 0x0003C79C
+	private void Event_Everyone_OnPlayerPositionChanged(Dictionary<string, object> message)
+	{
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
+	}
+
+	// Token: 0x06000D37 RID: 3383 RVA: 0x0003E5C8 File Offset: 0x0003C7C8
+	private void Event_Everyone_OnPlayerPatreonLevelChanged(Dictionary<string, object> message)
+	{
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
+	}
+
+	// Token: 0x06000D38 RID: 3384 RVA: 0x0003E5F4 File Offset: 0x0003C7F4
+	private void Event_Everyone_OnPlayerAdminLevelChanged(Dictionary<string, object> message)
+	{
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
+	}
+
+	// Token: 0x06000D39 RID: 3385 RVA: 0x0003E620 File Offset: 0x0003C820
+	private void Event_Everyone_OnPlayerSteamIdChanged(Dictionary<string, object> message)
+	{
+		Player player = (Player)message["player"];
+		this.uiScoreboard.StylePlayer(player);
+	}
+
+	// Token: 0x06000D3A RID: 3386 RVA: 0x0003E64A File Offset: 0x0003C84A
+	private void Event_Everyone_OnServerChanged(Dictionary<string, object> message)
+	{
+		this.uiScoreboard.StyleServer(NetworkBehaviourSingleton<ServerManager>.Instance.Server.Value, MonoBehaviourSingleton<PlayerManager>.Instance.GetPlayers(false).Count);
+	}
+
+	// Token: 0x040007E3 RID: 2019
 	private UIScoreboard uiScoreboard;
 }

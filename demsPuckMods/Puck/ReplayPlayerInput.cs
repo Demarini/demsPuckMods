@@ -1,21 +1,21 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x0200007F RID: 127
+// Token: 0x02000102 RID: 258
 public struct ReplayPlayerInput
 {
-	// Token: 0x040001C5 RID: 453
+	// Token: 0x04000476 RID: 1142
 	public ulong OwnerClientId;
 
-	// Token: 0x040001C6 RID: 454
+	// Token: 0x04000477 RID: 1143
 	public Vector2 LookAngleInput;
 
-	// Token: 0x040001C7 RID: 455
+	// Token: 0x04000478 RID: 1144
 	public sbyte BladeAngleInput;
 
-	// Token: 0x040001C8 RID: 456
+	// Token: 0x04000479 RID: 1145
 	public bool TrackInput;
 
-	// Token: 0x040001C9 RID: 457
+	// Token: 0x0400047A RID: 1146
 	public bool LookInput;
 }

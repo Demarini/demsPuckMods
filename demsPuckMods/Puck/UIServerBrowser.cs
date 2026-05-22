@@ -2,452 +2,568 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Token: 0x02000130 RID: 304
-public class UIServerBrowser : UIComponent<UIServerBrowser>
+// Token: 0x020001C5 RID: 453
+public class UIServerBrowser : UIView
 {
-	// Token: 0x06000AB1 RID: 2737 RVA: 0x0000DC7E File Offset: 0x0000BE7E
-	private void Start()
+	// Token: 0x1700011C RID: 284
+	// (get) Token: 0x06000D3D RID: 3389 RVA: 0x0003E67E File Offset: 0x0003C87E
+	public int ServerCount
 	{
-		base.VisibilityRequiresMouse = true;
+		get
+		{
+			return this.endPointVisualElementMap.Count;
+		}
 	}
 
-	// Token: 0x06000AB2 RID: 2738 RVA: 0x0003D9CC File Offset: 0x0003BBCC
+	// Token: 0x06000D3E RID: 3390 RVA: 0x0003E68C File Offset: 0x0003C88C
 	public void Initialize(VisualElement rootVisualElement)
 	{
-		this.container = rootVisualElement.Query("ServerBrowserContainer", null);
-		this.serverContainer = this.container.Query("ServerContainer", null);
-		this.nameHeaderButton = this.container.Query("NameHeaderButton", null);
-		this.nameHeaderButton.clicked += this.OnClickNameHeader;
-		this.playersHeaderButton = this.container.Query("PlayersHeaderButton", null);
-		this.playersHeaderButton.clicked += this.OnClickPlayersHeader;
-		this.pingHeaderButton = this.container.Query("PingHeaderButton", null);
-		this.pingHeaderButton.clicked += this.OnClickPingHeader;
-		this.searchTextField = this.container.Query("SearchTextField", null).First().Query("TextField", null);
-		this.searchTextField.RegisterValueChangedCallback(new EventCallback<ChangeEvent<string>>(this.OnSearchChanged));
-		this.searchTextField.value = this.searchNeedle;
-		this.maximumPingIntegerField = this.container.Query("MaximumPingIntegerField", null).First().Query("IntegerField", null);
-		this.maximumPingIntegerField.RegisterValueChangedCallback(new EventCallback<ChangeEvent<int>>(this.OnMaximumPingChanged));
-		this.maximumPingIntegerField.value = this.maximumPing;
-		this.showFullToggle = this.container.Query("ShowFullToggle", null).First().Query("Toggle", null);
-		this.showFullToggle.RegisterValueChangedCallback(new EventCallback<ChangeEvent<bool>>(this.OnShowFullChanged));
-		this.showFullToggle.value = this.showFull;
-		this.showEmptyToggle = this.container.Query("ShowEmptyToggle", null).First().Query("Toggle", null);
-		this.showEmptyToggle.RegisterValueChangedCallback(new EventCallback<ChangeEvent<bool>>(this.OnShowEmptyChanged));
-		this.showEmptyToggle.value = this.showEmpty;
-		this.closeButton = this.container.Query("CloseButton", null);
-		this.closeButton.clicked += this.OnClickClose;
-		this.refreshButton = this.container.Query("RefreshButton", null);
+		base.View = rootVisualElement.Query("ServerBrowserView", null);
+		this.serverBrowser = base.View.Query("ServerBrowser", null);
+		this.serverList = this.serverBrowser.Query("ServerList", null);
+		this.filters = base.View.Query("Filters", null);
+		this.closeIconButton = this.serverBrowser.Query("CloseIconButtonContainer", null).First().Query(null, null);
+		this.closeIconButton.clicked += this.OnServerBrowserClickClose;
+		this.nameButton = this.serverBrowser.Query("NameButton", null);
+		this.nameButton.clicked += this.OnClickNameSort;
+		this.playersButton = this.serverBrowser.Query("PlayersButton", null);
+		this.playersButton.clicked += this.OnClickPlayersSort;
+		this.pingButton = this.serverBrowser.Query("PingButton", null);
+		this.pingButton.clicked += this.OnClickPingSort;
+		this.refreshButton = this.serverBrowser.Query("RefreshButton", null);
 		this.refreshButton.clicked += this.OnClickRefresh;
-		this.serverLauncherButton = this.container.Query("ServerLauncherButton", null);
-		this.serverLauncherButton.clicked += this.OnClickServerLauncher;
-		this.ClearServers();
-		this.OnClickPlayersHeader();
+		this.newServerButton = this.serverBrowser.Query("NewServerButton", null);
+		this.newServerButton.clicked += this.OnClickNewServer;
+		this.filtersButton = this.serverBrowser.Query("FiltersButton", null);
+		this.filtersButton.clicked += this.OnClickFilters;
+		this.filtersCloseIconButton = this.filters.Query("CloseIconButtonContainer", null).First().Query(null, null);
+		this.filtersCloseIconButton.clicked += this.OnFiltersClickClose;
+		this.searchTextField = this.filters.Query("SearchTextField", null).First().Query(null, null);
+		this.searchTextField.value = string.Empty;
+		this.searchTextField.RegisterCallback<ChangeEvent<string>>(new EventCallback<ChangeEvent<string>>(this.OnChangeSearchTextField), TrickleDown.NoTrickleDown);
+		this.maxPingTextField = this.filters.Query("MaxPingIntegerField", null).First().Query(null, null);
+		this.maxPingTextField.value = 100;
+		this.maxPingTextField.RegisterCallback<ChangeEvent<int>>(new EventCallback<ChangeEvent<int>>(this.OnChangeMaxPingTextField), TrickleDown.NoTrickleDown);
+		this.showFullToggle = this.filters.Query("ShowFullToggle", null).First().Query(null, null);
+		this.showFullToggle.value = true;
+		this.showFullToggle.RegisterCallback<ChangeEvent<bool>>(new EventCallback<ChangeEvent<bool>>(this.OnChangeShowFullToggle), TrickleDown.NoTrickleDown);
+		this.showEmptyToggle = this.filters.Query("ShowEmptyToggle", null).First().Query(null, null);
+		this.showEmptyToggle.value = true;
+		this.showEmptyToggle.RegisterCallback<ChangeEvent<bool>>(new EventCallback<ChangeEvent<bool>>(this.OnChangeShowEmptyToggle), TrickleDown.NoTrickleDown);
+		this.showPasswordProtectedToggle = this.filters.Query("ShowPasswordProtectedToggle", null).First().Query(null, null);
+		this.showPasswordProtectedToggle.value = true;
+		this.showPasswordProtectedToggle.RegisterCallback<ChangeEvent<bool>>(new EventCallback<ChangeEvent<bool>>(this.OnChangeShowPasswordProtectedToggle), TrickleDown.NoTrickleDown);
+		this.showModdedToggle = this.filters.Query("ShowModdedToggle", null).First().Query(null, null);
+		this.showModdedToggle.value = true;
+		this.showModdedToggle.RegisterCallback<ChangeEvent<bool>>(new EventCallback<ChangeEvent<bool>>(this.OnChangeShowModdedToggle), TrickleDown.NoTrickleDown);
+		this.showUnreachableToggle = this.filters.Query("ShowUnreachableToggle", null).First().Query(null, null);
+		this.showUnreachableToggle.value = false;
+		this.showUnreachableToggle.RegisterCallback<ChangeEvent<bool>>(new EventCallback<ChangeEvent<bool>>(this.OnChangeShowUnreachableToggle), TrickleDown.NoTrickleDown);
+		this.serverList.Clear();
+		this.StyleSortButtons();
 	}
 
-	// Token: 0x06000AB3 RID: 2739 RVA: 0x0000DC87 File Offset: 0x0000BE87
-	public override void Show()
+	// Token: 0x06000D3F RID: 3391 RVA: 0x0003EAF9 File Offset: 0x0003CCF9
+	public override bool Show()
 	{
-		if (!base.IsVisible && this.servers.Count == 0)
+		bool flag = base.Show();
+		if (flag)
 		{
-			this.Refresh();
+			EventManager.TriggerEvent("Event_OnServerBrowserShow", null);
 		}
-		base.Show();
+		return flag;
 	}
 
-	// Token: 0x06000AB4 RID: 2740 RVA: 0x0000DCAA File Offset: 0x0000BEAA
+	// Token: 0x06000D40 RID: 3392 RVA: 0x0003EB0F File Offset: 0x0003CD0F
 	public void Refresh()
 	{
-		this.DisableRefreshButton();
-		MonoBehaviourSingleton<WebSocketManager>.Instance.Emit("playerGetServerBrowserServersRequest", null, "playerGetServerBrowserServersResponse");
+		WebSocketManager.Emit("playerGetServerBrowserEndPointsRequest", null, "playerGetServerBrowserEndPointsResponse");
 	}
 
-	// Token: 0x06000AB5 RID: 2741 RVA: 0x0003DCAC File Offset: 0x0003BEAC
-	private void ClearSortTypes()
+	// Token: 0x06000D41 RID: 3393 RVA: 0x0003EB24 File Offset: 0x0003CD24
+	public void UpdateEndPoints(EndPoint[] endPoints)
 	{
-		this.nameSortType = SortType.None;
-		this.playersSortType = SortType.None;
-		this.pingSortType = SortType.None;
-		this.nameHeaderButton.text = "NAME";
-		this.playersHeaderButton.text = "PLAYERS";
-		this.pingHeaderButton.text = "PING";
-	}
-
-	// Token: 0x06000AB6 RID: 2742 RVA: 0x0003DD00 File Offset: 0x0003BF00
-	private void OnClickNameHeader()
-	{
-		if (this.nameSortType == SortType.None)
-		{
-			this.ClearSortTypes();
-		}
-		this.nameSortType = ((this.nameSortType == SortType.Down) ? SortType.Up : SortType.Down);
-		this.nameHeaderButton.text = ((this.nameSortType == SortType.Up) ? "▲ NAME" : "▼ NAME");
-		this.SortServers();
-	}
-
-	// Token: 0x06000AB7 RID: 2743 RVA: 0x0003DD54 File Offset: 0x0003BF54
-	private void OnClickPlayersHeader()
-	{
-		if (this.playersSortType == SortType.None)
-		{
-			this.ClearSortTypes();
-		}
-		this.playersSortType = ((this.playersSortType == SortType.Down) ? SortType.Up : SortType.Down);
-		this.playersHeaderButton.text = ((this.playersSortType == SortType.Up) ? "▲ PLAYERS" : "▼ PLAYERS");
-		this.SortServers();
-	}
-
-	// Token: 0x06000AB8 RID: 2744 RVA: 0x0003DDA8 File Offset: 0x0003BFA8
-	private void OnClickPingHeader()
-	{
-		if (this.pingSortType == SortType.None)
-		{
-			this.ClearSortTypes();
-		}
-		this.pingSortType = ((this.pingSortType == SortType.Down) ? SortType.Up : SortType.Down);
-		this.pingHeaderButton.text = ((this.pingSortType == SortType.Up) ? "▲ PING" : "▼ PING");
-		this.SortServers();
-	}
-
-	// Token: 0x06000AB9 RID: 2745 RVA: 0x0000DCC7 File Offset: 0x0000BEC7
-	private void OnSearchChanged(ChangeEvent<string> changeEvent)
-	{
-		this.searchNeedle = changeEvent.newValue;
-		this.SortServers();
-	}
-
-	// Token: 0x06000ABA RID: 2746 RVA: 0x0000DCDB File Offset: 0x0000BEDB
-	private void OnMaximumPingChanged(ChangeEvent<int> changeEvent)
-	{
-		this.maximumPing = changeEvent.newValue;
-		this.SortServers();
-	}
-
-	// Token: 0x06000ABB RID: 2747 RVA: 0x0000DCEF File Offset: 0x0000BEEF
-	private void OnShowFullChanged(ChangeEvent<bool> changeEvent)
-	{
-		this.showFull = changeEvent.newValue;
-		this.SortServers();
-	}
-
-	// Token: 0x06000ABC RID: 2748 RVA: 0x0000DD03 File Offset: 0x0000BF03
-	private void OnShowEmptyChanged(ChangeEvent<bool> changeEvent)
-	{
-		this.showEmpty = changeEvent.newValue;
-		this.SortServers();
-	}
-
-	// Token: 0x06000ABD RID: 2749 RVA: 0x0000DD17 File Offset: 0x0000BF17
-	private void OnClickClose()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnServerBrowserClickClose", null);
-	}
-
-	// Token: 0x06000ABE RID: 2750 RVA: 0x0000DD29 File Offset: 0x0000BF29
-	private void OnClickRefresh()
-	{
-		this.Refresh();
-	}
-
-	// Token: 0x06000ABF RID: 2751 RVA: 0x0000DD31 File Offset: 0x0000BF31
-	private void OnClickServerLauncher()
-	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnServerBrowserClickServerLauncher", null);
-	}
-
-	// Token: 0x06000AC0 RID: 2752 RVA: 0x0000DD43 File Offset: 0x0000BF43
-	public void EnableRefreshButton()
-	{
-		this.refreshButton.enabledSelf = true;
-	}
-
-	// Token: 0x06000AC1 RID: 2753 RVA: 0x0000DD51 File Offset: 0x0000BF51
-	public void DisableRefreshButton()
-	{
-		this.refreshButton.enabledSelf = false;
-	}
-
-	// Token: 0x06000AC2 RID: 2754 RVA: 0x0000DD5F File Offset: 0x0000BF5F
-	public void ClearServers()
-	{
-		this.servers.Clear();
-		this.serverButtons.Clear();
-		this.serverContainer.Clear();
-	}
-
-	// Token: 0x06000AC3 RID: 2755 RVA: 0x0003DDFC File Offset: 0x0003BFFC
-	public void UpdateServers(List<ServerBrowserServer> serverBrowserServers)
-	{
-		UIServerBrowser.<>c__DisplayClass39_0 CS$<>8__locals1 = new UIServerBrowser.<>c__DisplayClass39_0();
+		UIServerBrowser.<>c__DisplayClass28_0 CS$<>8__locals1 = new UIServerBrowser.<>c__DisplayClass28_0();
+		CS$<>8__locals1.endPoints = endPoints;
 		CS$<>8__locals1.<>4__this = this;
-		this.servers = serverBrowserServers;
-		CS$<>8__locals1.serverPingSentMap = new Dictionary<ServerBrowserServer, long>();
-		ushort port2 = 8886;
-		CS$<>8__locals1.retries = 0;
-		CS$<>8__locals1.maxRetries = 3;
-		CS$<>8__locals1.udpSocket = new UDPSocket();
-		UDPSocket udpSocket = CS$<>8__locals1.udpSocket;
-		udpSocket.OnSocketStarted = (Action<ushort>)Delegate.Combine(udpSocket.OnSocketStarted, new Action<ushort>(delegate(ushort port)
+		this.RemoveAllServers();
+		this.refreshButton.SetEnabled(false);
+		foreach (EndPoint endPoint in CS$<>8__locals1.endPoints)
 		{
-			UIServerBrowser.<>c__DisplayClass39_0.<<UpdateServers>b__0>d <<UpdateServers>b__0>d;
-			<<UpdateServers>b__0>d.<>t__builder = AsyncVoidMethodBuilder.Create();
-			<<UpdateServers>b__0>d.<>4__this = CS$<>8__locals1;
-			<<UpdateServers>b__0>d.port = port;
-			<<UpdateServers>b__0>d.<>1__state = -1;
-			<<UpdateServers>b__0>d.<>t__builder.Start<UIServerBrowser.<>c__DisplayClass39_0.<<UpdateServers>b__0>d>(ref <<UpdateServers>b__0>d);
-		}));
-		UDPSocket udpSocket2 = CS$<>8__locals1.udpSocket;
-		udpSocket2.OnSocketStopped = (Action)Delegate.Combine(udpSocket2.OnSocketStopped, new Action(delegate()
-		{
-			Debug.Log("UDP socket stopped");
-			CS$<>8__locals1.<>4__this.EnableRefreshButton();
-		}));
-		UDPSocket udpSocket3 = CS$<>8__locals1.udpSocket;
-		udpSocket3.OnSocketFailed = (Action<ushort>)Delegate.Combine(udpSocket3.OnSocketFailed, new Action<ushort>(delegate(ushort port)
-		{
-			Debug.Log(string.Format("[UIServerBrowser] UDP socket failed on port {0}", port));
-			CS$<>8__locals1.<>4__this.EnableRefreshButton();
-			if (CS$<>8__locals1.retries >= CS$<>8__locals1.maxRetries)
-			{
-				return;
-			}
-			int retries = CS$<>8__locals1.retries;
-			CS$<>8__locals1.retries = retries + 1;
-			port += 1;
-			CS$<>8__locals1.udpSocket.StartSocket(port);
-		}));
-		UDPSocket udpSocket4 = CS$<>8__locals1.udpSocket;
-		udpSocket4.OnUdpMessageSent = (Action<string, ushort, string, long>)Delegate.Combine(udpSocket4.OnUdpMessageSent, new Action<string, ushort, string, long>(delegate(string ipAddress, ushort port, string message, long timestamp)
-		{
-			ServerBrowserServer key = CS$<>8__locals1.<>4__this.servers.Find((ServerBrowserServer server) => server.ipAddress == ipAddress && server.pingPort == port);
-			if (!CS$<>8__locals1.serverPingSentMap.ContainsKey(key))
-			{
-				CS$<>8__locals1.serverPingSentMap.Add(key, timestamp);
-			}
-		}));
-		UDPSocket udpSocket5 = CS$<>8__locals1.udpSocket;
-		udpSocket5.OnUdpMessageReceived = (Action<string, ushort, string, long>)Delegate.Combine(udpSocket5.OnUdpMessageReceived, new Action<string, ushort, string, long>(delegate(string ipAddress, ushort port, string message, long timestamp)
-		{
-			ServerBrowserServer serverBrowserServer = CS$<>8__locals1.serverPingSentMap.Keys.FirstOrDefault((ServerBrowserServer server) => server.ipAddress == ipAddress && server.pingPort == port);
-			if (serverBrowserServer == null)
-			{
-				return;
-			}
-			long num = CS$<>8__locals1.serverPingSentMap[serverBrowserServer];
-			if (CS$<>8__locals1.serverPingSentMap.ContainsKey(serverBrowserServer))
-			{
-				CS$<>8__locals1.serverPingSentMap.Remove(serverBrowserServer);
-			}
-			CS$<>8__locals1.<>4__this.AddServerButton(serverBrowserServer, timestamp - num);
-		}));
-		CS$<>8__locals1.udpSocket.StartSocket(port2);
-	}
-
-	// Token: 0x06000AC4 RID: 2756 RVA: 0x0003DF18 File Offset: 0x0003C118
-	private void AddServerButton(ServerBrowserServer server, long ping)
-	{
-		TemplateContainer templateContainer = Utils.InstantiateVisualTreeAsset(this.serverButtonAsset, Position.Relative);
-		Dictionary<string, object> userData = new Dictionary<string, object>
-		{
-			{
-				"server",
-				server
-			},
-			{
-				"ping",
-				ping
-			}
-		};
-		templateContainer.userData = userData;
-		Button button = templateContainer.Query("ServerButton", null);
-		VisualElement visualElement = button.Query("PasswordProtectedVisualElement", null).First();
-		Label label = button.Query("NameLabel", null);
-		Label label2 = button.Query("PlayersLabel", null);
-		TextElement textElement = button.Query("PingLabel", null);
-		visualElement.visible = server.isPasswordProtected;
-		label.text = server.name;
-		label2.text = string.Format("{0}/{1}", server.players, server.maxPlayers);
-		textElement.text = ((ping == long.MaxValue) ? "<color=red>?</color>" : string.Format("{0}ms", ping));
-		button.RegisterCallback<ClickEvent>(delegate(ClickEvent e)
-		{
-			this.OnClickServer(server);
-		}, TrickleDown.NoTrickleDown);
-		this.serverContainer.Add(templateContainer);
-		this.serverButtons.Add(templateContainer);
+			this.AddServer(endPoint);
+		}
+		this.FilterServers();
 		this.SortServers();
+		Task.Run(delegate()
+		{
+			UIServerBrowser.<>c__DisplayClass28_0.<<UpdateEndPoints>b__0>d <<UpdateEndPoints>b__0>d;
+			<<UpdateEndPoints>b__0>d.<>t__builder = AsyncTaskMethodBuilder.Create();
+			<<UpdateEndPoints>b__0>d.<>4__this = CS$<>8__locals1;
+			<<UpdateEndPoints>b__0>d.<>1__state = -1;
+			<<UpdateEndPoints>b__0>d.<>t__builder.Start<UIServerBrowser.<>c__DisplayClass28_0.<<UpdateEndPoints>b__0>d>(ref <<UpdateEndPoints>b__0>d);
+			return <<UpdateEndPoints>b__0>d.<>t__builder.Task;
+		});
 	}
 
-	// Token: 0x06000AC5 RID: 2757 RVA: 0x0003E080 File Offset: 0x0003C280
+	// Token: 0x06000D42 RID: 3394 RVA: 0x0003EB98 File Offset: 0x0003CD98
+	private void AddServer(EndPoint endPoint)
+	{
+		if (this.endPointVisualElementMap.ContainsKey(endPoint))
+		{
+			return;
+		}
+		VisualElement visualElement = this.serverAsset.Instantiate();
+		visualElement.userData = new Dictionary<string, object>();
+		VisualElement visualElement2 = visualElement.Query("Server", null);
+		visualElement2.userData = new Dictionary<string, object>();
+		visualElement2.Query(null, null).RegisterCallback<ClickEvent, EndPoint>(new EventCallback<ClickEvent, EndPoint>(this.OnClickServer), endPoint, TrickleDown.NoTrickleDown);
+		this.endPointVisualElementMap.Add(endPoint, visualElement);
+		this.serverList.Add(visualElement);
+		this.StyleServer(endPoint);
+	}
+
+	// Token: 0x06000D43 RID: 3395 RVA: 0x0003EC28 File Offset: 0x0003CE28
+	private EndPoint GetServerEndPoint(VisualElement visualElement)
+	{
+		if (!this.endPointVisualElementMap.ContainsValue(visualElement))
+		{
+			return null;
+		}
+		return this.endPointVisualElementMap.FirstOrDefault((KeyValuePair<EndPoint, VisualElement> x) => x.Value == visualElement).Key;
+	}
+
+	// Token: 0x06000D44 RID: 3396 RVA: 0x0003EC78 File Offset: 0x0003CE78
+	private void SetServerPreviewData(EndPoint endPoint, ServerPreviewData previewData)
+	{
+		if (!this.endPointVisualElementMap.ContainsKey(endPoint))
+		{
+			return;
+		}
+		(this.endPointVisualElementMap[endPoint].Query("Server", null).userData as Dictionary<string, object>)["previewData"] = previewData;
+	}
+
+	// Token: 0x06000D45 RID: 3397 RVA: 0x0003ECC8 File Offset: 0x0003CEC8
+	private ServerPreviewData GetServerPreviewData(EndPoint endPoint)
+	{
+		if (!this.endPointVisualElementMap.ContainsKey(endPoint))
+		{
+			return null;
+		}
+		return (this.endPointVisualElementMap[endPoint].Query("Server", null).userData as Dictionary<string, object>).GetValueOrDefault("previewData", null) as ServerPreviewData;
+	}
+
+	// Token: 0x06000D46 RID: 3398 RVA: 0x0003ED1C File Offset: 0x0003CF1C
+	private void StyleServer(EndPoint endPoint)
+	{
+		if (!this.endPointVisualElementMap.ContainsKey(endPoint))
+		{
+			return;
+		}
+		VisualElement visualElement = this.endPointVisualElementMap[endPoint].Query("Server", null);
+		ServerPreviewData serverPreviewData = this.GetServerPreviewData(endPoint);
+		Label label = visualElement.Query("NameLabel", null);
+		Label label2 = visualElement.Query("PlayersLabel", null);
+		Label label3 = visualElement.Query("PingLabel", null);
+		if (serverPreviewData == null)
+		{
+			visualElement.EnableInClassList("passwordProtected", false);
+			visualElement.EnableInClassList("modded", false);
+			visualElement.EnableInClassList("unreachable", true);
+			label.text = endPoint.ToString();
+			label2.text = "?";
+			label3.text = "?";
+			return;
+		}
+		visualElement.EnableInClassList("passwordProtected", serverPreviewData.isPasswordProtected);
+		visualElement.EnableInClassList("modded", serverPreviewData.clientRequiredModIds.Length != 0);
+		visualElement.EnableInClassList("unreachable", false);
+		label.text = serverPreviewData.name;
+		label2.text = string.Format("{0}/{1}", serverPreviewData.players, serverPreviewData.maxPlayers);
+		label3.text = string.Format("{0}ms", serverPreviewData.ping);
+	}
+
+	// Token: 0x06000D47 RID: 3399 RVA: 0x0003EE60 File Offset: 0x0003D060
+	private void RemoveServer(EndPoint endPoint)
+	{
+		if (!this.endPointVisualElementMap.ContainsKey(endPoint))
+		{
+			return;
+		}
+		this.endPointVisualElementMap[endPoint].Query("Server", null).Query(null, null).UnregisterCallback<ClickEvent, EndPoint>(new EventCallback<ClickEvent, EndPoint>(this.OnClickServer), TrickleDown.NoTrickleDown);
+		this.serverList.Remove(this.endPointVisualElementMap[endPoint]);
+		this.endPointVisualElementMap.Remove(endPoint);
+	}
+
+	// Token: 0x06000D48 RID: 3400 RVA: 0x0003EEDC File Offset: 0x0003D0DC
+	private void RemoveAllServers()
+	{
+		foreach (EndPoint endPoint in this.endPointVisualElementMap.Keys.ToList<EndPoint>())
+		{
+			this.RemoveServer(endPoint);
+		}
+	}
+
+	// Token: 0x06000D49 RID: 3401 RVA: 0x0003EF3C File Offset: 0x0003D13C
+	private void StyleSortButtons()
+	{
+		this.nameButton.text = ((this.sortType == ServerSortType.Name) ? ((this.sortDirection == ServerSortDirection.Ascending) ? "▼ NAME" : "▲ NAME") : "NAME");
+		this.playersButton.text = ((this.sortType == ServerSortType.Players) ? ((this.sortDirection == ServerSortDirection.Ascending) ? "▼ PLAYERS" : "▲ PLAYERS") : "PLAYERS");
+		this.pingButton.text = ((this.sortType == ServerSortType.Ping) ? ((this.sortDirection == ServerSortDirection.Ascending) ? "▼ PING" : "▲ PING") : "PING");
+	}
+
+	// Token: 0x06000D4A RID: 3402 RVA: 0x0003EFD8 File Offset: 0x0003D1D8
 	private void SortServers()
 	{
-		this.serverButtons.Sort(delegate(TemplateContainer a, TemplateContainer b)
+		this.serverList.hierarchy.Sort(delegate(VisualElement a, VisualElement b)
 		{
-			Dictionary<string, object> dictionary2 = a.userData as Dictionary<string, object>;
-			Dictionary<string, object> dictionary3 = b.userData as Dictionary<string, object>;
-			ServerBrowserServer serverBrowserServer2 = dictionary2["server"] as ServerBrowserServer;
-			ServerBrowserServer serverBrowserServer3 = dictionary3["server"] as ServerBrowserServer;
-			long value = (long)dictionary2["ping"];
-			long value2 = (long)dictionary3["ping"];
-			if (this.nameSortType == SortType.Down)
+			EndPoint serverEndPoint = this.GetServerEndPoint(a);
+			EndPoint serverEndPoint2 = this.GetServerEndPoint(b);
+			ServerPreviewData serverPreviewData = this.GetServerPreviewData(serverEndPoint);
+			ServerPreviewData serverPreviewData2 = this.GetServerPreviewData(serverEndPoint2);
+			string text = (serverPreviewData != null) ? serverPreviewData.name : serverEndPoint.ToString();
+			string strB = (serverPreviewData2 != null) ? serverPreviewData2.name : serverEndPoint2.ToString();
+			int num = (serverPreviewData != null) ? serverPreviewData.players : 0;
+			int value = (serverPreviewData2 != null) ? serverPreviewData2.players : 0;
+			int num2 = (serverPreviewData != null) ? serverPreviewData.ping : int.MaxValue;
+			int value2 = (serverPreviewData2 != null) ? serverPreviewData2.ping : int.MaxValue;
+			int num3 = 0;
+			switch (this.sortType)
 			{
-				return serverBrowserServer2.name.CompareTo(serverBrowserServer3.name);
-			}
-			if (this.nameSortType == SortType.Up)
-			{
-				return serverBrowserServer3.name.CompareTo(serverBrowserServer2.name);
-			}
-			if (this.playersSortType == SortType.Up)
-			{
-				int num2 = serverBrowserServer2.players.CompareTo(serverBrowserServer3.players);
-				if (num2 != 0)
+			case ServerSortType.Name:
+				num3 = text.CompareTo(strB) * ((this.sortDirection == ServerSortDirection.Ascending) ? 1 : -1);
+				break;
+			case ServerSortType.Players:
+				num3 = num.CompareTo(value) * ((this.sortDirection == ServerSortDirection.Ascending) ? 1 : -1);
+				if (num3 == 0)
 				{
-					return num2;
+					num3 = text.CompareTo(strB);
 				}
-				return serverBrowserServer2.name.CompareTo(serverBrowserServer3.name);
-			}
-			else if (this.playersSortType == SortType.Down)
-			{
-				int num3 = serverBrowserServer3.players.CompareTo(serverBrowserServer2.players);
-				if (num3 != 0)
+				break;
+			case ServerSortType.Ping:
+				num3 = num2.CompareTo(value2) * ((this.sortDirection == ServerSortDirection.Ascending) ? 1 : -1);
+				if (num3 == 0)
 				{
-					return num3;
+					num3 = text.CompareTo(strB);
 				}
-				return serverBrowserServer2.name.CompareTo(serverBrowserServer3.name);
+				break;
 			}
-			else if (this.pingSortType == SortType.Down)
-			{
-				int num4 = value.CompareTo(value2);
-				if (num4 != 0)
-				{
-					return num4;
-				}
-				return serverBrowserServer2.name.CompareTo(serverBrowserServer3.name);
-			}
-			else
-			{
-				if (this.pingSortType != SortType.Up)
-				{
-					return 0;
-				}
-				int num5 = value2.CompareTo(value);
-				if (num5 != 0)
-				{
-					return num5;
-				}
-				return serverBrowserServer2.name.CompareTo(serverBrowserServer3.name);
-			}
+			return num3;
 		});
-		this.serverContainer.Clear();
-		foreach (TemplateContainer templateContainer in this.serverButtons)
+	}
+
+	// Token: 0x06000D4B RID: 3403 RVA: 0x0003F004 File Offset: 0x0003D204
+	private void FilterServers()
+	{
+		foreach (EndPoint endPoint in this.endPointVisualElementMap.Keys)
 		{
-			Dictionary<string, object> dictionary = templateContainer.userData as Dictionary<string, object>;
-			ServerBrowserServer serverBrowserServer = dictionary["server"] as ServerBrowserServer;
-			long num = (long)dictionary["ping"];
-			if ((string.IsNullOrEmpty(this.searchNeedle) || serverBrowserServer.name.ToLower().Contains(this.searchNeedle.ToLower())) && (num <= (long)this.maximumPing || this.maximumPing == 0) && (serverBrowserServer.players > 0 || this.showEmpty) && (serverBrowserServer.players < serverBrowserServer.maxPlayers || this.showFull))
-			{
-				templateContainer.style.display = DisplayStyle.Flex;
-			}
-			else
-			{
-				templateContainer.style.display = DisplayStyle.None;
-			}
-			this.serverContainer.Add(templateContainer);
+			this.FilterServer(endPoint);
 		}
 	}
 
-	// Token: 0x06000AC6 RID: 2758 RVA: 0x0000DD82 File Offset: 0x0000BF82
-	private void OnClickServer(ServerBrowserServer serverBrowserServer)
+	// Token: 0x06000D4C RID: 3404 RVA: 0x0003F05C File Offset: 0x0003D25C
+	private void FilterServer(EndPoint endPoint)
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_Client_OnServerBrowserClickServer", new Dictionary<string, object>
+		if (!this.endPointVisualElementMap.ContainsKey(endPoint))
+		{
+			return;
+		}
+		VisualElement visualElement = this.endPointVisualElementMap[endPoint];
+		ServerPreviewData serverPreviewData = this.GetServerPreviewData(endPoint);
+		bool flag;
+		if (serverPreviewData == null)
+		{
+			string text = endPoint.ipAddress.ToLower();
+			string value = string.IsNullOrEmpty(this.searchTextField.value) ? null : this.searchTextField.value.ToLower();
+			flag = ((string.IsNullOrEmpty(value) || text.Contains(value)) && this.showUnreachableToggle.value);
+		}
+		else
+		{
+			string text2 = serverPreviewData.name.ToLower();
+			string value2 = string.IsNullOrEmpty(this.searchTextField.value) ? null : this.searchTextField.value.ToLower();
+			flag = ((string.IsNullOrEmpty(value2) || text2.Contains(value2)) && serverPreviewData.ping <= this.maxPingTextField.value && (serverPreviewData.players > 0 || this.showEmptyToggle.value) && (serverPreviewData.players < serverPreviewData.maxPlayers || this.showFullToggle.value) && (!serverPreviewData.isPasswordProtected || this.showPasswordProtectedToggle.value) && (serverPreviewData.clientRequiredModIds.Length == 0 || this.showModdedToggle.value));
+		}
+		visualElement.style.display = (flag ? DisplayStyle.Flex : DisplayStyle.None);
+	}
+
+	// Token: 0x06000D4D RID: 3405 RVA: 0x0003F1B8 File Offset: 0x0003D3B8
+	public void ShowFilters()
+	{
+		this.filters.style.display = DisplayStyle.Flex;
+	}
+
+	// Token: 0x06000D4E RID: 3406 RVA: 0x0003F1D0 File Offset: 0x0003D3D0
+	public void HideFilters()
+	{
+		this.filters.style.display = DisplayStyle.None;
+	}
+
+	// Token: 0x06000D4F RID: 3407 RVA: 0x0003F1E8 File Offset: 0x0003D3E8
+	private ServerPreviewData PingServer(EndPoint endPoint, int connectTimeout, int responseTimeout)
+	{
+		TCPClient tcpClient = new TCPClient(endPoint, connectTimeout, 1000);
+		double pingTimestamp = 0.0;
+		ServerPreviewData previewData = null;
+		ManualResetEventSlim responseEvent = new ManualResetEventSlim(false);
+		tcpClient.OnConnected += delegate()
+		{
+			string message = JsonSerializer.Serialize<TCPServerPreviewRequest>(new TCPServerPreviewRequest(), null);
+			tcpClient.SendMessage(message);
+		};
+		tcpClient.OnMessageSent += delegate(string message)
+		{
+			try
+			{
+				if (JsonSerializer.Deserialize<TCPServerMessage>(message, null).type == TCPServerMessageType.PreviewRequest)
+				{
+					pingTimestamp = Utils.GetTimestamp();
+				}
+			}
+			catch (Exception ex)
+			{
+				UIServerBrowser.Logger.Error(string.Format("Error parsing message sent to {0}: {1}", endPoint, ex.Message));
+			}
+		};
+		tcpClient.OnMessageReceived += delegate(string message)
+		{
+			try
+			{
+				if (JsonSerializer.Deserialize<TCPServerMessage>(message, null).type == TCPServerMessageType.PreviewResponse)
+				{
+					TCPServerPreviewResponse tcpserverPreviewResponse = JsonSerializer.Deserialize<TCPServerPreviewResponse>(message, null);
+					int ping = (int)(Utils.GetTimestamp() - pingTimestamp);
+					previewData = new ServerPreviewData
+					{
+						name = tcpserverPreviewResponse.name,
+						players = tcpserverPreviewResponse.players,
+						maxPlayers = tcpserverPreviewResponse.maxPlayers,
+						isPasswordProtected = tcpserverPreviewResponse.isPasswordProtected,
+						clientRequiredModIds = tcpserverPreviewResponse.clientRequiredModIds,
+						ping = ping
+					};
+					responseEvent.Set();
+				}
+			}
+			catch (Exception ex)
+			{
+				UIServerBrowser.Logger.Error(string.Format("Error parsing message from {0}: {1}", endPoint, ex.Message));
+			}
+		};
+		tcpClient.Connect();
+		if (tcpClient.IsConnected)
+		{
+			responseEvent.Wait(responseTimeout);
+			tcpClient.Disconnect();
+		}
+		return previewData;
+	}
+
+	// Token: 0x06000D50 RID: 3408 RVA: 0x0003F2B6 File Offset: 0x0003D4B6
+	private void OnClickNameSort()
+	{
+		if (this.sortType == ServerSortType.Name)
+		{
+			this.sortDirection = ((this.sortDirection == ServerSortDirection.Ascending) ? ServerSortDirection.Descending : ServerSortDirection.Ascending);
+		}
+		else
+		{
+			this.sortType = ServerSortType.Name;
+			this.sortDirection = ServerSortDirection.Ascending;
+		}
+		this.StyleSortButtons();
+		this.SortServers();
+	}
+
+	// Token: 0x06000D51 RID: 3409 RVA: 0x0003F2EE File Offset: 0x0003D4EE
+	private void OnClickPlayersSort()
+	{
+		if (this.sortType == ServerSortType.Players)
+		{
+			this.sortDirection = ((this.sortDirection == ServerSortDirection.Ascending) ? ServerSortDirection.Descending : ServerSortDirection.Ascending);
+		}
+		else
+		{
+			this.sortType = ServerSortType.Players;
+			this.sortDirection = ServerSortDirection.Descending;
+		}
+		this.StyleSortButtons();
+		this.SortServers();
+	}
+
+	// Token: 0x06000D52 RID: 3410 RVA: 0x0003F327 File Offset: 0x0003D527
+	private void OnClickPingSort()
+	{
+		if (this.sortType == ServerSortType.Ping)
+		{
+			this.sortDirection = ((this.sortDirection == ServerSortDirection.Ascending) ? ServerSortDirection.Descending : ServerSortDirection.Ascending);
+		}
+		else
+		{
+			this.sortType = ServerSortType.Ping;
+			this.sortDirection = ServerSortDirection.Ascending;
+		}
+		this.StyleSortButtons();
+		this.SortServers();
+	}
+
+	// Token: 0x06000D53 RID: 3411 RVA: 0x0003F360 File Offset: 0x0003D560
+	private void OnServerBrowserClickClose()
+	{
+		EventManager.TriggerEvent("Event_OnServerBrowserClickClose", null);
+	}
+
+	// Token: 0x06000D54 RID: 3412 RVA: 0x0003F36D File Offset: 0x0003D56D
+	private void OnClickRefresh()
+	{
+		EventManager.TriggerEvent("Event_OnServerBrowserClickRefresh", null);
+	}
+
+	// Token: 0x06000D55 RID: 3413 RVA: 0x0003F37A File Offset: 0x0003D57A
+	private void OnClickNewServer()
+	{
+		EventManager.TriggerEvent("Event_OnServerBrowserClickNewServer", null);
+	}
+
+	// Token: 0x06000D56 RID: 3414 RVA: 0x0003F387 File Offset: 0x0003D587
+	private void OnClickFilters()
+	{
+		EventManager.TriggerEvent("Event_OnServerBrowserClickFilters", null);
+	}
+
+	// Token: 0x06000D57 RID: 3415 RVA: 0x0003F394 File Offset: 0x0003D594
+	private void OnClickServer(ClickEvent e, EndPoint endPoint)
+	{
+		EventManager.TriggerEvent("Event_OnServerBrowserClickEndPoint", new Dictionary<string, object>
 		{
 			{
-				"serverBrowserServer",
-				serverBrowserServer
+				"endPoint",
+				endPoint
 			}
 		});
 	}
 
-	// Token: 0x06000AC9 RID: 2761 RVA: 0x0003E320 File Offset: 0x0003C520
-	protected override void __initializeVariables()
+	// Token: 0x06000D58 RID: 3416 RVA: 0x0003F3B1 File Offset: 0x0003D5B1
+	private void OnFiltersClickClose()
 	{
-		base.__initializeVariables();
+		EventManager.TriggerEvent("Event_OnServerBrowserFiltersClickClose", null);
 	}
 
-	// Token: 0x06000ACA RID: 2762 RVA: 0x0000DDD8 File Offset: 0x0000BFD8
-	protected override void __initializeRpcs()
+	// Token: 0x06000D59 RID: 3417 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeSearchTextField(ChangeEvent<string> e)
 	{
-		base.__initializeRpcs();
+		this.FilterServers();
 	}
 
-	// Token: 0x06000ACB RID: 2763 RVA: 0x0000DDE2 File Offset: 0x0000BFE2
-	protected internal override string __getTypeName()
+	// Token: 0x06000D5A RID: 3418 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeMaxPingTextField(ChangeEvent<int> e)
 	{
-		return "UIServerBrowser";
+		this.FilterServers();
 	}
 
-	// Token: 0x04000634 RID: 1588
-	[Header("Components")]
-	public VisualTreeAsset serverButtonAsset;
+	// Token: 0x06000D5B RID: 3419 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeShowFullToggle(ChangeEvent<bool> e)
+	{
+		this.FilterServers();
+	}
 
-	// Token: 0x04000635 RID: 1589
-	private VisualElement serverContainer;
+	// Token: 0x06000D5C RID: 3420 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeShowEmptyToggle(ChangeEvent<bool> e)
+	{
+		this.FilterServers();
+	}
 
-	// Token: 0x04000636 RID: 1590
-	private Button nameHeaderButton;
+	// Token: 0x06000D5D RID: 3421 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeShowPasswordProtectedToggle(ChangeEvent<bool> e)
+	{
+		this.FilterServers();
+	}
 
-	// Token: 0x04000637 RID: 1591
-	private Button playersHeaderButton;
+	// Token: 0x06000D5E RID: 3422 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeShowModdedToggle(ChangeEvent<bool> e)
+	{
+		this.FilterServers();
+	}
 
-	// Token: 0x04000638 RID: 1592
-	private Button pingHeaderButton;
+	// Token: 0x06000D5F RID: 3423 RVA: 0x0003F3BE File Offset: 0x0003D5BE
+	private void OnChangeShowUnreachableToggle(ChangeEvent<bool> e)
+	{
+		this.FilterServers();
+	}
 
-	// Token: 0x04000639 RID: 1593
-	private TextField searchTextField;
+	// Token: 0x040007F1 RID: 2033
+	private static readonly global::Logger Logger = new global::Logger("UIServerBrowser");
 
-	// Token: 0x0400063A RID: 1594
-	private IntegerField maximumPingIntegerField;
+	// Token: 0x040007F2 RID: 2034
+	[Header("References")]
+	[SerializeField]
+	private VisualTreeAsset serverAsset;
 
-	// Token: 0x0400063B RID: 1595
-	private Toggle showFullToggle;
+	// Token: 0x040007F3 RID: 2035
+	private VisualElement serverBrowser;
 
-	// Token: 0x0400063C RID: 1596
-	private Toggle showEmptyToggle;
+	// Token: 0x040007F4 RID: 2036
+	private VisualElement filters;
 
-	// Token: 0x0400063D RID: 1597
-	private Button closeButton;
+	// Token: 0x040007F5 RID: 2037
+	private IconButton closeIconButton;
 
-	// Token: 0x0400063E RID: 1598
+	// Token: 0x040007F6 RID: 2038
+	private VisualElement serverList;
+
+	// Token: 0x040007F7 RID: 2039
+	private Button nameButton;
+
+	// Token: 0x040007F8 RID: 2040
+	private Button playersButton;
+
+	// Token: 0x040007F9 RID: 2041
+	private Button pingButton;
+
+	// Token: 0x040007FA RID: 2042
 	private Button refreshButton;
 
-	// Token: 0x0400063F RID: 1599
-	private Button serverLauncherButton;
+	// Token: 0x040007FB RID: 2043
+	private Button newServerButton;
 
-	// Token: 0x04000640 RID: 1600
-	private SortType nameSortType;
+	// Token: 0x040007FC RID: 2044
+	private Button filtersButton;
 
-	// Token: 0x04000641 RID: 1601
-	private SortType playersSortType;
+	// Token: 0x040007FD RID: 2045
+	private IconButton filtersCloseIconButton;
 
-	// Token: 0x04000642 RID: 1602
-	private SortType pingSortType;
+	// Token: 0x040007FE RID: 2046
+	private TextField searchTextField;
 
-	// Token: 0x04000643 RID: 1603
-	private string searchNeedle;
+	// Token: 0x040007FF RID: 2047
+	private IntegerField maxPingTextField;
 
-	// Token: 0x04000644 RID: 1604
-	private int maximumPing = 100;
+	// Token: 0x04000800 RID: 2048
+	private Toggle showFullToggle;
 
-	// Token: 0x04000645 RID: 1605
-	private bool showFull = true;
+	// Token: 0x04000801 RID: 2049
+	private Toggle showEmptyToggle;
 
-	// Token: 0x04000646 RID: 1606
-	private bool showEmpty = true;
+	// Token: 0x04000802 RID: 2050
+	private Toggle showPasswordProtectedToggle;
 
-	// Token: 0x04000647 RID: 1607
-	private List<ServerBrowserServer> servers = new List<ServerBrowserServer>();
+	// Token: 0x04000803 RID: 2051
+	private Toggle showModdedToggle;
 
-	// Token: 0x04000648 RID: 1608
-	private List<TemplateContainer> serverButtons = new List<TemplateContainer>();
+	// Token: 0x04000804 RID: 2052
+	private Toggle showUnreachableToggle;
+
+	// Token: 0x04000805 RID: 2053
+	private Dictionary<EndPoint, VisualElement> endPointVisualElementMap = new Dictionary<EndPoint, VisualElement>();
+
+	// Token: 0x04000806 RID: 2054
+	private ServerSortType sortType;
+
+	// Token: 0x04000807 RID: 2055
+	private ServerSortDirection sortDirection;
 }

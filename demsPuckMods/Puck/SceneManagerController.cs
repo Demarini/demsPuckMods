@@ -1,50 +1,49 @@
 ﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
 
-// Token: 0x02000094 RID: 148
-public class SceneManagerController : MonoBehaviour
+// Token: 0x02000118 RID: 280
+public static class SceneManagerController
 {
-	// Token: 0x060003AE RID: 942 RVA: 0x00009501 File Offset: 0x00007701
-	private void Awake()
+	// Token: 0x060007BB RID: 1979 RVA: 0x000260D4 File Offset: 0x000242D4
+	public static void Initialize()
 	{
-		this.sceneManager = base.GetComponent<SceneManager>();
+		EventManager.AddEventListener("Event_Server_OnServerStarted", new Action<Dictionary<string, object>>(SceneManagerController.Event_Server_OnServerStarted));
+		EventManager.AddEventListener("Event_Server_OnServerStopped", new Action<Dictionary<string, object>>(SceneManagerController.Event_Server_OnServerStopped));
+		EventManager.AddEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(SceneManagerController.Event_OnClientStopped));
+		if (!ApplicationManager.IsDedicatedGameServer)
+		{
+			SceneManager.LoadScene("locker_room");
+		}
 	}
 
-	// Token: 0x060003AF RID: 943 RVA: 0x0001AD9C File Offset: 0x00018F9C
-	private void Start()
+	// Token: 0x060007BC RID: 1980 RVA: 0x00026134 File Offset: 0x00024334
+	public static void Dispose()
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Server_OnBeforeServerStarted", new Action<Dictionary<string, object>>(this.Event_Server_OnBeforeServerStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnTransportFailure", new Action<Dictionary<string, object>>(this.Event_Client_OnTransportFailure));
-		MonoBehaviourSingleton<EventManager>.Instance.AddEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
+		EventManager.RemoveEventListener("Event_Server_OnServerStarted", new Action<Dictionary<string, object>>(SceneManagerController.Event_Server_OnServerStarted));
+		EventManager.RemoveEventListener("Event_Server_OnServerStopped", new Action<Dictionary<string, object>>(SceneManagerController.Event_Server_OnServerStopped));
+		EventManager.RemoveEventListener("Event_OnClientStopped", new Action<Dictionary<string, object>>(SceneManagerController.Event_OnClientStopped));
 	}
 
-	// Token: 0x060003B0 RID: 944 RVA: 0x0001ADFC File Offset: 0x00018FFC
-	private void OnDestroy()
+	// Token: 0x060007BD RID: 1981 RVA: 0x00026183 File Offset: 0x00024383
+	private static void Event_Server_OnServerStarted(Dictionary<string, object> message)
 	{
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Server_OnBeforeServerStarted", new Action<Dictionary<string, object>>(this.Event_Server_OnBeforeServerStarted));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnTransportFailure", new Action<Dictionary<string, object>>(this.Event_Client_OnTransportFailure));
-		MonoBehaviourSingleton<EventManager>.Instance.RemoveEventListener("Event_Client_OnClientStopped", new Action<Dictionary<string, object>>(this.Event_Client_OnClientStopped));
+		ServerConfig serverConfig = (ServerConfig)message["serverConfig"];
+		SceneManager.InitializeServer();
+		if (serverConfig.level == "default")
+		{
+			SceneManager.LoadScene("level_default");
+		}
 	}
 
-	// Token: 0x060003B1 RID: 945 RVA: 0x0000950F File Offset: 0x0000770F
-	private void Event_Server_OnBeforeServerStarted(Dictionary<string, object> message)
+	// Token: 0x060007BE RID: 1982 RVA: 0x000261B5 File Offset: 0x000243B5
+	private static void Event_Server_OnServerStopped(Dictionary<string, object> message)
 	{
-		this.sceneManager.LoadLevel1Scene();
+		SceneManager.DisposeServer();
 	}
 
-	// Token: 0x060003B2 RID: 946 RVA: 0x0000951C File Offset: 0x0000771C
-	private void Event_Client_OnTransportFailure(Dictionary<string, object> message)
+	// Token: 0x060007BF RID: 1983 RVA: 0x000261BC File Offset: 0x000243BC
+	private static void Event_OnClientStopped(Dictionary<string, object> message)
 	{
-		this.sceneManager.LoadChangingRoomScene();
+		SceneManager.LoadScene("locker_room");
 	}
-
-	// Token: 0x060003B3 RID: 947 RVA: 0x0000951C File Offset: 0x0000771C
-	private void Event_Client_OnClientStopped(Dictionary<string, object> message)
-	{
-		this.sceneManager.LoadChangingRoomScene();
-	}
-
-	// Token: 0x0400021D RID: 541
-	private SceneManager sceneManager;
 }

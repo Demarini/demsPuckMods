@@ -1,13 +1,12 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000019 RID: 25
+// Token: 0x0200005A RID: 90
 public class PuckElevationIndicator : MonoBehaviour
 {
-	// Token: 0x1700000B RID: 11
-	// (get) Token: 0x060000BA RID: 186 RVA: 0x000073F0 File Offset: 0x000055F0
-	// (set) Token: 0x060000BB RID: 187 RVA: 0x000073F8 File Offset: 0x000055F8
-	[HideInInspector]
+	// Token: 0x17000058 RID: 88
+	// (get) Token: 0x06000302 RID: 770 RVA: 0x00012B12 File Offset: 0x00010D12
+	// (set) Token: 0x06000303 RID: 771 RVA: 0x00012B1A File Offset: 0x00010D1A
 	public bool IsVisible
 	{
 		get
@@ -22,7 +21,7 @@ public class PuckElevationIndicator : MonoBehaviour
 		}
 	}
 
-	// Token: 0x060000BC RID: 188 RVA: 0x00007423 File Offset: 0x00005623
+	// Token: 0x06000304 RID: 772 RVA: 0x00012B45 File Offset: 0x00010D45
 	private void Awake()
 	{
 		this.lineRenderer.positionCount = 2;
@@ -31,13 +30,13 @@ public class PuckElevationIndicator : MonoBehaviour
 		this.lineRenderer.enabled = false;
 	}
 
-	// Token: 0x060000BD RID: 189 RVA: 0x0000745A File Offset: 0x0000565A
+	// Token: 0x06000305 RID: 773 RVA: 0x00012B7C File Offset: 0x00010D7C
 	private void OnDestroy()
 	{
-		UnityEngine.Object.Destroy(this.material);
+		Object.Destroy(this.material);
 	}
 
-	// Token: 0x060000BE RID: 190 RVA: 0x000110F0 File Offset: 0x0000F2F0
+	// Token: 0x06000306 RID: 774 RVA: 0x00012B8C File Offset: 0x00010D8C
 	private void Update()
 	{
 		if (!this.IsVisible)
@@ -64,38 +63,38 @@ public class PuckElevationIndicator : MonoBehaviour
 		this.lineRenderer.enabled = false;
 	}
 
-	// Token: 0x060000BF RID: 191 RVA: 0x00007467 File Offset: 0x00005667
+	// Token: 0x06000307 RID: 775 RVA: 0x00012CB8 File Offset: 0x00010EB8
 	private void UpdateLineRendererPositions(Vector3 hitPosition)
 	{
 		this.lineRenderer.SetPosition(0, hitPosition);
 		this.lineRenderer.SetPosition(1, base.transform.position);
 	}
 
-	// Token: 0x0400004E RID: 78
-	[Header("References")]
-	[SerializeField]
-	private MeshRenderer planeMeshRenderer;
-
-	// Token: 0x0400004F RID: 79
-	[SerializeField]
-	private LineRenderer lineRenderer;
-
-	// Token: 0x04000050 RID: 80
+	// Token: 0x0400021D RID: 541
 	[Header("Settings")]
 	[SerializeField]
 	private float maximumDistance = 15f;
 
-	// Token: 0x04000051 RID: 81
+	// Token: 0x0400021E RID: 542
 	[SerializeField]
 	private float raycastVerticalOffset = 0.01f;
 
-	// Token: 0x04000052 RID: 82
+	// Token: 0x0400021F RID: 543
 	[SerializeField]
 	private LayerMask raycastLayerMask;
 
-	// Token: 0x04000053 RID: 83
+	// Token: 0x04000220 RID: 544
+	[Header("References")]
+	[SerializeField]
+	private MeshRenderer planeMeshRenderer;
+
+	// Token: 0x04000221 RID: 545
+	[SerializeField]
+	private LineRenderer lineRenderer;
+
+	// Token: 0x04000222 RID: 546
 	private bool isVisible;
 
-	// Token: 0x04000054 RID: 84
+	// Token: 0x04000223 RID: 547
 	private Material material;
 }

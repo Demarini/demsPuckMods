@@ -5,13 +5,12 @@ using DG.Tweening.CustomPlugins;
 using DG.Tweening.Plugins.Options;
 using UnityEngine;
 
-// Token: 0x020000DC RID: 220
+// Token: 0x02000032 RID: 50
 public class PlayerLegPad : MonoBehaviour
 {
-	// Token: 0x17000099 RID: 153
-	// (get) Token: 0x0600069E RID: 1694 RVA: 0x0000B40E File Offset: 0x0000960E
-	// (set) Token: 0x0600069F RID: 1695 RVA: 0x0000B416 File Offset: 0x00009616
-	[HideInInspector]
+	// Token: 0x17000013 RID: 19
+	// (get) Token: 0x060000F4 RID: 244 RVA: 0x00004F66 File Offset: 0x00003166
+	// (set) Token: 0x060000F5 RID: 245 RVA: 0x00004F6E File Offset: 0x0000316E
 	public PlayerLegPadState State
 	{
 		get
@@ -25,14 +24,14 @@ public class PlayerLegPad : MonoBehaviour
 		}
 	}
 
-	// Token: 0x060006A0 RID: 1696 RVA: 0x0000B42C File Offset: 0x0000962C
+	// Token: 0x060000F6 RID: 246 RVA: 0x00004F84 File Offset: 0x00003184
 	private void Awake()
 	{
 		this.localPosition = base.transform.localPosition;
 		this.localRotation = base.transform.localRotation;
 	}
 
-	// Token: 0x060006A1 RID: 1697 RVA: 0x00026FA0 File Offset: 0x000251A0
+	// Token: 0x060000F7 RID: 247 RVA: 0x00004FA8 File Offset: 0x000031A8
 	private void Update()
 	{
 		this.ShootLegPadRaycast();
@@ -40,12 +39,12 @@ public class PlayerLegPad : MonoBehaviour
 		base.transform.localRotation = this.localRotation;
 	}
 
-	// Token: 0x060006A2 RID: 1698 RVA: 0x00006C1B File Offset: 0x00004E1B
+	// Token: 0x060000F8 RID: 248 RVA: 0x00002111 File Offset: 0x00000311
 	private void FixedUpdate()
 	{
 	}
 
-	// Token: 0x060006A3 RID: 1699 RVA: 0x0000B450 File Offset: 0x00009650
+	// Token: 0x060000F9 RID: 249 RVA: 0x00004FF8 File Offset: 0x000031F8
 	private void OnDestroy()
 	{
 		Tween tween = this.localPositionTween;
@@ -61,7 +60,7 @@ public class PlayerLegPad : MonoBehaviour
 		tween2.Kill(false);
 	}
 
-	// Token: 0x060006A4 RID: 1700 RVA: 0x00026FF0 File Offset: 0x000251F0
+	// Token: 0x060000FA RID: 250 RVA: 0x00005020 File Offset: 0x00003220
 	public void ShootLegPadRaycast()
 	{
 		Vector3 vector = base.transform.parent.TransformPoint(this.localPosition);
@@ -78,7 +77,7 @@ public class PlayerLegPad : MonoBehaviour
 		this.localYPosition = base.transform.parent.InverseTransformPoint(vector + vector2 * this.raycastDistance).y + this.localPosition.y;
 	}
 
-	// Token: 0x060006A5 RID: 1701 RVA: 0x000270F8 File Offset: 0x000252F8
+	// Token: 0x060000FB RID: 251 RVA: 0x00005128 File Offset: 0x00003328
 	private void OnStateChanged(PlayerLegPadState oldState, PlayerLegPadState newState)
 	{
 		Tween tween = this.localPositionTween;
@@ -106,40 +105,40 @@ public class PlayerLegPad : MonoBehaviour
 		}, this.positions[newState].localRotation, this.transitionDuration);
 	}
 
-	// Token: 0x040003CA RID: 970
-	[Header("References")]
-	[SerializeField]
-	private SerializedDictionary<PlayerLegPadState, Transform> positions = new SerializedDictionary<PlayerLegPadState, Transform>();
-
-	// Token: 0x040003CB RID: 971
+	// Token: 0x040000AC RID: 172
 	[Header("Settings")]
 	[SerializeField]
 	private float raycastDistance = 1f;
 
-	// Token: 0x040003CC RID: 972
+	// Token: 0x040000AD RID: 173
 	[SerializeField]
 	private float transitionDuration = 0.15f;
 
-	// Token: 0x040003CD RID: 973
+	// Token: 0x040000AE RID: 174
 	[Space(20f)]
 	[SerializeField]
 	private LayerMask raycastLayerMask;
 
-	// Token: 0x040003CE RID: 974
+	// Token: 0x040000AF RID: 175
+	[Header("References")]
+	[SerializeField]
+	private SerializedDictionary<PlayerLegPadState, Transform> positions = new SerializedDictionary<PlayerLegPadState, Transform>();
+
+	// Token: 0x040000B0 RID: 176
 	private PlayerLegPadState state;
 
-	// Token: 0x040003CF RID: 975
+	// Token: 0x040000B1 RID: 177
 	private Vector3 localPosition = Vector3.zero;
 
-	// Token: 0x040003D0 RID: 976
+	// Token: 0x040000B2 RID: 178
 	private float localYPosition;
 
-	// Token: 0x040003D1 RID: 977
+	// Token: 0x040000B3 RID: 179
 	private Quaternion localRotation = Quaternion.identity;
 
-	// Token: 0x040003D2 RID: 978
+	// Token: 0x040000B4 RID: 180
 	private Tween localPositionTween;
 
-	// Token: 0x040003D3 RID: 979
+	// Token: 0x040000B5 RID: 181
 	private Tween localRotationTween;
 }

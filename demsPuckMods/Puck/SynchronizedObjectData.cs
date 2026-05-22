@@ -1,10 +1,10 @@
 ﻿using System;
 using Unity.Netcode;
 
-// Token: 0x020000B6 RID: 182
+// Token: 0x02000148 RID: 328
 public struct SynchronizedObjectData : INetworkSerializable, IEquatable<SynchronizedObjectData>
 {
-	// Token: 0x0600056B RID: 1387 RVA: 0x00022240 File Offset: 0x00020440
+	// Token: 0x060009DB RID: 2523 RVA: 0x0002EE6C File Offset: 0x0002D06C
 	public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
 	{
 		if (serializer.IsReader)
@@ -31,33 +31,33 @@ public struct SynchronizedObjectData : INetworkSerializable, IEquatable<Synchron
 		fastBufferWriter.WriteValueSafe<short>(this.Rw, default(FastBufferWriter.ForPrimitives));
 	}
 
-	// Token: 0x0600056C RID: 1388 RVA: 0x000223CC File Offset: 0x000205CC
+	// Token: 0x060009DC RID: 2524 RVA: 0x0002EFF8 File Offset: 0x0002D1F8
 	public bool Equals(SynchronizedObjectData other)
 	{
 		return this.NetworkObjectId == other.NetworkObjectId && this.X == other.X && this.Y == other.Y && this.Z == other.Z && this.Rx == other.Rx && this.Ry == other.Ry && this.Rz == other.Rz && this.Rw == other.Rw;
 	}
 
-	// Token: 0x040002EC RID: 748
+	// Token: 0x040005B8 RID: 1464
 	public ushort NetworkObjectId;
 
-	// Token: 0x040002ED RID: 749
+	// Token: 0x040005B9 RID: 1465
 	public short X;
 
-	// Token: 0x040002EE RID: 750
+	// Token: 0x040005BA RID: 1466
 	public short Y;
 
-	// Token: 0x040002EF RID: 751
+	// Token: 0x040005BB RID: 1467
 	public short Z;
 
-	// Token: 0x040002F0 RID: 752
+	// Token: 0x040005BC RID: 1468
 	public short Rx;
 
-	// Token: 0x040002F1 RID: 753
+	// Token: 0x040005BD RID: 1469
 	public short Ry;
 
-	// Token: 0x040002F2 RID: 754
+	// Token: 0x040005BE RID: 1470
 	public short Rz;
 
-	// Token: 0x040002F3 RID: 755
+	// Token: 0x040005BF RID: 1471
 	public short Rw;
 }

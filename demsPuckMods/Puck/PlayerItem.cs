@@ -1,15 +1,15 @@
 ﻿using System;
 
-// Token: 0x0200014D RID: 333
+// Token: 0x02000233 RID: 563
 public class PlayerItem
 {
-	// Token: 0x1700010B RID: 267
-	// (get) Token: 0x06000BDE RID: 3038 RVA: 0x0000ED91 File Offset: 0x0000CF91
-	// (set) Token: 0x06000BDF RID: 3039 RVA: 0x0000ED99 File Offset: 0x0000CF99
+	// Token: 0x1700016B RID: 363
+	// (get) Token: 0x06001018 RID: 4120 RVA: 0x00047E58 File Offset: 0x00046058
+	// (set) Token: 0x06001019 RID: 4121 RVA: 0x00047E60 File Offset: 0x00046060
 	public int id { get; set; }
 
-	// Token: 0x1700010C RID: 268
-	// (get) Token: 0x06000BE0 RID: 3040 RVA: 0x0000EDA2 File Offset: 0x0000CFA2
-	// (set) Token: 0x06000BE1 RID: 3041 RVA: 0x0000EDAA File Offset: 0x0000CFAA
+	// Token: 0x1700016C RID: 364
+	// (get) Token: 0x0600101A RID: 4122 RVA: 0x00047E69 File Offset: 0x00046069
+	// (set) Token: 0x0600101B RID: 4123 RVA: 0x00047E71 File Offset: 0x00046071
 	public int itemId { get; set; }
 }

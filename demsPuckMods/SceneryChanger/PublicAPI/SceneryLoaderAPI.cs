@@ -90,6 +90,20 @@ namespace SceneryChanger.PublicAPI
                     return Array.Empty<string>();
                 }
 
+                // If the bundle is already loaded (e.g., it's the currently active scene),
+                // Unity refuses to LoadFromFile it again. Reuse the loaded instance instead.
+                string bundleNameNoExt = Path.GetFileNameWithoutExtension(bundlePath);
+                var alreadyLoaded = AssetBundle.GetAllLoadedAssetBundles()
+                    .FirstOrDefault(b => string.Equals(b.name, bundleNameNoExt, StringComparison.OrdinalIgnoreCase));
+                if (alreadyLoaded != null)
+                {
+                    return alreadyLoaded.GetAllAssetNames()
+                        .Where(n => n.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+                        .Select(Path.GetFileNameWithoutExtension)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                }
+
                 var ab = AssetBundle.LoadFromFile(bundlePath);
                 if (ab == null)
                 {
@@ -160,6 +174,13 @@ namespace SceneryChanger.PublicAPI
                 };
 
                 Debug.Log($"[SceneryLoaderAPI] LoadScene requested: bundle='{si.bundleName}' prefab='{si.prefabName}' skybox='{si.skyboxName}' folder='{folderPath}'");
+
+                // Mirror the choice into the local config so practice mode and the level_default
+                // local-fallback path pick up the same scene on the next coordinator pass. Without
+                // this, an API-driven load races with SceneryLoader's own config-driven auto-load
+                // (practice especially) and the config-driven load preempts.
+                PersistAsLocalDefault(si);
+
                 // The pipeline fires NotifyLoaded() on success — no need to mirror the event here.
                 RinkSceneLoader.LoadSceneAsync(default(UnityEngine.SceneManagement.Scene), si, LoadSource.ClientApi, success =>
                 {
@@ -190,6 +211,11 @@ namespace SceneryChanger.PublicAPI
                     return false;
                 }
                 Debug.Log("[SceneryLoaderAPI] UnloadCurrentScene requested.");
+
+                // Mirror the unload into local config: flip useSceneLocally off so practice mode
+                // and the local-fallback path don't auto-reload a scene we just unloaded.
+                ClearLocalDefault();
+
                 // The pipeline fires NotifyUnloaded() on completion — no need to mirror the event here.
                 RinkSceneLoader.UnloadSceneAsync(null);
                 return true;
@@ -199,6 +225,142 @@ namespace SceneryChanger.PublicAPI
                 Debug.LogError($"[SceneryLoaderAPI] UnloadCurrentScene failed: {e}");
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Set the in-bundle music track volume on the currently-loaded scene. Range [0,1];
+        /// values outside the range are clamped. Effective immediately — no reload needed.
+        /// No-op if no scene is loaded or the bundle has no music. The value is not persisted
+        /// to <c>AssetInformation.local.json</c>; callers that want persistence should write
+        /// the file themselves.
+        /// </summary>
+        public static void SetMusicVolume(float volume)
+        {
+            float v = Mathf.Clamp01(volume);
+            SceneryAudioState.MusicVolume = v;
+            try { Behaviors.UpdateAudioSources.ApplyVolumesNow(); }
+            catch (Exception e) { Debug.LogError($"[SceneryLoaderAPI] SetMusicVolume apply failed: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// Set the in-bundle ambient audio volume on the currently-loaded scene. Range [0,1];
+        /// values outside the range are clamped. Effective immediately. No-op if no scene
+        /// is loaded or the bundle has no ambient track. Not persisted.
+        /// </summary>
+        public static void SetAmbientAudioVolume(float volume)
+        {
+            float v = Mathf.Clamp01(volume);
+            SceneryAudioState.AmbientAudioVolume = v;
+            if (SceneryAudioState.AmbientAudioSource != null)
+                SceneryAudioState.AmbientAudioSource.volume = v;
+        }
+
+        /// <summary>
+        /// Set the goal-crowd-noise multiplier applied on top of the game's StadiumNoise source.
+        /// Range [0,1]; values outside the range are clamped. Effective on the next throttled
+        /// audio tick (≤1s). Not persisted.
+        /// </summary>
+        public static void SetGoalCrowdNoiseVolume(float volume)
+        {
+            float v = Mathf.Clamp01(volume);
+            SceneryAudioState.GoalCrowdNoiseVolume = v;
+            try { Behaviors.UpdateAudioSources.ApplyVolumesNow(); }
+            catch (Exception e) { Debug.LogError($"[SceneryLoaderAPI] SetGoalCrowdNoiseVolume apply failed: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// Show or hide the vanilla rink glass. Effective immediately — no reload needed.
+        /// Not persisted; callers wanting persistence should update <c>AssetInformation.local.json</c>.
+        /// </summary>
+        public static void SetGlassEnabled(bool enabled)
+        {
+            try
+            {
+                if (enabled) RemoveArena.ShowGlass();
+                else RemoveArena.HideGlass();
+            }
+            catch (Exception e) { Debug.LogError($"[SceneryLoaderAPI] SetGlassEnabled apply failed: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// Start or stop in-bundle music playback on the currently-loaded scene. The clip is
+        /// pre-loaded during scene setup regardless of the bundle's <c>musicEnabled</c> default,
+        /// so toggling on plays the existing clip without re-running the load. No-op if no
+        /// MusicSource was set up (e.g. bundle has no Music transform or musicPath).
+        /// </summary>
+        public static void SetMusicEnabled(bool enabled)
+        {
+            var src = SceneryAudioState.MusicSource;
+            if (src == null) return;
+            try
+            {
+                if (enabled)
+                {
+                    if (src.clip != null && !src.isPlaying) src.Play();
+                }
+                else
+                {
+                    if (src.isPlaying) src.Stop();
+                }
+            }
+            catch (Exception e) { Debug.LogError($"[SceneryLoaderAPI] SetMusicEnabled apply failed: {e.Message}"); }
+        }
+
+        /// <summary>
+        /// Start or stop in-bundle ambient audio on the currently-loaded scene. See
+        /// <see cref="SetMusicEnabled"/> for the pre-load semantics.
+        /// </summary>
+        public static void SetAmbientAudioEnabled(bool enabled)
+        {
+            var src = SceneryAudioState.AmbientAudioSource;
+            if (src == null) return;
+            try
+            {
+                if (enabled)
+                {
+                    if (src.clip != null && !src.isPlaying) src.Play();
+                }
+                else
+                {
+                    if (src.isPlaying) src.Stop();
+                }
+            }
+            catch (Exception e) { Debug.LogError($"[SceneryLoaderAPI] SetAmbientAudioEnabled apply failed: {e.Message}"); }
+        }
+
+        // Writes the just-loaded SceneInformation back into ConfigData and persists it.
+        // Keeps the local config in sync with whatever the API driver (typically a UI mod)
+        // last chose, so the loader's own auto-load paths (practice mode + level_default
+        // local fallback) pick up the same scene instead of racing with a stale config.
+        private static void PersistAsLocalDefault(SceneInformation si)
+        {
+            try
+            {
+                var cfg = SceneryLoader.Singletons.ConfigData.Instance;
+                if (cfg.sceneInformation == null) cfg.sceneInformation = new SceneInformation();
+                cfg.sceneInformation.bundleName = si.bundleName ?? string.Empty;
+                cfg.sceneInformation.prefabName = si.prefabName ?? string.Empty;
+                cfg.sceneInformation.skyboxName = si.skyboxName ?? string.Empty;
+                cfg.sceneInformation.contentKey64 = si.contentKey64 ?? string.Empty;
+                cfg.sceneInformation.useSceneLocally = true;
+                SceneryLoader.Singletons.ConfigData.Save();
+            }
+            catch (Exception e) { Debug.LogWarning($"[SceneryLoaderAPI] PersistAsLocalDefault failed: {e.Message}"); }
+        }
+
+        // Sets useSceneLocally=false so the local-fallback paths don't re-load whatever was
+        // just unloaded. Keeps the rest of sceneInformation intact so the bundle/prefab is
+        // still remembered if the user re-enables it later via config.
+        private static void ClearLocalDefault()
+        {
+            try
+            {
+                var cfg = SceneryLoader.Singletons.ConfigData.Instance;
+                if (cfg.sceneInformation == null) cfg.sceneInformation = new SceneInformation();
+                cfg.sceneInformation.useSceneLocally = false;
+                SceneryLoader.Singletons.ConfigData.Save();
+            }
+            catch (Exception e) { Debug.LogWarning($"[SceneryLoaderAPI] ClearLocalDefault failed: {e.Message}"); }
         }
 
         private static string FindBundlePath(string assetBundlesDir)

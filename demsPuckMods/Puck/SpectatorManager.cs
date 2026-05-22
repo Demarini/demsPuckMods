@@ -1,77 +1,100 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
-// Token: 0x020000A8 RID: 168
-public class SpectatorManager : NetworkBehaviourSingleton<SpectatorManager>
+// Token: 0x02000136 RID: 310
+public class SpectatorManager : MonoBehaviourSingleton<SpectatorManager>
 {
-	// Token: 0x060004DD RID: 1245 RVA: 0x0000A03D File Offset: 0x0000823D
-	public void SetSpectatorPositions(List<Transform> spectatorPositions)
+	// Token: 0x06000922 RID: 2338 RVA: 0x0002BC0C File Offset: 0x00029E0C
+	private void Update()
 	{
-		this.spectatorPositions = spectatorPositions;
-		MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnSpectatorPositionsSet", null);
-	}
-
-	// Token: 0x060004DE RID: 1246 RVA: 0x0002064C File Offset: 0x0001E84C
-	public void SpawnSpectators()
-	{
-		if (Application.isBatchMode)
+		int count = this.spectatorPositionSpectatorMap.Values.Count;
+		if (count == 0)
 		{
 			return;
 		}
-		foreach (Transform transform in this.spectatorPositions)
+		List<Spectator> list = this.spectatorPositionSpectatorMap.Values.ToList<Spectator>();
+		for (int i = 0; i < this.spectatorUpdatesPerFrame; i++)
 		{
-			if (UnityEngine.Random.value < this.spectatorDensity)
-			{
-				Spectator item = UnityEngine.Object.Instantiate<Spectator>(this.spectatorPrefab, transform.position, transform.rotation, transform.parent);
-				this.spectators.Add(item);
-			}
+			int index = (this.updateBatch + i) % count;
+			list[index].UpdateAnimation();
 		}
-		Debug.Log(string.Format("[SpectatorManager] Spawned {0} spectators", this.spectators.Count));
+		this.updateBatch = (this.updateBatch + this.spectatorUpdatesPerFrame) % count;
 	}
 
-	// Token: 0x060004DF RID: 1247 RVA: 0x000206F8 File Offset: 0x0001E8F8
-	public void ClearSpectators()
+	// Token: 0x06000923 RID: 2339 RVA: 0x0002BC7C File Offset: 0x00029E7C
+	public void RegisterSpectatorPosition(SpectatorPosition position)
 	{
-		foreach (Spectator spectator in this.spectators)
+		if (this.spectatorPositionSpectatorMap.ContainsKey(position))
 		{
-			UnityEngine.Object.Destroy(spectator.gameObject);
+			return;
 		}
-		this.spectators.Clear();
-		Debug.Log("[SpectatorManager] Cleared spectators");
+		if (Random.value > this.spectatorDensity)
+		{
+			return;
+		}
+		Spectator spectator = Object.Instantiate<Spectator>(this.spectatorPrefab, position.transform.position, position.transform.rotation, base.transform);
+		this.spectatorPositionSpectatorMap[position] = spectator;
+		spectator.RandomizeAppearance();
+		spectator.PlayAnimation(this.currentAnimation);
+		spectator.LookTarget = this.currentLookTarget;
 	}
 
-	// Token: 0x060004E1 RID: 1249 RVA: 0x00020764 File Offset: 0x0001E964
-	protected override void __initializeVariables()
+	// Token: 0x06000924 RID: 2340 RVA: 0x0002BCF9 File Offset: 0x00029EF9
+	public void UnregisterSpectatorPosition(SpectatorPosition position)
 	{
-		base.__initializeVariables();
+		if (!this.spectatorPositionSpectatorMap.ContainsKey(position))
+		{
+			return;
+		}
+		Object.Destroy(this.spectatorPositionSpectatorMap[position].gameObject);
+		this.spectatorPositionSpectatorMap.Remove(position);
 	}
 
-	// Token: 0x060004E2 RID: 1250 RVA: 0x0000A07F File Offset: 0x0000827F
-	protected override void __initializeRpcs()
+	// Token: 0x06000925 RID: 2341 RVA: 0x0002BD30 File Offset: 0x00029F30
+	public void SetSpectatorLookTarget(Transform lookTarget)
 	{
-		base.__initializeRpcs();
+		this.currentLookTarget = lookTarget;
+		foreach (Spectator spectator in this.spectatorPositionSpectatorMap.Values)
+		{
+			spectator.LookTarget = this.currentLookTarget;
+		}
 	}
 
-	// Token: 0x060004E3 RID: 1251 RVA: 0x0000A089 File Offset: 0x00008289
-	protected internal override string __getTypeName()
+	// Token: 0x06000926 RID: 2342 RVA: 0x0002BD94 File Offset: 0x00029F94
+	public void SetSpectatorAnimation(string animationName)
 	{
-		return "SpectatorManager";
+		this.currentAnimation = animationName;
+		foreach (Spectator spectator in this.spectatorPositionSpectatorMap.Values)
+		{
+			spectator.PlayAnimation(this.currentAnimation);
+		}
 	}
 
-	// Token: 0x040002C4 RID: 708
+	// Token: 0x04000569 RID: 1385
 	[Header("Settings")]
 	[SerializeField]
 	private float spectatorDensity = 0.25f;
 
-	// Token: 0x040002C5 RID: 709
+	// Token: 0x0400056A RID: 1386
+	[SerializeField]
+	private int spectatorUpdatesPerFrame = 8;
+
+	// Token: 0x0400056B RID: 1387
 	[Header("Prefabs")]
 	[SerializeField]
 	private Spectator spectatorPrefab;
 
-	// Token: 0x040002C6 RID: 710
-	private List<Transform> spectatorPositions = new List<Transform>();
+	// Token: 0x0400056C RID: 1388
+	private Dictionary<SpectatorPosition, Spectator> spectatorPositionSpectatorMap = new Dictionary<SpectatorPosition, Spectator>();
 
-	// Token: 0x040002C7 RID: 711
-	private List<Spectator> spectators = new List<Spectator>();
+	// Token: 0x0400056D RID: 1389
+	private Transform currentLookTarget;
+
+	// Token: 0x0400056E RID: 1390
+	private string currentAnimation = "Seated";
+
+	// Token: 0x0400056F RID: 1391
+	private int updateBatch;
 }

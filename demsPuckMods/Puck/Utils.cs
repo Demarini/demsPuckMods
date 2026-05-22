@@ -1,17 +1,28 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+using System.Linq;
 using UnityEngine;
-using UnityEngine.UIElements;
 
-// Token: 0x02000170 RID: 368
+// Token: 0x02000205 RID: 517
 public static class Utils
 {
-	// Token: 0x06000C87 RID: 3207 RVA: 0x0004250C File Offset: 0x0004070C
+	// Token: 0x06000F35 RID: 3893 RVA: 0x00046778 File Offset: 0x00044978
+	public static float WrapEulerAngle(float angle)
+	{
+		angle %= 360f;
+		if (angle > 180f)
+		{
+			angle -= 360f;
+		}
+		if (angle < -180f)
+		{
+			angle += 360f;
+		}
+		return angle;
+	}
+
+	// Token: 0x06000F36 RID: 3894 RVA: 0x000467A8 File Offset: 0x000449A8
 	public static Vector3 WrapEulerAngles(Vector3 eulerAngles)
 	{
 		eulerAngles.x %= 360f;
@@ -44,21 +55,7 @@ public static class Utils
 		return eulerAngles;
 	}
 
-	// Token: 0x06000C88 RID: 3208 RVA: 0x000425F8 File Offset: 0x000407F8
-	public static TemplateContainer InstantiateVisualTreeAsset(VisualTreeAsset asset, Position position = Position.Absolute)
-	{
-		TemplateContainer templateContainer = asset.Instantiate();
-		templateContainer.style.display = DisplayStyle.Flex;
-		templateContainer.style.position = position;
-		templateContainer.style.left = 0f;
-		templateContainer.style.top = 0f;
-		templateContainer.style.right = 0f;
-		templateContainer.style.bottom = 0f;
-		templateContainer.pickingMode = PickingMode.Ignore;
-		return templateContainer;
-	}
-
-	// Token: 0x06000C89 RID: 3209 RVA: 0x00042688 File Offset: 0x00040888
+	// Token: 0x06000F37 RID: 3895 RVA: 0x00046894 File Offset: 0x00044A94
 	public static Vector3 RotatePointAroundPivot(Vector3 point, Vector3 pivot, Vector3 angles)
 	{
 		Vector3 vector = point - pivot;
@@ -67,41 +64,25 @@ public static class Utils
 		return point;
 	}
 
-	// Token: 0x06000C8A RID: 3210 RVA: 0x0000F2A8 File Offset: 0x0000D4A8
+	// Token: 0x06000F38 RID: 3896 RVA: 0x000468C0 File Offset: 0x00044AC0
 	public static Vector3 Vector2Clamp(Vector2 value, Vector2 min, Vector2 max)
 	{
 		return new Vector3(Mathf.Clamp(value.x, min.x, max.x), Mathf.Clamp(value.y, min.y, max.y));
 	}
 
-	// Token: 0x06000C8B RID: 3211 RVA: 0x000426B4 File Offset: 0x000408B4
+	// Token: 0x06000F39 RID: 3897 RVA: 0x000468F8 File Offset: 0x00044AF8
 	public static Vector3 Vector3Clamp(Vector3 value, Vector3 min, Vector3 max)
 	{
 		return new Vector3(Mathf.Clamp(value.x, min.x, max.x), Mathf.Clamp(value.y, min.y, max.y), Mathf.Clamp(value.z, min.z, max.z));
 	}
 
-	// Token: 0x06000C8C RID: 3212 RVA: 0x0000F2DD File Offset: 0x0000D4DD
+	// Token: 0x06000F3A RID: 3898 RVA: 0x0004694F File Offset: 0x00044B4F
 	public static Vector3 Vector3Abs(Vector3 value)
 	{
 		return new Vector3(Mathf.Abs(value.x), Mathf.Abs(value.y), Mathf.Abs(value.z));
 	}
 
-	// Token: 0x06000C8D RID: 3213 RVA: 0x0004270C File Offset: 0x0004090C
-	public static Vector3 Vector3Flip(Vector3 value)
-	{
-		return new Vector3((value.x > 0f) ? (-value.x) : Mathf.Abs(value.x), (value.y > 0f) ? (-value.y) : Mathf.Abs(value.y), (value.z > 0f) ? (-value.z) : Mathf.Abs(value.z));
-	}
-
-	// Token: 0x06000C8E RID: 3214 RVA: 0x0000F305 File Offset: 0x0000D505
-	public static Vector3 Vector3Lerp3(Vector3 a, Vector3 b, Vector3 c, float t)
-	{
-		if (t <= 0f)
-		{
-			return Vector3.Lerp(a, b, t + 1f);
-		}
-		return Vector3.Lerp(b, c, t);
-	}
-
-	// Token: 0x06000C8F RID: 3215 RVA: 0x0000F326 File Offset: 0x0000D526
+	// Token: 0x06000F3B RID: 3899 RVA: 0x00046977 File Offset: 0x00044B77
 	public static Vector3 Vector3Slerp3(Vector3 a, Vector3 b, Vector3 c, float t)
 	{
 		if (t <= 0f)
@@ -111,35 +92,36 @@ public static class Utils
 		return Vector3.Slerp(b, c, t);
 	}
 
-	// Token: 0x06000C90 RID: 3216 RVA: 0x0000F347 File Offset: 0x0000D547
+	// Token: 0x06000F3C RID: 3900 RVA: 0x00046998 File Offset: 0x00044B98
 	public static float Map(float value, float from1, float to1, float from2, float to2)
 	{
 		return (value - from1) / (to1 - from1) * (to2 - from2) + from2;
 	}
 
-	// Token: 0x06000C91 RID: 3217 RVA: 0x0000F357 File Offset: 0x0000D557
+	// Token: 0x06000F3D RID: 3901 RVA: 0x000469A8 File Offset: 0x00044BA8
+	public static Quaternion GetLocalLookRotation(Transform transform, Vector3 target)
+	{
+		if (transform.parent == null)
+		{
+			return Quaternion.LookRotation(target - transform.position);
+		}
+		Quaternion rhs = Quaternion.LookRotation(target - transform.position);
+		return Quaternion.Inverse(transform.parent.rotation) * rhs;
+	}
+
+	// Token: 0x06000F3E RID: 3902 RVA: 0x000469FD File Offset: 0x00044BFD
 	public static float GameUnitsToMetric(float value)
 	{
 		return value * 3.6f;
 	}
 
-	// Token: 0x06000C92 RID: 3218 RVA: 0x0000F360 File Offset: 0x0000D560
+	// Token: 0x06000F3F RID: 3903 RVA: 0x00046A06 File Offset: 0x00044C06
 	public static float GameUnitsToImperial(float value)
 	{
 		return value * 2.2369363f;
 	}
 
-	// Token: 0x06000C93 RID: 3219 RVA: 0x00042784 File Offset: 0x00040984
-	public static Task<string> GetPublicIpAddress()
-	{
-		Utils.<GetPublicIpAddress>d__15 <GetPublicIpAddress>d__;
-		<GetPublicIpAddress>d__.<>t__builder = AsyncTaskMethodBuilder<string>.Create();
-		<GetPublicIpAddress>d__.<>1__state = -1;
-		<GetPublicIpAddress>d__.<>t__builder.Start<Utils.<GetPublicIpAddress>d__15>(ref <GetPublicIpAddress>d__);
-		return <GetPublicIpAddress>d__.<>t__builder.Task;
-	}
-
-	// Token: 0x06000C94 RID: 3220 RVA: 0x000427C0 File Offset: 0x000409C0
+	// Token: 0x06000F40 RID: 3904 RVA: 0x00046A10 File Offset: 0x00044C10
 	public static float GetCollisionForce(Collision collision)
 	{
 		if (collision == null)
@@ -154,75 +136,7 @@ public static class Utils
 		return result;
 	}
 
-	// Token: 0x06000C95 RID: 3221 RVA: 0x0000F369 File Offset: 0x0000D569
-	public static string CountryCodeToName(string code)
-	{
-		if (Utils.CountryDictionary.ContainsKey(code))
-		{
-			return Utils.CountryDictionary[code];
-		}
-		return null;
-	}
-
-	// Token: 0x06000C96 RID: 3222 RVA: 0x0004281C File Offset: 0x00040A1C
-	public static string CountryNameToCode(string name)
-	{
-		foreach (KeyValuePair<string, string> keyValuePair in Utils.CountryDictionary)
-		{
-			if (keyValuePair.Value == name)
-			{
-				return keyValuePair.Key;
-			}
-		}
-		return null;
-	}
-
-	// Token: 0x06000C97 RID: 3223 RVA: 0x0000F385 File Offset: 0x0000D585
-	public static string FilterStringNotLetters(string text)
-	{
-		if (string.IsNullOrEmpty(text))
-		{
-			return text;
-		}
-		return Regex.Replace(text, "[^\\p{L}]+", "");
-	}
-
-	// Token: 0x06000C98 RID: 3224 RVA: 0x0000F3A1 File Offset: 0x0000D5A1
-	public static string FilterStringSpecialCharacters(string text)
-	{
-		if (string.IsNullOrEmpty(text))
-		{
-			return text;
-		}
-		return Regex.Replace(text, "[^\\p{L}0-9\t\n ,./<>?;:\"'`!@#$%^&*()\\[\\]{}_+=|\\-~]+", "");
-	}
-
-	// Token: 0x06000C99 RID: 3225 RVA: 0x00042884 File Offset: 0x00040A84
-	public static string FilterStringProfanity(string text, bool replaceWithStars = false)
-	{
-		if (string.IsNullOrEmpty(text))
-		{
-			return text;
-		}
-		Regex regex = new Regex("\\b(" + Utils.ProfanityWordsJoined + ")\\b", RegexOptions.IgnoreCase);
-		if (replaceWithStars)
-		{
-			using (IEnumerator enumerator = regex.Matches(text).GetEnumerator())
-			{
-				while (enumerator.MoveNext())
-				{
-					object obj = enumerator.Current;
-					Match match = (Match)obj;
-					text = text.Replace(match.Value, new string('*', match.Value.Length));
-				}
-				return text;
-			}
-		}
-		text = regex.Replace(text, "");
-		return text;
-	}
-
-	// Token: 0x06000C9A RID: 3226 RVA: 0x00042930 File Offset: 0x00040B30
+	// Token: 0x06000F41 RID: 3905 RVA: 0x00046A6C File Offset: 0x00044C6C
 	public static void SetRigidbodyCollisionDetectionMode(Rigidbody rigidbody, CollisionDetectionMode mode)
 	{
 		if (rigidbody == null)
@@ -244,123 +158,529 @@ public static class Utils
 		rigidbody.angularVelocity = angularVelocity;
 	}
 
-	// Token: 0x06000C9B RID: 3227 RVA: 0x0000F3BD File Offset: 0x0000D5BD
-	public static int GetMainDisplayIndex()
+	// Token: 0x06000F42 RID: 3906 RVA: 0x00046ACC File Offset: 0x00044CCC
+	public static List<string> GetTeamNames()
 	{
-		List<DisplayInfo> list = new List<DisplayInfo>();
-		Screen.GetDisplayLayout(list);
-		return list.FindIndex((DisplayInfo x) => x.name == Screen.mainWindowDisplayInfo.name);
+		return new List<string>
+		{
+			"BLUE",
+			"RED"
+		};
 	}
 
-	// Token: 0x06000C9C RID: 3228 RVA: 0x00042990 File Offset: 0x00040B90
-	public static string GetDisplayStringFromIndex(int index)
+	// Token: 0x06000F43 RID: 3907 RVA: 0x00046AEC File Offset: 0x00044CEC
+	public static PlayerTeam GetTeamFromName(string name)
 	{
-		List<DisplayInfo> list = new List<DisplayInfo>();
-		Screen.GetDisplayLayout(list);
-		if (index >= list.Count)
+		PlayerTeam result;
+		if (!(name == "BLUE"))
 		{
-			return list[0].name;
-		}
-		return list[index].name;
-	}
-
-	// Token: 0x06000C9D RID: 3229 RVA: 0x000429CC File Offset: 0x00040BCC
-	public static string GetResolutionStringFromIndex(int index)
-	{
-		return string.Format("{0}x{1} {2}Hz", Screen.resolutions[index].width, Screen.resolutions[index].height, Screen.resolutions[index].refreshRateRatio.value.ToString("F0"));
-	}
-
-	// Token: 0x06000C9E RID: 3230 RVA: 0x00042A34 File Offset: 0x00040C34
-	public static int GetDefaultResolutionIndex(DisplayInfo displayInfo)
-	{
-		int num = 0;
-		while (num < Screen.resolutions.Length && (Screen.resolutions[num].width != displayInfo.width || Screen.resolutions[num].height != displayInfo.height || Screen.resolutions[num].refreshRateRatio.value != displayInfo.refreshRate.value))
-		{
-			num++;
-		}
-		if (num != Screen.resolutions.Length)
-		{
-			return num;
-		}
-		return 0;
-	}
-
-	// Token: 0x06000C9F RID: 3231 RVA: 0x00042AB8 File Offset: 0x00040CB8
-	public static string GetHumanizedInteractionFromInteraction(string interaction, bool isPressable, bool isHoldable)
-	{
-		if (isPressable)
-		{
-			if (interaction.Contains("Press(behavior=0)"))
+			if (!(name == "RED"))
 			{
-				return "PRESS";
+				result = PlayerTeam.Blue;
 			}
-			if (interaction.Contains("Press(behavior=1)"))
+			else
 			{
-				return "RELEASE";
+				result = PlayerTeam.Red;
 			}
-			if (interaction.Contains("DoublePress"))
-			{
-				return "DOUBLE PRESS";
-			}
-			if (interaction.Contains("Hold"))
-			{
-				return "HOLD";
-			}
-			return "PRESS";
 		}
 		else
 		{
-			if (!isHoldable)
-			{
-				return null;
-			}
-			if (interaction.Contains("Toggle"))
-			{
-				return "TOGGLE";
-			}
-			return "CONTINUOUS";
+			result = PlayerTeam.Blue;
 		}
+		return result;
 	}
 
-	// Token: 0x06000CA0 RID: 3232 RVA: 0x00042B38 File Offset: 0x00040D38
-	public static string GetInteractionFromHumanizedInteraction(string humanizedInteraction)
+	// Token: 0x06000F44 RID: 3908 RVA: 0x00046B20 File Offset: 0x00044D20
+	public static string GetNameFromTeam(PlayerTeam team)
 	{
-		if (humanizedInteraction == "PRESS")
+		string result;
+		if (team != PlayerTeam.Blue)
 		{
-			return "Press(behavior=0)";
+			if (team != PlayerTeam.Red)
+			{
+				result = "UNKNOWN";
+			}
+			else
+			{
+				result = "RED";
+			}
 		}
-		if (humanizedInteraction == "RELEASE")
+		else
 		{
-			return "Press(behavior=1)";
+			result = "BLUE";
 		}
-		if (humanizedInteraction == "DOUBLE PRESS")
-		{
-			return "DoublePress";
-		}
-		if (humanizedInteraction == "HOLD")
-		{
-			return "Hold";
-		}
-		if (humanizedInteraction == "TOGGLE")
-		{
-			return "Toggle";
-		}
-		return "";
+		return result;
 	}
 
-	// Token: 0x06000CA1 RID: 3233 RVA: 0x00042BAC File Offset: 0x00040DAC
-	public static List<VisualElement> GetVisualElementChildrenRecursive(VisualElement element)
+	// Token: 0x06000F45 RID: 3909 RVA: 0x00046B4E File Offset: 0x00044D4E
+	public static List<string> GetRoleNames()
 	{
-		List<VisualElement> list = new List<VisualElement>();
-		foreach (VisualElement visualElement in element.hierarchy.Children())
+		return new List<string>
 		{
-			list.Add(visualElement);
-			list.AddRange(Utils.GetVisualElementChildrenRecursive(visualElement));
+			"SKATER",
+			"GOALIE"
+		};
+	}
+
+	// Token: 0x06000F46 RID: 3910 RVA: 0x00046B6C File Offset: 0x00044D6C
+	public static PlayerRole GetRoleFromName(string name)
+	{
+		PlayerRole result;
+		if (!(name == "SKATER"))
+		{
+			if (!(name == "GOALIE"))
+			{
+				result = PlayerRole.Attacker;
+			}
+			else
+			{
+				result = PlayerRole.Goalie;
+			}
 		}
+		else
+		{
+			result = PlayerRole.Attacker;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F47 RID: 3911 RVA: 0x00046BA0 File Offset: 0x00044DA0
+	public static string GetNameFromRole(PlayerRole role)
+	{
+		string result;
+		if (role != PlayerRole.Attacker)
+		{
+			if (role != PlayerRole.Goalie)
+			{
+				result = "UNKNOWN";
+			}
+			else
+			{
+				result = "GOALIE";
+			}
+		}
+		else
+		{
+			result = "SKATER";
+		}
+		return result;
+	}
+
+	// Token: 0x06000F48 RID: 3912 RVA: 0x00046BCE File Offset: 0x00044DCE
+	public static List<string> GetHandednessNames()
+	{
+		return new List<string>
+		{
+			"LEFT",
+			"RIGHT"
+		};
+	}
+
+	// Token: 0x06000F49 RID: 3913 RVA: 0x00046BEC File Offset: 0x00044DEC
+	public static PlayerHandedness GetHandednessFromName(string name)
+	{
+		PlayerHandedness result;
+		if (!(name == "LEFT"))
+		{
+			if (!(name == "RIGHT"))
+			{
+				result = PlayerHandedness.Right;
+			}
+			else
+			{
+				result = PlayerHandedness.Right;
+			}
+		}
+		else
+		{
+			result = PlayerHandedness.Left;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F4A RID: 3914 RVA: 0x00046C20 File Offset: 0x00044E20
+	public static string GetNameFromHandedness(PlayerHandedness handedness)
+	{
+		string result;
+		if (handedness != PlayerHandedness.Left)
+		{
+			if (handedness != PlayerHandedness.Right)
+			{
+				result = "UNKNOWN";
+			}
+			else
+			{
+				result = "RIGHT";
+			}
+		}
+		else
+		{
+			result = "LEFT";
+		}
+		return result;
+	}
+
+	// Token: 0x06000F4B RID: 3915 RVA: 0x00046C4E File Offset: 0x00044E4E
+	public static List<string> GetUnitsNames()
+	{
+		return new List<string>
+		{
+			"METRIC",
+			"IMPERIAL"
+		};
+	}
+
+	// Token: 0x06000F4C RID: 3916 RVA: 0x00046C6C File Offset: 0x00044E6C
+	public static Units GetUnitsFromName(string name)
+	{
+		Units result;
+		if (!(name == "METRIC"))
+		{
+			if (!(name == "IMPERIAL"))
+			{
+				result = Units.Metric;
+			}
+			else
+			{
+				result = Units.Imperial;
+			}
+		}
+		else
+		{
+			result = Units.Metric;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F4D RID: 3917 RVA: 0x00046CA0 File Offset: 0x00044EA0
+	public static string GetNameFromUnits(Units units)
+	{
+		string result;
+		if (units != Units.Metric)
+		{
+			if (units != Units.Imperial)
+			{
+				result = "UNKNOWN";
+			}
+			else
+			{
+				result = "IMPERIAL";
+			}
+		}
+		else
+		{
+			result = "METRIC";
+		}
+		return result;
+	}
+
+	// Token: 0x06000F4E RID: 3918 RVA: 0x00046CCD File Offset: 0x00044ECD
+	public static List<string> GetFullScreenModeNames()
+	{
+		return new List<string>
+		{
+			"FULLSCREEN",
+			"BORDERLESS",
+			"WINDOWED"
+		};
+	}
+
+	// Token: 0x06000F4F RID: 3919 RVA: 0x00046CF8 File Offset: 0x00044EF8
+	public static FullScreenMode GetFullScreenModeFromName(string name)
+	{
+		FullScreenMode result;
+		if (!(name == "FULLSCREEN"))
+		{
+			if (!(name == "BORDERLESS"))
+			{
+				if (!(name == "WINDOWED"))
+				{
+					result = FullScreenMode.FullScreenWindow;
+				}
+				else
+				{
+					result = FullScreenMode.Windowed;
+				}
+			}
+			else
+			{
+				result = FullScreenMode.FullScreenWindow;
+			}
+		}
+		else
+		{
+			result = FullScreenMode.ExclusiveFullScreen;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F50 RID: 3920 RVA: 0x00046D40 File Offset: 0x00044F40
+	public static string GetNameFromFullScreenMode(FullScreenMode mode)
+	{
+		switch (mode)
+		{
+		case FullScreenMode.ExclusiveFullScreen:
+			return "FULLSCREEN";
+		case FullScreenMode.FullScreenWindow:
+			return "BORDERLESS";
+		case FullScreenMode.Windowed:
+			return "WINDOWED";
+		}
+		return "UNKNOWN";
+	}
+
+	// Token: 0x06000F51 RID: 3921 RVA: 0x00046D84 File Offset: 0x00044F84
+	public static List<DisplayInfo> GetDisplayLayout()
+	{
+		List<DisplayInfo> list = new List<DisplayInfo>();
+		Screen.GetDisplayLayout(list);
 		return list;
 	}
 
-	// Token: 0x06000CA2 RID: 3234 RVA: 0x00042C14 File Offset: 0x00040E14
+	// Token: 0x06000F52 RID: 3922 RVA: 0x00046D91 File Offset: 0x00044F91
+	public static List<string> GetDisplayNames()
+	{
+		return Utils.GetDisplayLayout().Select((DisplayInfo displayInfo, int index) => Utils.FormatDisplay(index, displayInfo)).ToList<string>();
+	}
+
+	// Token: 0x06000F53 RID: 3923 RVA: 0x00046DC4 File Offset: 0x00044FC4
+	public static string GetDisplayNameFromIndex(int index)
+	{
+		List<DisplayInfo> displayLayout = Utils.GetDisplayLayout();
+		if (index < 0 || index > displayLayout.Count - 1)
+		{
+			return "UNKNOWN";
+		}
+		return Utils.FormatDisplay(index, displayLayout[index]);
+	}
+
+	// Token: 0x06000F54 RID: 3924 RVA: 0x00046DFC File Offset: 0x00044FFC
+	public static int GetDisplayIndexFromName(string name)
+	{
+		List<DisplayInfo> displayLayout = Utils.GetDisplayLayout();
+		for (int i = 0; i < displayLayout.Count; i++)
+		{
+			if (Utils.FormatDisplay(i, displayLayout[i]) == name)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	// Token: 0x06000F55 RID: 3925 RVA: 0x00046E38 File Offset: 0x00045038
+	public static string FormatDisplay(int index, DisplayInfo displayInfo)
+	{
+		return string.Format("{0} ({1})", displayInfo.name, index);
+	}
+
+	// Token: 0x06000F56 RID: 3926 RVA: 0x00046E50 File Offset: 0x00045050
+	public static List<Resolution> GetResolutions()
+	{
+		return Screen.resolutions.ToList<Resolution>();
+	}
+
+	// Token: 0x06000F57 RID: 3927 RVA: 0x00046E5C File Offset: 0x0004505C
+	public static List<string> GetResolutionNames()
+	{
+		return (from resolution in Utils.GetResolutions()
+		select Utils.FormatResolution(resolution)).ToList<string>();
+	}
+
+	// Token: 0x06000F58 RID: 3928 RVA: 0x00046E8C File Offset: 0x0004508C
+	public static string GetResolutionNameFromIndex(int index)
+	{
+		List<Resolution> resolutions = Utils.GetResolutions();
+		if (index < 0 || index > resolutions.Count - 1)
+		{
+			return "UNKNOWN";
+		}
+		return Utils.FormatResolution(resolutions[index]);
+	}
+
+	// Token: 0x06000F59 RID: 3929 RVA: 0x00046EC0 File Offset: 0x000450C0
+	public static int GetResolutionIndexFromName(string name)
+	{
+		List<Resolution> resolutions = Utils.GetResolutions();
+		for (int i = 0; i < resolutions.Count; i++)
+		{
+			if (Utils.FormatResolution(resolutions[i]) == name)
+			{
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	// Token: 0x06000F5A RID: 3930 RVA: 0x00046EFC File Offset: 0x000450FC
+	public static string FormatResolution(Resolution resolution)
+	{
+		return string.Format("{0}x{1} @ {2}Hz", resolution.width, resolution.height, resolution.refreshRateRatio.value.ToString("F0"));
+	}
+
+	// Token: 0x06000F5B RID: 3931 RVA: 0x00046F47 File Offset: 0x00045147
+	public static List<string> GetApplicationQualityNames()
+	{
+		return new List<string>
+		{
+			"LOW",
+			"MEDIUM",
+			"HIGH",
+			"ULTRA"
+		};
+	}
+
+	// Token: 0x06000F5C RID: 3932 RVA: 0x00046F7C File Offset: 0x0004517C
+	public static ApplicationQuality GetApplicationQualityFromName(string name)
+	{
+		ApplicationQuality result;
+		if (!(name == "LOW"))
+		{
+			if (!(name == "MEDIUM"))
+			{
+				if (!(name == "HIGH"))
+				{
+					if (!(name == "ULTRA"))
+					{
+						result = ApplicationQuality.High;
+					}
+					else
+					{
+						result = ApplicationQuality.Ultra;
+					}
+				}
+				else
+				{
+					result = ApplicationQuality.High;
+				}
+			}
+			else
+			{
+				result = ApplicationQuality.Medium;
+			}
+		}
+		else
+		{
+			result = ApplicationQuality.Low;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F5D RID: 3933 RVA: 0x00046FD4 File Offset: 0x000451D4
+	public static string GetNameFromApplicationQuality(ApplicationQuality quality)
+	{
+		string result;
+		switch (quality)
+		{
+		case ApplicationQuality.Low:
+			result = "LOW";
+			break;
+		case ApplicationQuality.Medium:
+			result = "MEDIUM";
+			break;
+		case ApplicationQuality.High:
+			result = "HIGH";
+			break;
+		case ApplicationQuality.Ultra:
+			result = "ULTRA";
+			break;
+		default:
+			result = "UNKNOWN";
+			break;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F5E RID: 3934 RVA: 0x00047020 File Offset: 0x00045220
+	public static KeyBindInteraction GetKeyBindInteractionFromInteraction(string interaction, KeyBindInteractionType interactionType)
+	{
+		if (interaction == "Press(behavior=1)")
+		{
+			return KeyBindInteraction.Release;
+		}
+		if (interaction == "DoublePress")
+		{
+			return KeyBindInteraction.DoublePress;
+		}
+		if (interaction == "Hold")
+		{
+			return KeyBindInteraction.Hold;
+		}
+		if (interaction == "Toggle")
+		{
+			return KeyBindInteraction.Toggle;
+		}
+		if (interactionType != KeyBindInteractionType.Press)
+		{
+			return KeyBindInteraction.Continuous;
+		}
+		return KeyBindInteraction.Press;
+	}
+
+	// Token: 0x06000F5F RID: 3935 RVA: 0x00047071 File Offset: 0x00045271
+	public static string GetInteractionFromKeyBindInteraction(KeyBindInteraction keyBindInteraction)
+	{
+		switch (keyBindInteraction)
+		{
+		case KeyBindInteraction.Release:
+			return "Press(behavior=1)";
+		case KeyBindInteraction.DoublePress:
+			return "DoublePress";
+		case KeyBindInteraction.Hold:
+			return "Hold";
+		case KeyBindInteraction.Toggle:
+			return "Toggle";
+		}
+		return string.Empty;
+	}
+
+	// Token: 0x06000F60 RID: 3936 RVA: 0x000470B0 File Offset: 0x000452B0
+	public static string GetHumanizedGamePhase(GamePhase phase, int period, bool isOvertime)
+	{
+		string result;
+		switch (phase)
+		{
+		case GamePhase.None:
+			result = "";
+			break;
+		case GamePhase.Warmup:
+			result = "WARMUP";
+			break;
+		case GamePhase.PreGame:
+			result = "PRE-GAME";
+			break;
+		case GamePhase.FaceOff:
+			result = "FACE-OFF";
+			break;
+		case GamePhase.Play:
+			result = (isOvertime ? "OVERTIME" : string.Format("PERIOD {0}", period));
+			break;
+		case GamePhase.BlueScore:
+			result = "SCORE!";
+			break;
+		case GamePhase.RedScore:
+			result = "SCORE!";
+			break;
+		case GamePhase.Replay:
+			result = "REPLAY";
+			break;
+		case GamePhase.Intermission:
+			result = "INTERMISSION";
+			break;
+		case GamePhase.GameOver:
+			result = "GAME OVER";
+			break;
+		case GamePhase.PostGame:
+			result = "POST-GAME";
+			break;
+		default:
+			result = phase.ToString();
+			break;
+		}
+		return result;
+	}
+
+	// Token: 0x06000F61 RID: 3937 RVA: 0x00047170 File Offset: 0x00045370
 	public static void CopyDirectory(string sourceDir, string destinationDir, bool recursive)
 	{
 		DirectoryInfo directoryInfo = new DirectoryInfo(sourceDir);
@@ -385,23 +705,25 @@ public static class Utils
 		}
 	}
 
-	// Token: 0x06000CA3 RID: 3235 RVA: 0x00042CC4 File Offset: 0x00040EC4
-	public static string GetConnectionRejectionMessage(ConnectionRejectionCode code)
+	// Token: 0x06000F62 RID: 3938 RVA: 0x00047220 File Offset: 0x00045420
+	public static string GetConnectionRejectionMessage(ConnectionRejectionCode code, string message = null)
 	{
+		if (!string.IsNullOrEmpty(message))
+		{
+			return message;
+		}
 		switch (code)
 		{
 		default:
 			return "Server unreachable";
-		case ConnectionRejectionCode.InvalidSocketId:
-			return "Invalid Socket ID";
-		case ConnectionRejectionCode.InvalidSteamId:
-			return "Invalid Steam ID";
 		case ConnectionRejectionCode.ServerFull:
 			return "Server full";
 		case ConnectionRejectionCode.TimedOut:
 			return "Timed out";
 		case ConnectionRejectionCode.Banned:
 			return "Banned";
+		case ConnectionRejectionCode.NotWhitelisted:
+			return "Not whitelisted";
 		case ConnectionRejectionCode.MissingPassword:
 			return "Missing password";
 		case ConnectionRejectionCode.InvalidPassword:
@@ -411,12 +733,18 @@ public static class Utils
 		}
 	}
 
-	// Token: 0x06000CA4 RID: 3236 RVA: 0x0000F3EE File Offset: 0x0000D5EE
-	public static string GetDisconnectionMessage(DisconnectionCode code)
+	// Token: 0x06000F63 RID: 3939 RVA: 0x0004728C File Offset: 0x0004548C
+	public static string GetDisconnectionMessage(DisconnectionCode code, string message = null)
 	{
+		if (!string.IsNullOrEmpty(message))
+		{
+			return message;
+		}
 		switch (code)
 		{
 		default:
+			return "Connection lost";
+		case DisconnectionCode.Disconnected:
 			return "Disconnected";
 		case DisconnectionCode.Kicked:
 			return "Kicked";
@@ -425,7 +753,7 @@ public static class Utils
 		}
 	}
 
-	// Token: 0x06000CA5 RID: 3237 RVA: 0x00042D30 File Offset: 0x00040F30
+	// Token: 0x06000F64 RID: 3940 RVA: 0x000472C8 File Offset: 0x000454C8
 	public static string GetCommandLineArgument(string name, string[] args = null)
 	{
 		if (args == null)
@@ -451,3759 +779,100 @@ public static class Utils
 		return null;
 	}
 
-	// Token: 0x04000746 RID: 1862
-	public static Dictionary<string, string> CountryDictionary = new Dictionary<string, string>
+	// Token: 0x06000F65 RID: 3941 RVA: 0x00047314 File Offset: 0x00045514
+	public static void PrintUPnPLogs()
 	{
-		{
-			"AD",
-			"Andorra"
-		},
-		{
-			"AE",
-			"United Arab Emirates"
-		},
-		{
-			"AF",
-			"Afghanistan"
-		},
-		{
-			"AG",
-			"Antigua and Barbuda"
-		},
-		{
-			"AI",
-			"Anguilla"
-		},
-		{
-			"AL",
-			"Albania"
-		},
-		{
-			"AM",
-			"Armenia"
-		},
-		{
-			"AO",
-			"Angola"
-		},
-		{
-			"AQ",
-			"Antarctica"
-		},
-		{
-			"AR",
-			"Argentina"
-		},
-		{
-			"AS",
-			"American Samoa"
-		},
-		{
-			"AT",
-			"Austria"
-		},
-		{
-			"AU",
-			"Australia"
-		},
-		{
-			"AW",
-			"Aruba"
-		},
-		{
-			"AX",
-			"Åland Islands"
-		},
-		{
-			"AZ",
-			"Azerbaijan"
-		},
-		{
-			"BA",
-			"Bosnia and Herzegovina"
-		},
-		{
-			"BB",
-			"Barbados"
-		},
-		{
-			"BD",
-			"Bangladesh"
-		},
-		{
-			"BE",
-			"Belgium"
-		},
-		{
-			"BF",
-			"Burkina Faso"
-		},
-		{
-			"BG",
-			"Bulgaria"
-		},
-		{
-			"BH",
-			"Bahrain"
-		},
-		{
-			"BI",
-			"Burundi"
-		},
-		{
-			"BJ",
-			"Benin"
-		},
-		{
-			"BL",
-			"Saint Barthélemy"
-		},
-		{
-			"BM",
-			"Bermuda"
-		},
-		{
-			"BN",
-			"Brunei Darussalam"
-		},
-		{
-			"BO",
-			"Plurinational State of Bolivia"
-		},
-		{
-			"BQ",
-			"Caribbean Netherlands"
-		},
-		{
-			"BR",
-			"Brazil"
-		},
-		{
-			"BS",
-			"Bahamas"
-		},
-		{
-			"BT",
-			"Bhutan"
-		},
-		{
-			"BV",
-			"Bouvet Island"
-		},
-		{
-			"BW",
-			"Botswana"
-		},
-		{
-			"BY",
-			"Belarus"
-		},
-		{
-			"BZ",
-			"Belize"
-		},
-		{
-			"CA",
-			"Canada"
-		},
-		{
-			"CC",
-			"Cocos (Keeling) Islands"
-		},
-		{
-			"CD",
-			"Democratic Republic of Congo"
-		},
-		{
-			"CF",
-			"Central African Republic"
-		},
-		{
-			"CG",
-			"Republic of the Congo"
-		},
-		{
-			"CH",
-			"Switzerland"
-		},
-		{
-			"CI",
-			"Côte d'Ivoire"
-		},
-		{
-			"CK",
-			"Cook Islands"
-		},
-		{
-			"CL",
-			"Chile"
-		},
-		{
-			"CM",
-			"Cameroon"
-		},
-		{
-			"CN",
-			"China (People's Republic of China)"
-		},
-		{
-			"CO",
-			"Colombia"
-		},
-		{
-			"CR",
-			"Costa Rica"
-		},
-		{
-			"CU",
-			"Cuba"
-		},
-		{
-			"CV",
-			"Cape Verde"
-		},
-		{
-			"CW",
-			"Curaçao"
-		},
-		{
-			"CX",
-			"Christmas Island"
-		},
-		{
-			"CY",
-			"Cyprus"
-		},
-		{
-			"CZ",
-			"Czech Republic"
-		},
-		{
-			"DE",
-			"Germany"
-		},
-		{
-			"DJ",
-			"Djibouti"
-		},
-		{
-			"DK",
-			"Denmark"
-		},
-		{
-			"DM",
-			"Dominica"
-		},
-		{
-			"DO",
-			"Dominican Republic"
-		},
-		{
-			"DZ",
-			"Algeria"
-		},
-		{
-			"EC",
-			"Ecuador"
-		},
-		{
-			"EE",
-			"Estonia"
-		},
-		{
-			"EG",
-			"Egypt"
-		},
-		{
-			"EH",
-			"Western Sahara"
-		},
-		{
-			"ER",
-			"Eritrea"
-		},
-		{
-			"ES",
-			"Spain"
-		},
-		{
-			"ET",
-			"Ethiopia"
-		},
-		{
-			"EU",
-			"Europe"
-		},
-		{
-			"FI",
-			"Finland"
-		},
-		{
-			"FJ",
-			"Fiji"
-		},
-		{
-			"FK",
-			"Falkland Islands (Malvinas)"
-		},
-		{
-			"FM",
-			"Federated States of Micronesia"
-		},
-		{
-			"FO",
-			"Faroe Islands"
-		},
-		{
-			"FR",
-			"France"
-		},
-		{
-			"GA",
-			"Gabon"
-		},
-		{
-			"GB-ENG",
-			"England"
-		},
-		{
-			"GB-NIR",
-			"Northern Ireland"
-		},
-		{
-			"GB-SCT",
-			"Scotland"
-		},
-		{
-			"GB-WLS",
-			"Wales"
-		},
-		{
-			"GB",
-			"United Kingdom"
-		},
-		{
-			"GD",
-			"Grenada"
-		},
-		{
-			"GE",
-			"Georgia"
-		},
-		{
-			"GF",
-			"French Guiana"
-		},
-		{
-			"GG",
-			"Guernsey"
-		},
-		{
-			"GH",
-			"Ghana"
-		},
-		{
-			"GI",
-			"Gibraltar"
-		},
-		{
-			"GL",
-			"Greenland"
-		},
-		{
-			"GM",
-			"Gambia"
-		},
-		{
-			"GN",
-			"Guinea"
-		},
-		{
-			"GP",
-			"Guadeloupe"
-		},
-		{
-			"GQ",
-			"Equatorial Guinea"
-		},
-		{
-			"GR",
-			"Greece"
-		},
-		{
-			"GS",
-			"South Georgia and the South Sandwich Islands"
-		},
-		{
-			"GT",
-			"Guatemala"
-		},
-		{
-			"GU",
-			"Guam"
-		},
-		{
-			"GW",
-			"Guinea-Bissau"
-		},
-		{
-			"GY",
-			"Guyana"
-		},
-		{
-			"HK",
-			"Hong Kong"
-		},
-		{
-			"HM",
-			"Heard Island and McDonald Islands"
-		},
-		{
-			"HN",
-			"Honduras"
-		},
-		{
-			"HR",
-			"Croatia"
-		},
-		{
-			"HT",
-			"Haiti"
-		},
-		{
-			"HU",
-			"Hungary"
-		},
-		{
-			"ID",
-			"Indonesia"
-		},
-		{
-			"IE",
-			"Ireland"
-		},
-		{
-			"IL",
-			"Israel"
-		},
-		{
-			"IM",
-			"Isle of Man"
-		},
-		{
-			"IN",
-			"India"
-		},
-		{
-			"IO",
-			"British Indian Ocean Territory"
-		},
-		{
-			"IQ",
-			"Iraq"
-		},
-		{
-			"IR",
-			"Islamic Republic of Iran"
-		},
-		{
-			"IS",
-			"Iceland"
-		},
-		{
-			"IT",
-			"Italy"
-		},
-		{
-			"JE",
-			"Jersey"
-		},
-		{
-			"JM",
-			"Jamaica"
-		},
-		{
-			"JO",
-			"Jordan"
-		},
-		{
-			"JP",
-			"Japan"
-		},
-		{
-			"KE",
-			"Kenya"
-		},
-		{
-			"KG",
-			"Kyrgyzstan"
-		},
-		{
-			"KH",
-			"Cambodia"
-		},
-		{
-			"KI",
-			"Kiribati"
-		},
-		{
-			"KM",
-			"Comoros"
-		},
-		{
-			"KN",
-			"Saint Kitts and Nevis"
-		},
-		{
-			"KP",
-			"Democratic People's Republic of Korea"
-		},
-		{
-			"KR",
-			"Republic of Korea"
-		},
-		{
-			"KW",
-			"Kuwait"
-		},
-		{
-			"KY",
-			"Cayman Islands"
-		},
-		{
-			"KZ",
-			"Kazakhstan"
-		},
-		{
-			"LA",
-			"Laos (Lao People's Democratic Republic)"
-		},
-		{
-			"LB",
-			"Lebanon"
-		},
-		{
-			"LC",
-			"Saint Lucia"
-		},
-		{
-			"LI",
-			"Liechtenstein"
-		},
-		{
-			"LK",
-			"Sri Lanka"
-		},
-		{
-			"LR",
-			"Liberia"
-		},
-		{
-			"LS",
-			"Lesotho"
-		},
-		{
-			"LT",
-			"Lithuania"
-		},
-		{
-			"LU",
-			"Luxembourg"
-		},
-		{
-			"LV",
-			"Latvia"
-		},
-		{
-			"LY",
-			"Libya"
-		},
-		{
-			"MA",
-			"Morocco"
-		},
-		{
-			"MC",
-			"Monaco"
-		},
-		{
-			"MD",
-			"Republic of Moldova"
-		},
-		{
-			"ME",
-			"Montenegro"
-		},
-		{
-			"MF",
-			"Saint Martin"
-		},
-		{
-			"MG",
-			"Madagascar"
-		},
-		{
-			"MH",
-			"Marshall Islands"
-		},
-		{
-			"MK",
-			"North Macedonia"
-		},
-		{
-			"ML",
-			"Mali"
-		},
-		{
-			"MM",
-			"Myanmar"
-		},
-		{
-			"MN",
-			"Mongolia"
-		},
-		{
-			"MO",
-			"Macao"
-		},
-		{
-			"MP",
-			"Northern Mariana Islands"
-		},
-		{
-			"MQ",
-			"Martinique"
-		},
-		{
-			"MR",
-			"Mauritania"
-		},
-		{
-			"MS",
-			"Montserrat"
-		},
-		{
-			"MT",
-			"Malta"
-		},
-		{
-			"MU",
-			"Mauritius"
-		},
-		{
-			"MV",
-			"Maldives"
-		},
-		{
-			"MW",
-			"Malawi"
-		},
-		{
-			"MX",
-			"Mexico"
-		},
-		{
-			"MY",
-			"Malaysia"
-		},
-		{
-			"MZ",
-			"Mozambique"
-		},
-		{
-			"NA",
-			"Namibia"
-		},
-		{
-			"NC",
-			"New Caledonia"
-		},
-		{
-			"NE",
-			"Niger"
-		},
-		{
-			"NF",
-			"Norfolk Island"
-		},
-		{
-			"NG",
-			"Nigeria"
-		},
-		{
-			"NI",
-			"Nicaragua"
-		},
-		{
-			"NL",
-			"Netherlands"
-		},
-		{
-			"NO",
-			"Norway"
-		},
-		{
-			"NP",
-			"Nepal"
-		},
-		{
-			"NR",
-			"Nauru"
-		},
-		{
-			"NU",
-			"Niue"
-		},
-		{
-			"NZ",
-			"New Zealand"
-		},
-		{
-			"OM",
-			"Oman"
-		},
-		{
-			"PA",
-			"Panama"
-		},
-		{
-			"PE",
-			"Peru"
-		},
-		{
-			"PF",
-			"French Polynesia"
-		},
-		{
-			"PG",
-			"Papua New Guinea"
-		},
-		{
-			"PH",
-			"Philippines"
-		},
-		{
-			"PK",
-			"Pakistan"
-		},
-		{
-			"PL",
-			"Poland"
-		},
-		{
-			"PM",
-			"Saint Pierre and Miquelon"
-		},
-		{
-			"PN",
-			"Pitcairn"
-		},
-		{
-			"PR",
-			"Puerto Rico"
-		},
-		{
-			"PS",
-			"Palestine"
-		},
-		{
-			"PT",
-			"Portugal"
-		},
-		{
-			"PW",
-			"Palau"
-		},
-		{
-			"PY",
-			"Paraguay"
-		},
-		{
-			"QA",
-			"Qatar"
-		},
-		{
-			"RE",
-			"Réunion"
-		},
-		{
-			"RO",
-			"Romania"
-		},
-		{
-			"RS",
-			"Serbia"
-		},
-		{
-			"RU",
-			"Russian Federation"
-		},
-		{
-			"RW",
-			"Rwanda"
-		},
-		{
-			"SA",
-			"Saudi Arabia"
-		},
-		{
-			"SB",
-			"Solomon Islands"
-		},
-		{
-			"SC",
-			"Seychelles"
-		},
-		{
-			"SD",
-			"Sudan"
-		},
-		{
-			"SE",
-			"Sweden"
-		},
-		{
-			"SG",
-			"Singapore"
-		},
-		{
-			"SH",
-			"Saint Helena, Ascension and Tristan da Cunha"
-		},
-		{
-			"SI",
-			"Slovenia"
-		},
-		{
-			"SJ",
-			"Svalbard and Jan Mayen Islands"
-		},
-		{
-			"SK",
-			"Slovakia"
-		},
-		{
-			"SL",
-			"Sierra Leone"
-		},
-		{
-			"SM",
-			"San Marino"
-		},
-		{
-			"SN",
-			"Senegal"
-		},
-		{
-			"SO",
-			"Somalia"
-		},
-		{
-			"SR",
-			"Suriname"
-		},
-		{
-			"SS",
-			"South Sudan"
-		},
-		{
-			"ST",
-			"Sao Tome and Principe"
-		},
-		{
-			"SV",
-			"El Salvador"
-		},
-		{
-			"SX",
-			"Sint Maarten (Dutch part)"
-		},
-		{
-			"SY",
-			"Syrian Arab Republic"
-		},
-		{
-			"SZ",
-			"Swaziland"
-		},
-		{
-			"TC",
-			"Turks and Caicos Islands"
-		},
-		{
-			"TD",
-			"Chad"
-		},
-		{
-			"TF",
-			"French Southern Territories"
-		},
-		{
-			"TG",
-			"Togo"
-		},
-		{
-			"TH",
-			"Thailand"
-		},
-		{
-			"TJ",
-			"Tajikistan"
-		},
-		{
-			"TK",
-			"Tokelau"
-		},
-		{
-			"TL",
-			"Timor-Leste"
-		},
-		{
-			"TM",
-			"Turkmenistan"
-		},
-		{
-			"TN",
-			"Tunisia"
-		},
-		{
-			"TO",
-			"Tonga"
-		},
-		{
-			"TR",
-			"Turkey"
-		},
-		{
-			"TT",
-			"Trinidad and Tobago"
-		},
-		{
-			"TV",
-			"Tuvalu"
-		},
-		{
-			"TW",
-			"Taiwan (Republic of China)"
-		},
-		{
-			"TZ",
-			"United Republic of Tanzania"
-		},
-		{
-			"UA",
-			"Ukraine"
-		},
-		{
-			"UG",
-			"Uganda"
-		},
-		{
-			"UM",
-			"US Minor Outlying Islands"
-		},
-		{
-			"US",
-			"United States"
-		},
-		{
-			"UY",
-			"Uruguay"
-		},
-		{
-			"UZ",
-			"Uzbekistan"
-		},
-		{
-			"VA",
-			"Holy See (Vatican City State)"
-		},
-		{
-			"VC",
-			"Saint Vincent and the Grenadines"
-		},
-		{
-			"VE",
-			"Bolivarian Republic of Venezuela"
-		},
-		{
-			"VG",
-			"Virgin Islands, British"
-		},
-		{
-			"VI",
-			"Virgin Islands, U.S."
-		},
-		{
-			"VN",
-			"Vietnam"
-		},
-		{
-			"VU",
-			"Vanuatu"
-		},
-		{
-			"WF",
-			"Wallis and Futuna Islands"
-		},
-		{
-			"WS",
-			"Samoa"
-		},
-		{
-			"XK",
-			"Kosovo"
-		},
-		{
-			"YE",
-			"Yemen"
-		},
-		{
-			"YT",
-			"Mayotte"
-		},
-		{
-			"ZA",
-			"South Africa"
-		},
-		{
-			"ZM",
-			"Zambia"
-		},
-		{
-			"ZW",
-			"Zimbabwe"
+		if (uPnPHelper.DebugMode)
+		{
+			List<string> debugMessageArray = uPnPHelper.GetDebugMessageArray();
+			foreach (string text in debugMessageArray.ToList<string>())
+			{
+				Utils.uPnPLogger.Info(text ?? "");
+			}
+			debugMessageArray.Clear();
 		}
-	};
+		List<string> errorMessageArray = uPnPHelper.GetErrorMessageArray();
+		foreach (string text2 in errorMessageArray.ToList<string>())
+		{
+			Utils.uPnPLogger.Error(text2 ?? "");
+		}
+		errorMessageArray.Clear();
+	}
 
-	// Token: 0x04000747 RID: 1863
-	public static string[] ProfanityWords = new string[]
+	// Token: 0x06000F66 RID: 3942 RVA: 0x000473E4 File Offset: 0x000455E4
+	public static double GetTimestamp()
 	{
-		"2 girls 1 cup",
-		"2g1c",
-		"4r5e",
-		"5h1t",
-		"5hit",
-		"5ht",
-		"@$$",
-		"a s s",
-		"a s shole",
-		"a55",
-		"a55hole",
-		"a_s_s",
-		"abbo",
-		"abeed",
-		"abuse",
-		"acrotomophilia",
-		"africoon",
-		"ahole",
-		"alabama hot pocket",
-		"alaskan pipeline",
-		"alligator bait",
-		"alligatorbait",
-		"amcik",
-		"anal",
-		"analannie",
-		"analprobe",
-		"analsex",
-		"andskota",
-		"anilingus",
-		"anus",
-		"apeshit",
-		"ar5e",
-		"arabush",
-		"arabushs",
-		"areola",
-		"areole",
-		"argie",
-		"armo",
-		"armos",
-		"arrse",
-		"arschloch",
-		"arse",
-		"arsehole",
-		"aryan",
-		"ash0le",
-		"ash0les",
-		"asholes",
-		"ass monkey",
-		"ass",
-		"ass-fucker",
-		"ass-hat",
-		"ass-pirate",
-		"assbag",
-		"assbagger",
-		"assbandit",
-		"assbang",
-		"assbanged",
-		"assbanger",
-		"assbangs",
-		"assbite",
-		"assblaster",
-		"assclown",
-		"asscock",
-		"asscowboy",
-		"asscracker",
-		"asses",
-		"assface",
-		"assfuck",
-		"assfucker",
-		"assfukka",
-		"assgoblin",
-		"assh0le",
-		"assh0lez",
-		"asshat",
-		"asshead",
-		"assho1e",
-		"asshole",
-		"assholes",
-		"assholz",
-		"asshopper",
-		"asshore",
-		"assjacker",
-		"assjockey",
-		"asskiss",
-		"asskisser",
-		"assklown",
-		"asslick",
-		"asslicker",
-		"asslover",
-		"assman",
-		"assmaster",
-		"assmonkey",
-		"assmunch",
-		"assmuncher",
-		"assnigger",
-		"asspacker",
-		"asspirate",
-		"asspuppies",
-		"assrammer",
-		"assranger",
-		"assshit",
-		"assshole",
-		"asssucker",
-		"asswad",
-		"asswhole",
-		"asswhore",
-		"asswipe",
-		"asswipes",
-		"auto erotic",
-		"autoerotic",
-		"ayir",
-		"azazel",
-		"azz",
-		"azzhole",
-		"b a s t a r d",
-		"b i t c h",
-		"b o o b",
-		"b!+ch",
-		"b!tch",
-		"b!tchin",
-		"b*tch",
-		"b00b",
-		"b00bies",
-		"b00biez",
-		"b00bs",
-		"b00bz",
-		"b17ch",
-		"b1tch",
-		"b7ch",
-		"babeland",
-		"babes",
-		"baby batter",
-		"baby juice",
-		"backdoorman",
-		"badfuck",
-		"ball gag",
-		"ball gravy",
-		"ball kicking",
-		"ball licking",
-		"ball sack",
-		"ball sucking",
-		"ballbag",
-		"balllicker",
-		"ballsack",
-		"bampot",
-		"bangbro",
-		"bangbros",
-		"bangbus",
-		"bareback",
-		"barely legal",
-		"barelylegal",
-		"barenaked",
-		"barface",
-		"barfface",
-		"bassterd",
-		"bassterds",
-		"bastard",
-		"bastardo",
-		"bastards",
-		"bastardz",
-		"basterds",
-		"basterdz",
-		"bastinado",
-		"bazongas",
-		"bazooms",
-		"bbw",
-		"bdsm",
-		"beaner",
-		"beaners",
-		"beaney",
-		"beaneys",
-		"beardedclam",
-		"beastality",
-		"beastial",
-		"beastiality",
-		"beastility",
-		"beatch",
-		"beatoff",
-		"beatyourmeat",
-		"beaver cleaver",
-		"beaver lips",
-		"beef curtains",
-		"beeyotch",
-		"bellend",
-		"beotch",
-		"bestial",
-		"bestiality",
-		"bi curious",
-		"bi+ch",
-		"bi7ch",
-		"biatch",
-		"bicurious",
-		"big black",
-		"big breasts",
-		"big knockers",
-		"big tits",
-		"bigass",
-		"bigbastard",
-		"bigbreasts",
-		"bigbutt",
-		"bigtits",
-		"bimbo",
-		"bimbos",
-		"bint",
-		"birdlock",
-		"bitch",
-		"bitchass",
-		"bitched",
-		"bitcher",
-		"bitchers",
-		"bitches",
-		"bitchez",
-		"bitchin",
-		"bitching",
-		"bitchslap",
-		"bitchtit",
-		"bitchy",
-		"biteme",
-		"bitties",
-		"black cock",
-		"blackcock",
-		"blackman",
-		"blacks",
-		"blonde action",
-		"blonde on blonde action",
-		"blonde on blonde",
-		"bloodclaat",
-		"blow j",
-		"blow job",
-		"blow your l",
-		"blow your load",
-		"blowjob",
-		"blowjobs",
-		"blue waffle",
-		"bluegum",
-		"bluegums",
-		"blumpkin",
-		"bo ob",
-		"bo obs",
-		"boang",
-		"boche",
-		"boches",
-		"boffing",
-		"bogan",
-		"bohunk",
-		"boink",
-		"boiolas",
-		"bollick",
-		"bollock",
-		"bollocks",
-		"bollok",
-		"bollox",
-		"bombers",
-		"bomd",
-		"bondage",
-		"boned",
-		"boner",
-		"boners",
-		"bong",
-		"boong",
-		"boonga",
-		"boongas",
-		"boongs",
-		"boonie",
-		"boonies",
-		"booobs",
-		"boooobs",
-		"booooobs",
-		"booooooobs",
-		"bootee",
-		"bootlip",
-		"bootlips",
-		"boozer",
-		"bosch",
-		"bosche",
-		"bosches",
-		"boschs",
-		"bosomy",
-		"bounty bar",
-		"bounty bars",
-		"bountybar",
-		"brea5t",
-		"breastjob",
-		"breastlover",
-		"breastman",
-		"brown shower",
-		"brown showers",
-		"brunette action",
-		"btch",
-		"buceta",
-		"buddhahead",
-		"buddhaheads",
-		"buffies",
-		"bugger",
-		"buggered",
-		"buggery",
-		"bukake",
-		"bukkake",
-		"bullcrap",
-		"bulldike",
-		"bulldyke",
-		"bullet vibe",
-		"bullshit",
-		"bullshits",
-		"bullshitted",
-		"bullturds",
-		"bumblefuck",
-		"bumfuck",
-		"bung hole",
-		"bung",
-		"bunga",
-		"bungas",
-		"bunghole",
-		"bunny fucker",
-		"burr head",
-		"burr heads",
-		"burrhead",
-		"burrheads",
-		"butchbabes",
-		"butchdike",
-		"butchdyke",
-		"butt plug",
-		"butt-pirate",
-		"buttbang",
-		"buttcheeks",
-		"buttface",
-		"buttfuck",
-		"buttfucker",
-		"buttfuckers",
-		"butthead",
-		"butthole",
-		"buttman",
-		"buttmuch",
-		"buttmunch",
-		"buttmuncher",
-		"buttpirate",
-		"buttplug",
-		"buttstain",
-		"buttwipe",
-		"byatch",
-		"c u n t",
-		"c-0-c-k",
-		"c-o-c-k",
-		"c-u-n-t",
-		"c.0.c.k",
-		"c.o.c.k.",
-		"c.u.n.t",
-		"c0ck",
-		"c0cks",
-		"c0cksucker",
-		"c0k",
-		"cabron",
-		"caca",
-		"cacker",
-		"cahone",
-		"camel jockey",
-		"camel jockeys",
-		"camel toe",
-		"cameljockey",
-		"cameltoe",
-		"camgirl",
-		"camslut",
-		"camwhore",
-		"carpet muncher",
-		"carpetmuncher",
-		"carruth",
-		"cawk",
-		"cawks",
-		"cazzo",
-		"chav",
-		"cheese eating surrender monkey",
-		"cheese eating surrender monkies",
-		"cheeseeating surrender monkey",
-		"cheeseeating surrender monkies",
-		"cheesehead",
-		"cheeseheads",
-		"cherrypopper",
-		"chickslick",
-		"china swede",
-		"china swedes",
-		"chinaman",
-		"chinamen",
-		"chinaswede",
-		"chinaswedes",
-		"chinc",
-		"chincs",
-		"ching chong",
-		"ching chongs",
-		"chinga",
-		"chingchong",
-		"chingchongs",
-		"chink",
-		"chinks",
-		"chinky",
-		"choad",
-		"chocolate rosebuds",
-		"chode",
-		"chodes",
-		"chonkies",
-		"chonky",
-		"chonkys",
-		"chraa",
-		"christ killer",
-		"christ killers",
-		"chug",
-		"chugs",
-		"chuj",
-		"chunger",
-		"chungers",
-		"chunkies",
-		"chunkys",
-		"cipa",
-		"circlejerk",
-		"cl1t",
-		"clamdigger",
-		"clamdiver",
-		"clamps",
-		"clansman",
-		"clansmen",
-		"clanswoman",
-		"clanswomen",
-		"cleveland steamer",
-		"clit",
-		"clitface",
-		"clitfuck",
-		"clitoris",
-		"clitorus",
-		"clits",
-		"clitty",
-		"clogwog",
-		"clover clamps",
-		"clusterfuck",
-		"cnts",
-		"cntz",
-		"cnut",
-		"cocain",
-		"cocaine",
-		"cock",
-		"cock-head",
-		"cock-sucker",
-		"cockbite",
-		"cockblock",
-		"cockblocker",
-		"cockburger",
-		"cockcowboy",
-		"cockface",
-		"cockfight",
-		"cockfucker",
-		"cockhead",
-		"cockholster",
-		"cockjockey",
-		"cockknob",
-		"cockknocker",
-		"cockknoker",
-		"cocklicker",
-		"cocklover",
-		"cockmaster",
-		"cockmongler",
-		"cockmongruel",
-		"cockmonkey",
-		"cockmunch",
-		"cockmuncher",
-		"cocknob",
-		"cocknose",
-		"cocknugget",
-		"cockqueen",
-		"cockrider",
-		"cocks",
-		"cockshit",
-		"cocksman",
-		"cocksmith",
-		"cocksmoker",
-		"cocksucer",
-		"cocksuck",
-		"cocksucked",
-		"cocksucker",
-		"cocksucking",
-		"cocksucks",
-		"cocksuka",
-		"cocksukka",
-		"cocktease",
-		"cocky",
-		"cohee",
-		"coital",
-		"coitus",
-		"cok",
-		"cokmuncher",
-		"coksucka",
-		"condom",
-		"coochie",
-		"coochy",
-		"coolie",
-		"coolies",
-		"cooly",
-		"coon ass",
-		"coon asses",
-		"coonass",
-		"coonasses",
-		"coondog",
-		"coons",
-		"cooter",
-		"coprolagnia",
-		"coprophilia",
-		"copulate",
-		"corksucker",
-		"cornhole",
-		"cra5h",
-		"crackcocain",
-		"crackpipe",
-		"crackwhore",
-		"crap",
-		"crapola",
-		"crapper",
-		"crappy",
-		"creampie",
-		"crotchjockey",
-		"crotchmonkey",
-		"crotchrot",
-		"cuck",
-		"cum face",
-		"cum licker",
-		"cum",
-		"cumbubble",
-		"cumdumpster",
-		"cumfest",
-		"cumguzzler",
-		"cuming",
-		"cumjockey",
-		"cumlickr",
-		"cumm",
-		"cummer",
-		"cummin",
-		"cumming",
-		"cumquat",
-		"cumqueen",
-		"cums",
-		"cumshot",
-		"cumshots",
-		"cumslut",
-		"cumstain",
-		"cumsucker",
-		"cumtart",
-		"cunilingus",
-		"cunillingus",
-		"cunn",
-		"cunnie",
-		"cunnilingus",
-		"cunntt",
-		"cunny",
-		"cunt",
-		"cunteyed",
-		"cuntface",
-		"cuntfuck",
-		"cuntfucker",
-		"cunthole",
-		"cunthunter",
-		"cuntlick",
-		"cuntlicker",
-		"cuntlicking",
-		"cuntrag",
-		"cunts",
-		"cuntslut",
-		"cuntsucker",
-		"cuntz",
-		"curry muncher",
-		"curry munchers",
-		"currymuncher",
-		"currymunchers",
-		"cushi",
-		"cushis",
-		"cyalis",
-		"cyberfuc",
-		"cyberfuck",
-		"cyberfucked",
-		"cyberfucker",
-		"cyberfuckers",
-		"cyberfucking",
-		"cybersex",
-		"cyberslimer",
-		"d0ng",
-		"d0uch3",
-		"d0uche",
-		"d1ck",
-		"d1ld0",
-		"d1ldo",
-		"d4mn",
-		"dago",
-		"dagos",
-		"dahmer",
-		"damm",
-		"dammit",
-		"damn",
-		"damnit",
-		"darkey",
-		"darkeys",
-		"darkie",
-		"darkies",
-		"darky",
-		"date rape",
-		"daterape",
-		"datnigga",
-		"dawgie style",
-		"dawgie-style",
-		"daygo",
-		"deapthroat",
-		"deep throat",
-		"deep throating",
-		"deepaction",
-		"deepthroat",
-		"deepthroating",
-		"defecate",
-		"deggo",
-		"dego",
-		"degos",
-		"dendrophilia",
-		"destroyyourpussy",
-		"deth",
-		"diaper daddy",
-		"diaper head",
-		"diaper heads",
-		"diaperdaddy",
-		"diaperhead",
-		"diaperheads",
-		"dick pic",
-		"dick",
-		"dick-ish",
-		"dickbag",
-		"dickbeater",
-		"dickbeaters",
-		"dickbrain",
-		"dickdipper",
-		"dickface",
-		"dickflipper",
-		"dickforbrains",
-		"dickfuck",
-		"dickhead",
-		"dickheads",
-		"dickhole",
-		"dickish",
-		"dickjuice",
-		"dickless",
-		"dicklick",
-		"dicklicker",
-		"dickman",
-		"dickmilk",
-		"dickmonger",
-		"dickpic",
-		"dickripper",
-		"dicks",
-		"dicksipper",
-		"dickslap",
-		"dickslicker",
-		"dicksucker",
-		"dickwad",
-		"dickweasel",
-		"dickweed",
-		"dickwhipper",
-		"dickwod",
-		"dickzipper",
-		"diddle",
-		"dike",
-		"dild0",
-		"dild0s",
-		"dildo",
-		"dildos",
-		"dilf",
-		"diligaf",
-		"dilld0",
-		"dilld0s",
-		"dillweed",
-		"dimwit",
-		"dingle",
-		"dingleberries",
-		"dingleberry",
-		"dink",
-		"dinks",
-		"dipship",
-		"dipshit",
-		"dipstick",
-		"dirsa",
-		"dirty pillows",
-		"dirty sanchez",
-		"dix",
-		"dixiedike",
-		"dixiedyke",
-		"dlck",
-		"dog style",
-		"dog-fucker",
-		"doggie style",
-		"doggie",
-		"doggie-style",
-		"doggiestyle",
-		"doggin",
-		"dogging",
-		"doggy style",
-		"doggy-style",
-		"doggystyle",
-		"dolcett",
-		"dominatricks",
-		"dominatrics",
-		"dominatrix",
-		"dommes",
-		"dong",
-		"donkey punch",
-		"donkeypunch",
-		"donkeyribber",
-		"doochbag",
-		"doodoo",
-		"doofus",
-		"dookie",
-		"doosh",
-		"dot head",
-		"dot heads",
-		"dothead",
-		"dotheads",
-		"double dong",
-		"double penetration",
-		"doubledong",
-		"doublepenetration",
-		"douch3",
-		"douche bag",
-		"douche",
-		"douche-fag",
-		"douchebag",
-		"douchebags",
-		"douchewaffle",
-		"douchey",
-		"dp action",
-		"dpaction",
-		"dragqueen",
-		"dragqween",
-		"dripdick",
-		"dry hump",
-		"dryhump",
-		"duche",
-		"dudette",
-		"dumass",
-		"dumb ass",
-		"dumbass",
-		"dumbasses",
-		"dumbbitch",
-		"dumbfuck",
-		"dumbshit",
-		"dumshit",
-		"dune coon",
-		"dune coons",
-		"dupa",
-		"dvda",
-		"dyefly",
-		"dyke",
-		"dykes",
-		"dziwka",
-		"earotics",
-		"easyslut",
-		"eat my ass",
-		"eat my",
-		"eatadick",
-		"eatballs",
-		"eathairpie",
-		"eatme",
-		"eatmyass",
-		"eatpussy",
-		"ecchi",
-		"ejackulate",
-		"ejakulate",
-		"ekrem",
-		"ekto",
-		"enculer",
-		"enema",
-		"erection",
-		"ero",
-		"erotic",
-		"erotism",
-		"esqua",
-		"essohbee",
-		"ethical slut",
-		"evl",
-		"excrement",
-		"exkwew",
-		"extacy",
-		"extasy",
-		"f u c k e r",
-		"f u c k e",
-		"f u c k",
-		"f u k",
-		"f*ck",
-		"f-u-c-k",
-		"f.u.c.k",
-		"f4nny",
-		"f_u_c_k",
-		"facefucker",
-		"fack",
-		"faeces",
-		"faen",
-		"fag",
-		"fag1t",
-		"fagbag",
-		"faget",
-		"fagfucker",
-		"fagg",
-		"fagg1t",
-		"fagged",
-		"fagging",
-		"faggit",
-		"faggitt",
-		"faggot",
-		"faggotcock",
-		"faggs",
-		"fagit",
-		"fagot",
-		"fagots",
-		"fags",
-		"fagt",
-		"fagtard",
-		"fagz",
-		"faig",
-		"faigs",
-		"faigt",
-		"fanculo",
-		"fannybandit",
-		"fannyflaps",
-		"fannyfucker",
-		"fanyy",
-		"fartknocker",
-		"fastfuck",
-		"fatah",
-		"fatfuck",
-		"fatfucker",
-		"fatso",
-		"fck",
-		"fckcum",
-		"fckd",
-		"fcuk",
-		"fcuker",
-		"fcuking",
-		"fecal",
-		"feck",
-		"fecker",
-		"feg",
-		"felatio",
-		"felch",
-		"felcher",
-		"felching",
-		"fellate",
-		"fellatio",
-		"feltch",
-		"feltcher",
-		"feltching",
-		"female squirting",
-		"femalesquirtin",
-		"femalesquirting",
-		"femdom",
-		"fetish",
-		"ficken",
-		"figging",
-		"fingerbang",
-		"fingerfood",
-		"fingerfuck",
-		"fingerfucked",
-		"fingerfucker",
-		"fingerfuckers",
-		"fingerfucking",
-		"fingerfucks",
-		"fingering",
-		"fisted",
-		"fister",
-		"fistfuck",
-		"fistfucked",
-		"fistfucker",
-		"fistfuckers",
-		"fistfucking",
-		"fistfuckings",
-		"fistfucks",
-		"fisting",
-		"fisty",
-		"fitt",
-		"flamer",
-		"flasher",
-		"flikker",
-		"flipping the bird",
-		"flogthelog",
-		"floo",
-		"floozy",
-		"flydie",
-		"flydye",
-		"foad",
-		"fok",
-		"fondle",
-		"foobar",
-		"fook",
-		"fooker",
-		"foot fetish",
-		"footaction",
-		"footfetish",
-		"footfuck",
-		"footfucker",
-		"footjob",
-		"footlicker",
-		"footstar",
-		"foreskin",
-		"forni",
-		"fornicate",
-		"fotze",
-		"foursome",
-		"fourtwenty",
-		"freakfuck",
-		"freakyfucker",
-		"freefuck",
-		"freex",
-		"frigg",
-		"frigga",
-		"frigger",
-		"frotting",
-		"fucck",
-		"fuck",
-		"fuck-tard",
-		"fucka",
-		"fuckable",
-		"fuckass",
-		"fuckbag",
-		"fuckbitch",
-		"fuckbook",
-		"fuckboy",
-		"fuckbrain",
-		"fuckbuddy",
-		"fuckbutt",
-		"fuckd",
-		"fucked",
-		"fuckedup",
-		"fucker",
-		"fuckers",
-		"fuckersucker",
-		"fuckface",
-		"fuckfest",
-		"fuckfreak",
-		"fuckfriend",
-		"fuckhead",
-		"fuckheads",
-		"fuckher",
-		"fuckhole",
-		"fuckin",
-		"fuckina",
-		"fucking",
-		"fuckingbitch",
-		"fuckings",
-		"fuckingshitmotherfucker",
-		"fuckinnuts",
-		"fuckinright",
-		"fuckit",
-		"fuckknob",
-		"fuckme",
-		"fuckmeat",
-		"fuckmehard",
-		"fuckmonkey",
-		"fuckn",
-		"fucknugget",
-		"fucknut",
-		"fucknuts",
-		"fucknutt",
-		"fucknutz",
-		"fuckoff",
-		"fuckpig",
-		"fuckpuppet",
-		"fuckr",
-		"fucks",
-		"fuckstick",
-		"fucktard",
-		"fucktards",
-		"fucktoy",
-		"fucktrophy",
-		"fuckup",
-		"fuckwad",
-		"fuckwhit",
-		"fuckwhore",
-		"fuckwit",
-		"fuckwitt",
-		"fuckyomama",
-		"fuckyou",
-		"fudge packer",
-		"fudgepacker",
-		"fugly",
-		"fuk",
-		"fukah",
-		"fuken",
-		"fuker",
-		"fukin",
-		"fuking",
-		"fukk",
-		"fukkah",
-		"fukken",
-		"fukker",
-		"fukkin",
-		"fukking",
-		"fuks",
-		"fuktard",
-		"fuktards",
-		"fukwhit",
-		"fukwit",
-		"funfuck",
-		"futanari",
-		"futanary",
-		"futkretzn",
-		"fuuck",
-		"fux",
-		"fux0r",
-		"fuxor",
-		"fvck",
-		"fvk",
-		"fxck",
-		"g-spot",
-		"g00k",
-		"gae",
-		"gai",
-		"gang bang",
-		"gangbang",
-		"gangbanged",
-		"gangbanger",
-		"gangbangs",
-		"ganja",
-		"gassyass",
-		"gator bait",
-		"gatorbait",
-		"gay sex",
-		"gayass",
-		"gaybob",
-		"gayboy",
-		"gaydo",
-		"gaygirl",
-		"gaylord",
-		"gaymuthafuckinwhore",
-		"gays",
-		"gaysex",
-		"gaytard",
-		"gaywad",
-		"gayz",
-		"geezer",
-		"geni",
-		"genital",
-		"genitals",
-		"getiton",
-		"gey",
-		"gfy",
-		"ghay",
-		"ghey",
-		"giant cock",
-		"gigolo",
-		"ginzo",
-		"ginzos",
-		"gipp",
-		"gippo",
-		"gippos",
-		"gipps",
-		"girl on top",
-		"girl on",
-		"girls gone wild",
-		"givehead",
-		"glans",
-		"glazeddonut",
-		"goatcx",
-		"goatse",
-		"god dammit",
-		"god damn",
-		"god damnit",
-		"god-dam",
-		"god-damned",
-		"godam",
-		"godammit",
-		"godamn",
-		"godamnit",
-		"goddam",
-		"goddamit",
-		"goddamm",
-		"goddammit",
-		"goddamn",
-		"goddamned",
-		"goddamnes",
-		"goddamnit",
-		"goddamnmuthafucker",
-		"godsdamn",
-		"gokkun",
-		"golden shower",
-		"goldenshower",
-		"golliwog",
-		"golliwogs",
-		"gonad",
-		"gonads",
-		"gonorrehea",
-		"gonzagas",
-		"goo girl",
-		"gooch",
-		"goodpoop",
-		"gook eye",
-		"gook eyes",
-		"gook",
-		"gookeye",
-		"gookeyes",
-		"gookies",
-		"gooks",
-		"gooky",
-		"gora",
-		"goras",
-		"goregasm",
-		"gotohell",
-		"goy",
-		"goyim",
-		"greaseball",
-		"greaseballs",
-		"groe",
-		"groid",
-		"groids",
-		"grope",
-		"grostulation",
-		"group sex",
-		"gspot",
-		"gstring",
-		"gtfo",
-		"gub",
-		"gubba",
-		"gubbas",
-		"gubs",
-		"guido",
-		"guiena",
-		"guineas",
-		"guizi",
-		"gummer",
-		"guro",
-		"gwailo",
-		"gwailos",
-		"gweilo",
-		"gweilos",
-		"gyopo",
-		"gyopos",
-		"gyp",
-		"gyped",
-		"gypo",
-		"gypos",
-		"gypp",
-		"gypped",
-		"gyppie",
-		"gyppies",
-		"gyppo",
-		"gyppos",
-		"gyppy",
-		"gyppys",
-		"gypsys",
-		"h e l l",
-		"h o m",
-		"h00r",
-		"h0ar",
-		"h0m0",
-		"h0mo",
-		"h0r",
-		"h0re",
-		"h4x0r",
-		"hadji",
-		"hadjis",
-		"hairyback",
-		"hairybacks",
-		"haji",
-		"hajis",
-		"hajji",
-		"hajjis",
-		"half breed",
-		"half caste",
-		"halfbreed",
-		"halfcaste",
-		"hamas",
-		"hamflap",
-		"hand job",
-		"handjob",
-		"haole",
-		"haoles",
-		"hapa",
-		"hard core",
-		"hardcore",
-		"hardcoresex",
-		"hardon",
-		"he11",
-		"headfuck",
-		"hebe",
-		"hebes",
-		"heeb",
-		"heebs",
-		"hells",
-		"helvete",
-		"hentai",
-		"heroin",
-		"herp",
-		"herpes",
-		"herpy",
-		"heshe",
-		"hijacking",
-		"hillbillies",
-		"hillbilly",
-		"hindoo",
-		"hiscock",
-		"hitler",
-		"hitlerism",
-		"hitlerist",
-		"hoare",
-		"hobag",
-		"hodgie",
-		"hoer",
-		"hoes",
-		"holestuffer",
-		"hom0",
-		"homo",
-		"homobangers",
-		"homodumbshit",
-		"homoey",
-		"honger",
-		"honkers",
-		"honkey",
-		"honkeys",
-		"honkie",
-		"honkies",
-		"honky",
-		"hooch",
-		"hooker",
-		"hookers",
-		"hoor",
-		"hoore",
-		"hootch",
-		"hooter",
-		"hooters",
-		"hore",
-		"hori",
-		"horis",
-		"hork",
-		"horndawg",
-		"horndog",
-		"horney",
-		"horniest",
-		"horny",
-		"horseshit",
-		"hosejob",
-		"hoser",
-		"hot carl",
-		"hot chick",
-		"hotcarl",
-		"hotdamn",
-		"hotpussy",
-		"hotsex",
-		"hottotrot",
-		"how to kill",
-		"how to murder",
-		"howtokill",
-		"howtomurdep",
-		"huevon",
-		"huge fat",
-		"hugefat",
-		"hui",
-		"hummer",
-		"humped",
-		"humper",
-		"humpher",
-		"humphim",
-		"humpin",
-		"humping",
-		"hussy",
-		"hustler",
-		"hymen",
-		"hymie",
-		"hymies",
-		"iblowu",
-		"ike",
-		"ikes",
-		"ikey",
-		"ikeymo",
-		"ikeymos",
-		"ikwe",
-		"illegals",
-		"incest",
-		"indon",
-		"indons",
-		"injun",
-		"injuns",
-		"insest",
-		"intercourse",
-		"intheass",
-		"inthebuff",
-		"israels",
-		"j3rk0ff",
-		"jack off",
-		"jack-off",
-		"jackass",
-		"jackhole",
-		"jackoff",
-		"jackshit",
-		"jacktheripper",
-		"jail bait",
-		"jailbait",
-		"jap",
-		"japcrap",
-		"japie",
-		"japies",
-		"japs",
-		"jebus",
-		"jelly donut",
-		"jerk off",
-		"jerk-off",
-		"jerk0ff",
-		"jerked",
-		"jerkoff",
-		"jerries",
-		"jerry",
-		"jewboy",
-		"jewed",
-		"jewess",
-		"jiga",
-		"jigaboo",
-		"jigaboos",
-		"jigarooni",
-		"jigaroonis",
-		"jigg",
-		"jigga",
-		"jiggabo",
-		"jiggaboo",
-		"jiggabos",
-		"jiggas",
-		"jigger",
-		"jiggerboo",
-		"jiggers",
-		"jiggs",
-		"jiggy",
-		"jigs",
-		"jihad",
-		"jijjiboo",
-		"jijjiboos",
-		"jimfish",
-		"jisim",
-		"jism",
-		"jiss",
-		"jiz",
-		"jizim",
-		"jizin",
-		"jizjuice",
-		"jizm",
-		"jizn",
-		"jizz",
-		"jizzd",
-		"jizzed",
-		"jizzim",
-		"jizzin",
-		"jizzn",
-		"jizzum",
-		"jugg",
-		"juggs",
-		"jungle bunnies",
-		"jungle bunny",
-		"junglebunny",
-		"junkie",
-		"junky",
-		"kacap",
-		"kacapas",
-		"kacaps",
-		"kaffer",
-		"kaffir",
-		"kaffre",
-		"kafir",
-		"kanake",
-		"kanker",
-		"katsap",
-		"katsaps",
-		"kawk",
-		"khokhol",
-		"khokhols",
-		"kigger",
-		"kike",
-		"kikes",
-		"kimchis",
-		"kinbaku",
-		"kink",
-		"kinkster",
-		"kinky",
-		"kinkyJesus",
-		"kissass",
-		"kiunt",
-		"kkk",
-		"klan",
-		"klansman",
-		"klansmen",
-		"klanswoman",
-		"klanswomen",
-		"klootzak",
-		"knobbing",
-		"knobead",
-		"knobed",
-		"knobend",
-		"knobhead",
-		"knobjocky",
-		"knobjokey",
-		"knobz",
-		"knockers",
-		"knulle",
-		"kock",
-		"kondum",
-		"kondums",
-		"kooch",
-		"kooches",
-		"koon",
-		"kootch",
-		"krap",
-		"krappy",
-		"kraut",
-		"krauts",
-		"kuffar",
-		"kuk",
-		"kuksuger",
-		"kum",
-		"kumbubble",
-		"kumbullbe",
-		"kumer",
-		"kummer",
-		"kumming",
-		"kums",
-		"kunilingus",
-		"kunnilingus",
-		"kunt",
-		"kunts",
-		"kuntz",
-		"kurac",
-		"kurwa",
-		"kushi",
-		"kushis",
-		"kusi",
-		"kwa",
-		"kwai lo",
-		"kwai los",
-		"kwif",
-		"kyke",
-		"kykes",
-		"kyopo",
-		"kyopos",
-		"kyrpa",
-		"l3i+ch",
-		"l3i\\+ch",
-		"l3itch",
-		"labia",
-		"lapdance",
-		"leather restraint",
-		"leather straight",
-		"leatherrestraint",
-		"lebos",
-		"lech",
-		"lemon party",
-		"lemonparty",
-		"leper",
-		"lesbain",
-		"lesbayn",
-		"lesbin",
-		"lesbo",
-		"lesbos",
-		"lez",
-		"lezbe",
-		"lezbefriends",
-		"lezbian",
-		"lezbians",
-		"lezbo",
-		"lezbos",
-		"lezz",
-		"lezzian",
-		"lezzie",
-		"lezzies",
-		"lezzo",
-		"lezzy",
-		"libido",
-		"licker",
-		"licking",
-		"lickme",
-		"lilniglet",
-		"limey",
-		"limpdick",
-		"limy",
-		"lingerie",
-		"lipshits",
-		"lipshitz",
-		"livesex",
-		"loadedgun",
-		"lolita",
-		"lovebone",
-		"lovegoo",
-		"lovegun",
-		"lovejuice",
-		"lovemuscle",
-		"lovepistol",
-		"loverocket",
-		"lowlife",
-		"lsd",
-		"lubejob",
-		"lubra",
-		"lucifer",
-		"luckycammeltoe",
-		"lugan",
-		"lugans",
-		"lusting",
-		"lusty",
-		"lynch",
-		"m-fucking",
-		"m0f0",
-		"m0fo",
-		"m45terbate",
-		"ma5terb8",
-		"ma5terbate",
-		"mabuno",
-		"mabunos",
-		"macaca",
-		"macacas",
-		"mafugly",
-		"magicwand",
-		"mahbuno",
-		"mahbunos",
-		"make me come",
-		"makemecome",
-		"makemecum",
-		"male squirting",
-		"mamhoon",
-		"mams",
-		"manhater",
-		"manpaste",
-		"maricon",
-		"maricón",
-		"marijuana",
-		"masochist",
-		"masokist",
-		"massa",
-		"massterbait",
-		"masstrbait",
-		"masstrbate",
-		"mastabate",
-		"mastabater",
-		"master-bate",
-		"masterb8",
-		"masterbaiter",
-		"masterbat",
-		"masterbat3",
-		"masterbate",
-		"masterbates",
-		"masterbating",
-		"masterbation",
-		"masterbations",
-		"masterblaster",
-		"mastrabator",
-		"masturbat",
-		"masturbate",
-		"masturbating",
-		"masturbation",
-		"mattressprincess",
-		"mau mau",
-		"mau maus",
-		"maumau",
-		"maumaus",
-		"mcfagget",
-		"meatbeatter",
-		"meatrack",
-		"menage",
-		"merd",
-		"mgger",
-		"mggor",
-		"mibun",
-		"mick",
-		"mickeyfinn",
-		"mideast",
-		"mierda",
-		"milf",
-		"mindfuck",
-		"minge",
-		"minger",
-		"mo-fo",
-		"mockey",
-		"mockie",
-		"mocky",
-		"mof0",
-		"mofo",
-		"moky",
-		"molest",
-		"molestation",
-		"molester",
-		"molestor",
-		"moneyshot",
-		"mong",
-		"monkleigh",
-		"moolie",
-		"moon cricket",
-		"moon crickets",
-		"mooncricket",
-		"mooncrickets",
-		"moron",
-		"moskal",
-		"moskals",
-		"moslem",
-		"mosshead",
-		"motha fucker",
-		"motha fuker",
-		"motha fukkah",
-		"motha fukker",
-		"mothafuck",
-		"mothafucka",
-		"mothafuckas",
-		"mothafuckaz",
-		"mothafucked",
-		"mothafucker",
-		"mothafuckers",
-		"mothafuckin",
-		"mothafucking",
-		"mothafuckings",
-		"mothafucks",
-		"mother fucker",
-		"mother fukah",
-		"mother fuker",
-		"mother fukkah",
-		"mother fukker",
-		"mother-fucker",
-		"motherfuck",
-		"motherfucka",
-		"motherfucked",
-		"motherfucker",
-		"motherfuckers",
-		"motherfuckin",
-		"motherfucking",
-		"motherfuckings",
-		"motherfuckka",
-		"motherfucks",
-		"motherfvcker",
-		"motherlovebone",
-		"mothrfucker",
-		"mouliewop",
-		"mound of venus",
-		"moundofvenus",
-		"mr hands",
-		"mrhands",
-		"mtherfucker",
-		"mthrfuck",
-		"mthrfucker",
-		"mthrfucking",
-		"mtrfck",
-		"mtrfuck",
-		"mtrfucker",
-		"muff diver",
-		"muff",
-		"muffdive",
-		"muffdiver",
-		"muffdiving",
-		"muffindiver",
-		"mufflikcer",
-		"muffpuff",
-		"muie",
-		"mulatto",
-		"mulkku",
-		"muncher",
-		"munging",
-		"munt",
-		"munter",
-		"muschi",
-		"mutha fucker",
-		"mutha fukah",
-		"mutha fuker",
-		"mutha fukkah",
-		"mutha fukker",
-		"muthafecker",
-		"muthafuckaz",
-		"muthafucker",
-		"muthafuckker",
-		"muther",
-		"mutherfucker",
-		"mutherfucking",
-		"muthrfucking",
-		"mzungu",
-		"mzungus",
-		"n1gga",
-		"n1gger",
-		"nigg3r",
-		"n1gr",
-		"nads",
-		"naked",
-		"nambla",
-		"nastt",
-		"nastybitch",
-		"nastyho",
-		"nastyslut",
-		"nastywhore",
-		"nawashi",
-		"nazi",
-		"nazis",
-		"nazism",
-		"necro",
-		"needthedick",
-		"negres",
-		"negress",
-		"negro",
-		"negroes",
-		"negroid",
-		"negros",
-		"neonazi",
-		"nepesaurio",
-		"nig nog",
-		"nig",
-		"niga",
-		"nigar",
-		"nigars",
-		"nigas",
-		"nigers",
-		"nigette",
-		"nigettes",
-		"nigg",
-		"nigg3r",
-		"nigg4h",
-		"nigga",
-		"niggah",
-		"niggahs",
-		"niggar",
-		"niggaracci",
-		"niggard",
-		"niggarded",
-		"niggarding",
-		"niggardliness",
-		"niggardlinesss",
-		"niggardly",
-		"niggards",
-		"niggars",
-		"niggas",
-		"niggaz",
-		"nigger",
-		"niggerhead",
-		"niggerhole",
-		"niggers",
-		"niggle",
-		"niggled",
-		"niggles",
-		"nigglings",
-		"niggor",
-		"niggress",
-		"niggresses",
-		"nigguh",
-		"nigguhs",
-		"niggur",
-		"niggurs",
-		"niglet",
-		"nignog",
-		"nigor",
-		"nigors",
-		"nigr",
-		"nigra",
-		"nigras",
-		"nigre",
-		"nigres",
-		"nigress",
-		"nigs",
-		"nigur",
-		"niiger",
-		"niigr",
-		"nimphomania",
-		"nimrod",
-		"ninny",
-		"nipple",
-		"nipplering",
-		"nipples",
-		"nips",
-		"nittit",
-		"nlgger",
-		"nlggor",
-		"nob jokey",
-		"nob",
-		"nobhead",
-		"nobjocky",
-		"nobjokey",
-		"nofuckingway",
-		"nog",
-		"nookey",
-		"nookie",
-		"nooky",
-		"noonan",
-		"nooner",
-		"nsfw images",
-		"nsfw",
-		"nudger",
-		"nudie",
-		"nudies",
-		"numbnuts",
-		"nut sack",
-		"nutbutter",
-		"nutfucker",
-		"nutsack",
-		"nutten",
-		"nympho",
-		"nymphomania",
-		"o c k",
-		"octopussy",
-		"omorashi",
-		"one cup two girls",
-		"one guy one jar",
-		"one guy",
-		"one jar",
-		"ontherag",
-		"orafis",
-		"orga",
-		"orgasim",
-		"orgasim;",
-		"orgasims",
-		"orgasm",
-		"orgasmic",
-		"orgasms",
-		"orgasum",
-		"orgies",
-		"orgy",
-		"oriface",
-		"orifiss",
-		"orospu",
-		"osama",
-		"ovum",
-		"ovums",
-		"p e n i s",
-		"p i s",
-		"p u s s y",
-		"p.u.s.s.y.",
-		"p0rn",
-		"packi",
-		"packie",
-		"packy",
-		"paddy",
-		"paedophile",
-		"paki",
-		"pakie",
-		"pakis",
-		"paky",
-		"palesimian",
-		"pancake face",
-		"pancake faces",
-		"panooch",
-		"pansies",
-		"pansy",
-		"panti",
-		"pantie",
-		"panties",
-		"panty",
-		"paska",
-		"payo",
-		"pcp",
-		"pearlnecklace",
-		"pecker",
-		"peckerhead",
-		"peckerwood",
-		"pedo",
-		"pedobear",
-		"pedophile",
-		"pedophilia",
-		"pedophiliac",
-		"peeenus",
-		"peeenusss",
-		"peehole",
-		"peenus",
-		"peepee",
-		"peepshow",
-		"peepshpw",
-		"pegging",
-		"peinus",
-		"pen1s",
-		"penas",
-		"pendejo",
-		"pendy",
-		"penetrate",
-		"penetration",
-		"peni5",
-		"penial",
-		"penile",
-		"penis",
-		"penis-breath",
-		"penises",
-		"penisfucker",
-		"penisland",
-		"penislick",
-		"penislicker",
-		"penispuffer",
-		"penthouse",
-		"penus",
-		"penuus",
-		"perse",
-		"perv",
-		"perversion",
-		"peyote",
-		"phalli",
-		"phallic",
-		"phone sex",
-		"phonesex",
-		"phuc",
-		"phuck",
-		"phuk",
-		"phuked",
-		"phuker",
-		"phuking",
-		"phukked",
-		"phukker",
-		"phukking",
-		"phuks",
-		"phungky",
-		"phuq",
-		"pi55",
-		"picaninny",
-		"piccaninny",
-		"picka",
-		"pickaninnies",
-		"pickaninny",
-		"piece of shit",
-		"pieceofshit",
-		"piefke",
-		"piefkes",
-		"pierdol",
-		"pigfucker",
-		"piker",
-		"pikey",
-		"piky",
-		"pillowbiter",
-		"pillu",
-		"pimmel",
-		"pimp",
-		"pimped",
-		"pimper",
-		"pimpis",
-		"pimpjuic",
-		"pimpjuice",
-		"pimpsimp",
-		"pindick",
-		"pinko",
-		"pis",
-		"pises",
-		"pisin",
-		"pising",
-		"pisof",
-		"piss pig",
-		"piss",
-		"piss-off",
-		"pissed",
-		"pisser",
-		"pissers",
-		"pisses",
-		"pissflap",
-		"pissflaps",
-		"pisshead",
-		"pissin",
-		"pissing",
-		"pissoff",
-		"pisspig",
-		"pizda",
-		"playboy",
-		"playgirl",
-		"pleasure chest",
-		"pleasurechest",
-		"pocha",
-		"pochas",
-		"pocho",
-		"pochos",
-		"pocketpool",
-		"pohm",
-		"pohms",
-		"polac",
-		"polack",
-		"polacks",
-		"polak",
-		"pole smoker",
-		"polesmoker",
-		"pollock",
-		"pollocks",
-		"pommie grant",
-		"pommie grants",
-		"pommy",
-		"ponyplay",
-		"poof",
-		"poon",
-		"poonani",
-		"poonany",
-		"poontang",
-		"poontsee",
-		"poop chute",
-		"poopchute",
-		"pooper",
-		"pooperscooper",
-		"pooping",
-		"poorwhitetrash",
-		"popimp",
-		"porch monkey",
-		"porch monkies",
-		"porchmonkey",
-		"porn",
-		"pornflick",
-		"pornking",
-		"porno",
-		"pornography",
-		"pornos",
-		"pornprincess",
-		"pound town",
-		"poundtown",
-		"pplicker",
-		"pr0n",
-		"pr1c",
-		"pr1ck",
-		"pr1k",
-		"prairie nigger",
-		"prairie niggers",
-		"preteen",
-		"pric",
-		"prickhead",
-		"pricks",
-		"prig",
-		"prince albert piercing",
-		"pron",
-		"prostitute",
-		"pthc",
-		"pu55i",
-		"pu55y",
-		"pube",
-		"pubes",
-		"pubic",
-		"pubiclice",
-		"pubis",
-		"pudboy",
-		"pudd",
-		"puddboy",
-		"pula",
-		"punani",
-		"punanny",
-		"punany",
-		"punkass",
-		"punky",
-		"punta",
-		"puntang",
-		"purinapricness",
-		"pusies",
-		"puss",
-		"pusse",
-		"pussee",
-		"pussi",
-		"pussie",
-		"pussies",
-		"pussy",
-		"pussycat",
-		"pussydestroyer",
-		"pussyeater",
-		"pussyfart",
-		"pussyfuck",
-		"pussyfucker",
-		"pussylicker",
-		"pussylicking",
-		"pussylips",
-		"pussylover",
-		"pussypalace",
-		"pussypounder",
-		"pussys",
-		"pusy",
-		"puta",
-		"puto",
-		"puuke",
-		"puuker",
-		"qahbeh",
-		"quashie",
-		"queaf",
-		"queef",
-		"queerhole",
-		"queero",
-		"queers",
-		"queerz",
-		"quickie",
-		"quicky",
-		"quiff",
-		"quim",
-		"qweers",
-		"qweerz",
-		"qweir",
-		"r-tard",
-		"r-tards",
-		"r5e",
-		"ra8s",
-		"raghead",
-		"ragheads",
-		"rape",
-		"raped",
-		"raper",
-		"raping",
-		"rapist",
-		"rautenberg",
-		"rearend",
-		"rearentry",
-		"recktum",
-		"rectal",
-		"rectum",
-		"rectus",
-		"redleg",
-		"redlegs",
-		"redlight",
-		"redskin",
-		"redskins",
-		"reefer",
-		"reestie",
-		"reetard",
-		"reich",
-		"renob",
-		"rentafuck",
-		"rere",
-		"retard",
-		"retarded",
-		"retards",
-		"retardz",
-		"reverse cowgirl",
-		"reversecowgirl",
-		"rimjaw",
-		"rimjob",
-		"rimming",
-		"ritard",
-		"rosebuds",
-		"rosy palm and her 5 sisters",
-		"rosy palm",
-		"rosypalm",
-		"rosypalmandher5sisters",
-		"rosypalmandherefivesisters",
-		"round eyes",
-		"roundeye",
-		"rtard",
-		"rtards",
-		"rumprammer",
-		"ruski",
-		"russki",
-		"russkie",
-		"rusty trombone",
-		"rustytrombone",
-		"s h i t",
-		"s hit",
-		"s&m",
-		"s-h-1-t",
-		"s-h-i-t",
-		"s-o-b",
-		"s.h.i.t.",
-		"s.o.b.",
-		"s0b",
-		"s_h_i_t",
-		"sadis",
-		"sadism",
-		"sadist",
-		"sadom",
-		"sambo",
-		"sambos",
-		"samckdaddy",
-		"sanchez",
-		"sand nigger",
-		"sand niggers",
-		"sandm",
-		"sandnigger",
-		"santorum",
-		"sausagequeen",
-		"scag",
-		"scallywag",
-		"scank",
-		"scantily",
-		"scat",
-		"schaffer",
-		"scheiss",
-		"schizo",
-		"schlampe",
-		"schlong",
-		"schmuck",
-		"schvartse",
-		"schvartsen",
-		"schwartze",
-		"schwartzen",
-		"scissoring",
-		"screwyou",
-		"scroat",
-		"scrog",
-		"scrote",
-		"scrotum",
-		"scrud",
-		"seduce",
-		"semen",
-		"seppo",
-		"seppos",
-		"septics",
-		"sex",
-		"sexcam",
-		"sexed",
-		"sexfarm",
-		"sexhound",
-		"sexhouse",
-		"sexi",
-		"sexing",
-		"sexkitten",
-		"sexo",
-		"sexpot",
-		"sexslave",
-		"sextogo",
-		"sextoy",
-		"sextoys",
-		"sexual",
-		"sexually",
-		"sexwhore",
-		"sexx",
-		"sexxi",
-		"sexxx",
-		"sexxxi",
-		"sexxxy",
-		"sexxy",
-		"sexy",
-		"sexymoma",
-		"sexyslim",
-		"sh!+",
-		"sh!t",
-		"sh1t",
-		"sh1ter",
-		"sh1ts",
-		"sh1tter",
-		"sh1tz",
-		"shag",
-		"shagger",
-		"shaggin",
-		"shagging",
-		"shamedame",
-		"sharmuta",
-		"sharmute",
-		"shat",
-		"shav",
-		"shaved beaver",
-		"shaved pussy",
-		"shavedbeaver",
-		"shavedpussy",
-		"shawtypimp",
-		"sheeney",
-		"shemale",
-		"shhit",
-		"shi+",
-		"shibari",
-		"shibary",
-		"shinola",
-		"shipal",
-		"shit ass",
-		"shit",
-		"shit-ass",
-		"shit-bag",
-		"shit-bagger",
-		"shit-brain",
-		"shit-breath",
-		"shit-cunt",
-		"shit-dick",
-		"shit-eating",
-		"shit-face",
-		"shit-faced",
-		"shit-fit",
-		"shit-head",
-		"shit-heel",
-		"shit-hole",
-		"shit-house",
-		"shit-load",
-		"shit-pot",
-		"shit-spitter",
-		"shit-stain",
-		"shitass",
-		"shitbag",
-		"shitbagger",
-		"shitblimp",
-		"shitbrain",
-		"shitbreath",
-		"shitcan",
-		"shitcunt",
-		"shitdick",
-		"shite",
-		"shiteater",
-		"shiteating",
-		"shited",
-		"shitey",
-		"shitface",
-		"shitfaced",
-		"shitfit",
-		"shitforbrains",
-		"shitfuck",
-		"shitfucker",
-		"shitfull",
-		"shithapens",
-		"shithappens",
-		"shithead",
-		"shitheel",
-		"shithole",
-		"shithouse",
-		"shiting",
-		"shitings",
-		"shitlist",
-		"shitload",
-		"shitola",
-		"shitoutofluck",
-		"shitpot",
-		"shits",
-		"shitspitter",
-		"shitstain",
-		"shitt",
-		"shitted",
-		"shitter",
-		"shitters",
-		"shittiest",
-		"shitting",
-		"shittings",
-		"shitty",
-		"shity",
-		"shitz",
-		"shiz",
-		"shiznit",
-		"shortfuck",
-		"shota",
-		"shylock",
-		"shylocks",
-		"shyt",
-		"shyte",
-		"shytty",
-		"shyty",
-		"simp",
-		"sissy",
-		"sixsixsix",
-		"sixtynine",
-		"sixtyniner",
-		"skag",
-		"skanck",
-		"skank",
-		"skankbitch",
-		"skankee",
-		"skankey",
-		"skankfuck",
-		"skanks",
-		"skankwhore",
-		"skanky",
-		"skankybitch",
-		"skankywhore",
-		"skeet",
-		"skinflute",
-		"skribz",
-		"skullfuck",
-		"skum",
-		"skumbag",
-		"skurwysyn",
-		"skwa",
-		"skwe",
-		"slag",
-		"slanteye",
-		"slanty",
-		"slapper",
-		"sleezeball",
-		"slideitin",
-		"slimeball",
-		"slimebucket",
-		"slopehead",
-		"slopeheads",
-		"sloper",
-		"slopers",
-		"slopey",
-		"slopeys",
-		"slopies",
-		"slopy",
-		"slut",
-		"slutbag",
-		"slutbucket",
-		"slutdumper",
-		"slutkiss",
-		"sluts",
-		"slutt",
-		"slutting",
-		"slutty",
-		"slutwear",
-		"slutwhore",
-		"slutz",
-		"smackthemonkey",
-		"smeg",
-		"smegma",
-		"smut",
-		"smutty",
-		"snatchpatch",
-		"sniggered",
-		"sniggering",
-		"sniggers",
-		"snowback",
-		"snowballing",
-		"snownigger",
-		"snuff",
-		"socksucker",
-		"sodom",
-		"sodomise",
-		"sodomite",
-		"sodomize",
-		"sodomy",
-		"son of a bitch",
-		"son of a whore",
-		"son-of-a-bitch",
-		"son-of-a-whore",
-		"sonofabitch",
-		"sonofbitch",
-		"sooties",
-		"souse",
-		"soused",
-		"soyboy",
-		"spac",
-		"spaghettibender",
-		"spaghettinigger",
-		"spank",
-		"spankthemonkey",
-		"spastic",
-		"spearchucker",
-		"spearchuckers",
-		"sperm",
-		"spermacide",
-		"spermbag",
-		"spermhearder",
-		"spermherder",
-		"sphencter",
-		"spic",
-		"spick",
-		"spicks",
-		"spics",
-		"spierdalaj",
-		"spig",
-		"spigotty",
-		"spik",
-		"spiks",
-		"splittail",
-		"splooge",
-		"spludge",
-		"spooge",
-		"spread legs",
-		"spreadeagle",
-		"spunk",
-		"spunky",
-		"sqeh",
-		"squa",
-		"squarehead",
-		"squareheads",
-		"squaw",
-		"squinty",
-		"squirting",
-		"stagg",
-		"stfu",
-		"stiffy",
-		"stoned",
-		"stoner",
-		"strap on",
-		"strapon",
-		"strappado",
-		"strip club",
-		"stripclub",
-		"stroking",
-		"stuinties",
-		"stupidfuck",
-		"stupidfucker",
-		"style doggy",
-		"suckdick",
-		"sucked",
-		"sucker",
-		"sucking",
-		"suckme",
-		"suckmyass",
-		"suckmydick",
-		"suckmytit",
-		"suckoff",
-		"suicide girl",
-		"suicide girls",
-		"suicidegirl",
-		"suicidegirls",
-		"suka",
-		"sultrywoman",
-		"sultrywomen",
-		"sumofabiatch",
-		"swallower",
-		"swalow",
-		"swamp guinea",
-		"swamp guineas",
-		"swastika",
-		"syphilis",
-		"t i t",
-		"t i ts",
-		"t1t",
-		"t1tt1e5",
-		"t1tties",
-		"tacohead",
-		"tacoheads",
-		"taff",
-		"take off your",
-		"tar babies",
-		"tar baby",
-		"tarbaby",
-		"tard",
-		"taste my",
-		"tastemy",
-		"tawdry",
-		"tea bagging",
-		"teabagging",
-		"teat",
-		"teets",
-		"teez",
-		"terd",
-		"teste",
-		"testee",
-		"testes",
-		"testical",
-		"testicle",
-		"testicles",
-		"testis",
-		"thicklip",
-		"thicklips",
-		"thirdeye",
-		"thirdleg",
-		"threesome",
-		"threeway",
-		"throating",
-		"thumbzilla",
-		"thundercunt",
-		"tied up",
-		"tig ol bitties",
-		"tig old bitties",
-		"tight white",
-		"timber nigger",
-		"timber niggers",
-		"timbernigger",
-		"tit",
-		"titbitnipply",
-		"titfuck",
-		"titfucker",
-		"titfuckin",
-		"titi",
-		"titjob",
-		"titlicker",
-		"titlover",
-		"tits",
-		"titt",
-		"tittie",
-		"tittie5",
-		"tittiefucker",
-		"titties",
-		"tittis",
-		"titty",
-		"tittyfuck",
-		"tittyfucker",
-		"tittys",
-		"tittywank",
-		"titwank",
-		"tity",
-		"to murder",
-		"tongethruster",
-		"tongue in a",
-		"tongueina",
-		"tonguethrust",
-		"tonguetramp",
-		"toots",
-		"topless",
-		"tortur",
-		"torture",
-		"tosser",
-		"towel head",
-		"towel heads",
-		"towelhead",
-		"trailertrash",
-		"trannie",
-		"tranny",
-		"transsexual",
-		"transvestite",
-		"tribadism",
-		"trisexual",
-		"trois",
-		"trots",
-		"tub girl",
-		"tubgirl",
-		"tuckahoe",
-		"tunneloflove",
-		"turd burgler",
-		"turnon",
-		"tush",
-		"tushy",
-		"tw4t",
-		"twat",
-		"twathead",
-		"twatlips",
-		"twats",
-		"twatty",
-		"twatwaffle",
-		"twink",
-		"twinkie",
-		"two girls one cup",
-		"twobitwhore",
-		"twunt",
-		"twunter",
-		"udge packer",
-		"ukrop",
-		"unclefucker",
-		"unfuckable",
-		"upskirt",
-		"uptheass",
-		"upthebutt",
-		"urethra play",
-		"urethraplay",
-		"urophilia",
-		"usama",
-		"ussys",
-		"uzi",
-		"v a g i n a",
-		"v14gra",
-		"v1gra",
-		"v4gra",
-		"va-j-j",
-		"va1jina",
-		"vag",
-		"vag1na",
-		"vagiina",
-		"vaj1na",
-		"vajina",
-		"valium",
-		"venus mound",
-		"vgra",
-		"vibr",
-		"vibrater",
-		"vibrator",
-		"vigra",
-		"violet wand",
-		"virginbreaker",
-		"vittu",
-		"vixen",
-		"vjayjay",
-		"vorarephilia",
-		"voyeurweb",
-		"voyuer",
-		"vullva",
-		"vulva",
-		"w00se",
-		"w0p",
-		"wab",
-		"wang",
-		"wank",
-		"wanker",
-		"wanking",
-		"wanky",
-		"waysted",
-		"wazoo",
-		"weenie",
-		"weewee",
-		"weiner",
-		"welcher",
-		"wench",
-		"wet dream",
-		"wetb",
-		"wetback",
-		"wetbacks",
-		"wetdream",
-		"wetspot",
-		"wh00r",
-		"wh0re",
-		"wh0reface",
-		"whacker",
-		"whash",
-		"whigger",
-		"whiggers",
-		"whiskeydick",
-		"whiskydick",
-		"whit",
-		"white power",
-		"white trash",
-		"whitenigger",
-		"whitepower",
-		"whitetrash",
-		"whitey",
-		"whiteys",
-		"whities",
-		"whoar",
-		"whop",
-		"whoralicious",
-		"whore",
-		"whorealicious",
-		"whorebag",
-		"whored",
-		"whoreface",
-		"whorefucker",
-		"whorehopper",
-		"whorehouse",
-		"whores",
-		"whoring",
-		"wichser",
-		"wigga",
-		"wiggas",
-		"wigger",
-		"wiggers",
-		"willie",
-		"willies",
-		"williewanker",
-		"willy",
-		"wog",
-		"wogs",
-		"woose",
-		"wop",
-		"worldsex",
-		"wrapping men",
-		"wrinkled starfish",
-		"wtf",
-		"wuss",
-		"wuzzie",
-		"x-rated",
-		"x-rated2g1c",
-		"xkwe",
-		"xrated",
-		"xtc",
-		"xx",
-		"xxx",
-		"xxxxxx",
-		"yank",
-		"yaoi",
-		"yarpie",
-		"yarpies",
-		"yed",
-		"yellow showers",
-		"yellowman",
-		"yellowshowers",
-		"yid",
-		"yids",
-		"yiffy",
-		"yobbo",
-		"yourboobs",
-		"yourpenis",
-		"yourtits",
-		"yury",
-		"zabourah",
-		"zigabo",
-		"zigabos",
-		"zipperhead",
-		"zipperheads",
-		"zoophile",
-		"zoophilia",
-		"\ud83d\udd95"
-	};
+		return DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalMilliseconds;
+	}
 
-	// Token: 0x04000748 RID: 1864
-	public static string ProfanityWordsJoined = string.Join('|', Utils.ProfanityWords);
+	// Token: 0x06000F67 RID: 3943 RVA: 0x00047414 File Offset: 0x00045614
+	public static void WhenAllActions(Action callback, params Action<Action>[] subscriptions)
+	{
+		bool[] state = new bool[subscriptions.Length];
+		bool callbackInvoked = false;
+		for (int i = 0; i < subscriptions.Length; i++)
+		{
+			int index = i;
+			subscriptions[index](delegate
+			{
+				if (state[index])
+				{
+					return;
+				}
+				state[index] = true;
+				if (!callbackInvoked)
+				{
+					if (state.All((bool s) => s))
+					{
+						callbackInvoked = true;
+						Action callback2 = callback;
+						if (callback2 == null)
+						{
+							return;
+						}
+						callback2();
+					}
+				}
+			});
+		}
+	}
+
+	// Token: 0x06000F68 RID: 3944 RVA: 0x0004747E File Offset: 0x0004567E
+	public static int GetVoteMajority(int playerCount)
+	{
+		if (playerCount == 1)
+		{
+			return 1;
+		}
+		if (playerCount != 2)
+		{
+			return Mathf.CeilToInt((float)(playerCount - 1) * 0.75f);
+		}
+		return 2;
+	}
+
+	// Token: 0x06000F69 RID: 3945 RVA: 0x000474A0 File Offset: 0x000456A0
+	public static PlayerTeam? GetOpposingTeam(PlayerTeam team)
+	{
+		PlayerTeam? result;
+		if (team != PlayerTeam.Blue)
+		{
+			if (team != PlayerTeam.Red)
+			{
+				result = null;
+			}
+			else
+			{
+				result = new PlayerTeam?(PlayerTeam.Blue);
+			}
+		}
+		else
+		{
+			result = new PlayerTeam?(PlayerTeam.Red);
+		}
+		return result;
+	}
+
+	// Token: 0x04000940 RID: 2368
+	private static readonly global::Logger uPnPLogger = new global::Logger("uPnPHelper");
 }
