@@ -35,10 +35,11 @@ namespace PuckAIPractice
                 Goalies.GoaliesAreRunning = true;
                 GoalieSettings.InstanceBlue.ApplyDifficulty(ConfigData.Instance.BlueGoalieDefaultDifficulty);
                 GoalieSettings.InstanceRed.ApplyDifficulty(ConfigData.Instance.RedGoalieDefaultDifficulty);
-                // While the new goalie path is being built, suppress the
-                // legacy DetectOpenGoalAndSpawnBot loop so it can't refill
-                // goalie slots and fight the new spawner.
-                BotSpawning.SuppressAutoGoalieSpawn = true;
+                // SuppressAutoGoalieSpawn intentionally NOT set here — defaults to false in
+                // BotSpawning.cs so the legacy DetectOpenGoalAndSpawnBot loop auto-fills
+                // empty goalie slots. GauntletScenario still toggles the flag locally
+                // (set on start, cleared on stop) to disable the loop during a run.
+                // /goalieNew, /chaser, /defender etc. remain available as opt-in overrides.
                 harmony.PatchAll();
                 //HarmonyLogger.PatchSpecificMethods(harmony, typeof(Player), new List<string>() { "OnNetworkSpawn", "OnNetworkPostSpawn", "Client_SetPlayerStateRpc", "Server_RespawnCharacter", "Server_DespawnCharacter" });
                 //HarmonyLogger.PatchAllMethods(harmony, typeof(UIManager));

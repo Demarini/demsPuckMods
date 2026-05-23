@@ -8,9 +8,23 @@ using UnityEngine;
 
 namespace SceneryChanger.Patches
 {
-    [HarmonyPatch(typeof(VoteManagerController), "Event_Server_OnChatCommand")]
+    [HarmonyPatch]
     public static class SceneryCommandPatch
     {
+        // Puck b897 (2026-05-22): the Event_Server_OnChatCommand listener moved from
+        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
+        // ONLY patch closed-generic IL bodies — patching typeof(BaseGameMode<>) throws
+        // "Could not execute the method because the containing type ... is not fully
+        // instantiated." Per Puck.GameModeManager.RegisterGameModes the game only ever
+        // builds two concrete game modes; patch the closed bases of both.
+        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+        }
+
         [HarmonyPrefix]
         public static bool Prefix(Dictionary<string, object> message)
         {

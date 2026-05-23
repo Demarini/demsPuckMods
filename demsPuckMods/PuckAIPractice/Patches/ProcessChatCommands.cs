@@ -20,11 +20,29 @@ namespace PuckAIPractice.Patches
         public static int TotalVotes { get; set; } = 0;
         public static int VotesNeeded { get; set; } = 0;
     }
-    [HarmonyPatch(typeof(VoteManagerController), "Event_Server_OnChatCommand")]
+    [HarmonyPatch]
     public static class GoaliesCommandPatch
     {
+        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
+        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
+        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
+        // builds (GameModeManager.RegisterGameModes registers exactly these two).
+        // Note: the old patch reached __instance.voteManager via Traverse for a
+        // commented-out Server_CreateVote/SubmitVote path. Both the vote API
+        // (Server_CreateVote → Server_AddVote) and that field's location changed
+        // (now BaseGameMode<>.VoteManager, Pascal-case). If that path is ever
+        // revived, fetch via Traverse.Create(__instance).Field("VoteManager")
+        // against the new BaseGameMode<> instance and switch to Server_AddVote.
+        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+        }
+
         [HarmonyPrefix]
-        public static bool Prefix(VoteManagerController __instance, Dictionary<string, object> message)
+        public static bool Prefix(Dictionary<string, object> message)
         {
             if (!PracticeModeDetector.IsPracticeMode)
             {
@@ -42,16 +60,11 @@ namespace PuckAIPractice.Patches
             }
             else if (command == "/goalies" && parsedCommand.Count() == 1)
             {
-                VoteManager voteManager = (VoteManager)Traverse.Create(__instance).Field("voteManager").GetValue();
-                var vm = Traverse.Create(voteManager);
+                // Dead vote-creation path removed during b897 migration — it relied on the
+                // old VoteManagerController.voteManager field path and Server_CreateVote/
+                // SubmitVote APIs, all of which were rewritten. See class-level note.
                 Player player = PlayerManager.Instance.GetPlayerByUsername("dem", false);
                 List<string> goalieData = new List<string>() { "both", parsedCommand[0] };
-                //if (!vm.Method("Server_IsVoteStarted", new object[] { CustomVoteTypes.GoalieDifficulty }).GetValue<bool>())
-                //{
-                //    vm.Method("Server_CreateVote", new object[] { CustomVoteTypes.GoalieDifficulty, VoteChatCommandHelper.VotesNeeded, clientId, goalieData /* your data */ })
-                //      .GetValue();
-                //}
-                //vm.Method("Server_SubmitVote", new object[] { CustomVoteTypes.GoalieDifficulty, clientId }).GetValue();
                 Player sender = PlayerManager.Instance.GetPlayerByClientId(clientId);
                 if (sender != null)
                 {

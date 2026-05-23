@@ -63,6 +63,36 @@ directory if you want to share configs across multiple game installs:
 
 Empty/missing = use the default location.
 
+### Overriding bundle settings (`AssetInformation.local.json`)
+
+Per-bundle settings (music volume, glass, ambient lighting, etc.) live in
+`AssetInformation.json` inside each scene's `AssetBundles/` folder, baked there by
+the bundle author. If you want to tweak them without modifying the author's file
+(which gets overwritten by Steam on workshop updates), drop a sibling file:
+
+```
+<scene-folder>/AssetBundles/
+├── AssetInformation.json         ← author's defaults
+└── AssetInformation.local.json   ← your overrides (sparse — only what you want to change)
+```
+
+The loader reads the base file, then **merges fields from `.local.json` on top**.
+The local file is *sparse* — it only contains the fields you want to override.
+Anything you don't specify keeps the base value, so author updates flow through
+for fields you haven't touched.
+
+Example: bumping music volume to 0.5 and forcing glass on:
+
+```json
+{
+  "musicVolume": 0.5,
+  "useGlass": true
+}
+```
+
+Steam doesn't manage files it didn't place, so the `.local.json` survives
+workshop updates.
+
 ### When the local config takes effect
 
 Each time `level_default` loads, a 3-second window opens. The coordinator waits
@@ -199,6 +229,15 @@ namespace SceneryChanger.PublicAPI
         // Events
         public static event Action<SceneInfo> OnSceneLoaded;
         public static event Action            OnSceneUnloaded;
+
+        // Live mutators — affect the currently-loaded scene without a reload.
+        // Not persisted; callers wanting persistence should write AssetInformation.local.json.
+        public static void SetMusicVolume(float volume);          // [0..1], clamped
+        public static void SetAmbientAudioVolume(float volume);   // [0..1], clamped
+        public static void SetGoalCrowdNoiseVolume(float volume); // [0..1], clamped
+        public static void SetMusicEnabled(bool enabled);         // Play/Stop on loaded clip
+        public static void SetAmbientAudioEnabled(bool enabled);  // Play/Stop on loaded clip
+        public static void SetGlassEnabled(bool enabled);         // Show/hide vanilla rink glass
     }
 
     public sealed class SceneInfo
@@ -221,8 +260,11 @@ A folder counts as a scenery asset iff:
 
 `ListAvailableScenes` is cheap (folder scan only — no bundles opened).
 `ListPrefabsInBundle` opens the bundle synchronously to enumerate `.prefab` assets.
+If the bundle is already loaded (e.g., it's the currently active scene), the call
+reuses the in-memory `AssetBundle` instance instead of failing to open a second copy.
 Encrypted (`.abx`) bundles can't be enumerated without a key, so the call returns
-an empty list with a warning logged.
+an empty list with a warning logged — callers should treat empty as "skip
+validation, trust the user" rather than "no prefabs exist".
 
 ### `skyboxName` precedence
 
@@ -235,6 +277,38 @@ Resolution order at load time:
 The third `skyboxName` argument on `LoadScene` exists only as a legacy fallback
 for older bundles. Modern bundles bake their skybox via the **Scenery Bundle**
 editor window.
+
+### Live mutators
+
+The `Set*` methods change one setting on the currently-loaded scene without
+forcing a full reload. Useful for editors / live previews — slide a volume bar,
+hear the change immediately.
+
+| Method | What it does | Effective when |
+|---|---|---|
+| `SetMusicVolume(v)` | Sets music track volume | Immediately |
+| `SetAmbientAudioVolume(v)` | Sets ambient track volume | Immediately |
+| `SetGoalCrowdNoiseVolume(v)` | Sets the goal-crowd-noise multiplier | Next audio tick (≤1s) |
+| `SetMusicEnabled(b)` | `Play()` / `Stop()` on the loaded music clip | Immediately |
+| `SetAmbientAudioEnabled(b)` | `Play()` / `Stop()` on the loaded ambient clip | Immediately |
+| `SetGlassEnabled(b)` | Shows/hides the vanilla rink glass | Immediately |
+
+**Important:** audio clips are pre-loaded during scene setup regardless of
+`musicEnabled` / `ambientAudioEnabled` defaults — so toggling on via the API
+plays the existing clip, no clip-load coroutine needed. If a bundle's
+`musicPath` / `ambientAudioPath` is empty or missing, the corresponding
+`SetMusicEnabled` / `SetAmbientAudioEnabled` call is a no-op (nothing to play).
+
+**Persistence:** none of these write to disk. If you want the change to
+survive a reload / next session, also write the field to
+`AssetInformation.local.json`. The loader picks up that file's overrides
+the next time the scene loads.
+
+```csharp
+// Reflection example: live music volume slider
+var setMusic = apiType.GetMethod("SetMusicVolume", BindingFlags.Public | BindingFlags.Static);
+slider.RegisterValueChangedCallback(evt => setMusic.Invoke(null, new object[] { evt.newValue }));
+```
 
 ### Server-lock awareness
 
@@ -283,3 +357,105 @@ surface will bump the major version and (most likely) be released as
 `SceneryLoaderAPI_v2` rather than mutating v1 — reflection callers will silently
 break otherwise. Check `ApiVersion` at bind time if you want to fail loudly when
 the loaded version doesn't match what your mod was built against.
+
+---
+
+## Integration with Toaster's Reskin Loader
+
+[Toaster's Reskin Loader](https://steamcommunity.com/sharedfiles/filedetails/?id=3493628417)
+(TRL) is a community-maintained mod that provides UI for swapping arenas,
+jerseys, pucks, etc. Its "Full Arena" section can drive SceneryLoader directly
+if you ship a small manifest alongside your bundle — letting users pick your
+scene from a dropdown instead of editing config files.
+
+### Workshop item layout
+
+Put `reskinpack.json` at the **workshop item root**, next to (not inside)
+`AssetBundles/`:
+
+```
+<workshop-item-root>/
+├── reskinpack.json              ← TRL discovers your pack via this
+└── AssetBundles/
+    ├── danceclub                ← your bundle
+    ├── danceclub.manifest
+    ├── AssetInformation.json    ← SceneryLoader discovers your scene via this
+    └── (optional audio, etc.)
+```
+
+TRL only scans the immediate child of the workshop content folder for the
+manifest. Putting it inside `AssetBundles/` won't be found.
+
+### Minimal `reskinpack.json`
+
+```json
+{
+  "name": "Dance Club",
+  "unique-id": "yourname-danceclub",
+  "version": "1.0.0",
+  "pack-format": 1,
+  "reskins": [
+    {
+      "type": "arena",
+      "name": "Dance Club",
+      "bundleName": "danceclub",
+      "prefabName": "DanceClubFinal"
+    }
+  ]
+}
+```
+
+| Field | Purpose |
+|---|---|
+| `name` | Pack display name (shown in TRL's Packs section) |
+| `unique-id` | Stable pack identifier — TRL uses this to persist the user's selection |
+| `version` | Pack version string |
+| `pack-format` | Manifest format version; use `1` |
+| `reskins` | Array of entries; for scenery, at least one with `"type": "arena"` |
+| `reskins[].type` | Must be `"arena"` |
+| `reskins[].name` | Arena display name (shown in TRL's Full Arena dropdown) |
+| `reskins[].bundleName` | Matches the bundle filename (no extension) — same as `SceneInfo.BundleName` |
+| `reskins[].prefabName` | Root prefab inside the bundle |
+
+### How TRL resolves the bundle
+
+When the user picks an entry, TRL calls `SceneryLoaderAPI.ListAvailableScenes()`,
+finds the `SceneInfo` whose `BundleName` matches `bundleName` (case-insensitive),
+then calls `LoadScene(sceneInfo.FolderPath, prefabName)`. No paths in the
+manifest — TRL finds your bundle wherever the user has it installed.
+
+### Multiple prefabs from one bundle
+
+If your bundle ships several scene variants (e.g. day/night), expose each as
+a separate entry with the same `bundleName`:
+
+```json
+{
+  "reskins": [
+    { "type": "arena", "name": "Dance Club (Day)",   "bundleName": "danceclub", "prefabName": "DanceClubDay" },
+    { "type": "arena", "name": "Dance Club (Night)", "bundleName": "danceclub", "prefabName": "DanceClubNight" }
+  ]
+}
+```
+
+Both show up in TRL's dropdown; both resolve to the same on-disk folder.
+
+### What TRL doesn't need from you
+
+- **No required dependency.** Don't list TRL in your bundle's required mods.
+  Users without TRL still load your scene the normal way (config file, server
+  push, in-game commands). The `reskinpack.json` is inert without TRL
+  installed.
+- **No code.** Just JSON. SceneryLoader doesn't read this file either — it's
+  TRL-only.
+- **No path handling.** `bundleName` is just the filename; TRL discovers the
+  actual location via SceneryLoader's API at load time.
+
+### What TRL's editor exposes
+
+TRL also surfaces an "Edit Current Scene" UI that lets the user tweak the live
+audio volumes, glass, etc., and persists those tweaks to
+`AssetInformation.local.json` next to your bundle. You don't have to do
+anything to support that — the overlay mechanism is built into SceneryLoader
+([see above](#overriding-bundle-settings-assetinformationlocaljson)). Just be
+aware that users may end up with values different from the defaults you ship.

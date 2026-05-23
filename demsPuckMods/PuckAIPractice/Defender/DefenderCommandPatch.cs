@@ -6,13 +6,25 @@ using UnityEngine;
 
 namespace PuckAIPractice.Defender
 {
-    [HarmonyPatch(typeof(VoteManagerController), "Event_Server_OnChatCommand")]
+    [HarmonyPatch]
     public static class DefenderCommandPatch
     {
         private static readonly HashSet<string> AllowedPositions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "LW", "C", "RW", "LD", "RD"
         };
+
+        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
+        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
+        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
+        // builds (GameModeManager.RegisterGameModes registers exactly these two).
+        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+        }
 
         [HarmonyPrefix]
         public static bool Prefix(Dictionary<string, object> message)

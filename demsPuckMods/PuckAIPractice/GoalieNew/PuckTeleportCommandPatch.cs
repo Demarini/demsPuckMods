@@ -16,9 +16,21 @@ namespace PuckAIPractice.GoalieNew
     // All preset coordinates are written for the Blue end (NetCenter at
     // +Z). For Red-side tests, use the explicit `/puckTo x z` form or
     // negate the Z manually.
-    [HarmonyPatch(typeof(VoteManagerController), "Event_Server_OnChatCommand")]
+    [HarmonyPatch]
     public static class PuckTeleportCommandPatch
     {
+        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
+        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
+        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
+        // builds (GameModeManager.RegisterGameModes registers exactly these two).
+        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
+                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+        }
+
         // Puck Y at approximately ice surface height. The rigidbody settles
         // a hair under this once gravity takes over, but starting slightly
         // above the ice avoids spawning inside the ice collider.
