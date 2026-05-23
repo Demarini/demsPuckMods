@@ -227,11 +227,13 @@ this pattern again, suspect one specific workshop item and try toggling
 ## Mod state at end of session
 
 ### Active (in `workshop.json`, published in b897)
-- **ModifyMinimapIcons** — no API touch, republished for binary parity
+- **ModifyMinimapIcons** — initial republish was a no-op; **later hotfix** for
+  `PlayerBody.Player` regression + `transform.scale` deprecation (see Addendum below)
 - **PuckAIPractice** — 7 dispatcher retargets + goalie auto-spawn revert
 - **SceneryLoader** — chat fix + 1 dispatcher retarget
 - **InputControl** — 1 dispatcher retarget
-- **RotateMinimap** — no API touch, republished for binary parity
+- **RotateMinimap** — initial republish was a no-op; **later hotfix** for
+  `PlayerBody.Player` regression (see Addendum below)
 - **MOTD** — chat fix
 
 ### Disabled at the server config level (still subscribed to workshop, just not loaded)
@@ -302,3 +304,113 @@ Local repo:
    in `Logs/Puck.log`.
 8. **Backend visibility** — if `puck2.nasejevs.com` is down, servers won't
    appear in browser. Direct-IP connect still works. Not your problem to fix.
+
+---
+
+## Addendum (2026-05-23 PM) — RotateMinimap & ModifyMinimapIcons hotfix
+
+After the morning migration, the user noticed the two client-side minimap mods
+weren't actually working in-game despite loading cleanly. Original handoff said
+both were "no API touch, republished for binary parity." That was wrong — there
+was a silent semantic regression that didn't break compilation.
+
+### Root cause: `PlayerBody.Player` went from field → property
+
+**b323**: `public Player Player;` — a public field, directly assigned by the
+game when `PlayerBody` spawns. Always populated.
+
+**b897**: now a property that lazily resolves via a `NetworkObjectReference`:
+
+```csharp
+public Player Player {
+    get {
+        NetworkObject networkObject;
+        if (!this.PlayerReference.Value.TryGet(out networkObject, null))
+            return null;
+        return networkObject.GetComponent<Player>();
+    }
+}
+```
+
+Returns `null` whenever the referenced `NetworkObject` isn't currently spawned
+on the local client — including:
+- A few frames after `PlayerBody` is added to `playerBodyVisualElementMap`
+  before the `NetworkVariable<NetworkObjectReference>` syncs from the server.
+- **Permanently** for AI-bot `PlayerBody`s that have no real `Player`
+  NetworkObject behind them (`PuckAIPractice` spawns bots this way).
+
+Both minimap mods iterated `playerBodyVisualElementMap` via
+`Traverse.Create(playerBody).Property("Player").GetValue<Player>()` and used
+the result to identify the local player and read team color. Post-b897 the
+property call returned `null` for every iteration → `FindLocalPlayer` returned
+`null` → all per-icon styling and the map-rotate write were silently skipped.
+
+This wasn't caught by `MIGRATION_GUIDE_b323_to_b897.md` (which is otherwise
+thorough). Field-to-property converters compile fine on the `.Property()`
+reflection path, so there's no signal at build time; only a runtime null.
+
+### The diagnostic methodology that surfaced it
+
+The OnEnable handlers had `catch (Exception e) { return false; }` swallowing
+all exceptions silently. First diagnostic pass was to **stop swallowing**
+(`Debug.LogError(...)` in the catch) and add one-shot `Debug.Log` markers
+through the Postfix to find where execution actually bailed. First log told us
+patches were installed but Postfix exited at "no local player." Second log
+(after fixing one-shot flags so they didn't burn on pre-spawn calls) dumped
+the actual clientIds in the map vs the local clientId, showing every entry's
+`Player` was null while `OwnerClientId` was valid.
+
+### Fix
+
+Use `PlayerBody.OwnerClientId` directly — `PlayerBody : NetworkBehaviour`, so
+`OwnerClientId` is valid from spawn with no `NetworkObjectReference` race. For
+the cases where the actual `Player` object is genuinely needed (team color
+lookup), fall back through:
+
+1. `Traverse.Create(pb).Property("Player").GetValue<Player>()` (b897 path)
+2. `Traverse.Create(pb).Field("Player").GetValue<Player>()` (b323 fallback)
+3. `MonoBehaviourSingleton<PlayerManager>.Instance.GetPlayerByClientId(nb.OwnerClientId)`
+   (final fallback, also handles cases where the property exists but is
+   transiently null)
+
+For AI-bot icons where the third fallback also fails (no real Player exists),
+team-color styling is skipped — the icon keeps whatever the game's
+`UIUtils.SetTeamClass` set in `StylePlayer`, which is fine.
+
+See the `ResolvePlayer` helper in `ModifyMinimapIcons.cs:62-75` for the
+fallback chain. RotateMinimap doesn't need the helper — it only needed local
+identification, so just `OwnerClientId` comparison suffices.
+
+### Bonus fix: `VisualElement.transform.scale` is obsolete
+
+The build warned `'ITransform.scale' is obsolete: When writing the value, use
+VisualElement.style.scale instead`. In this Unity version the old API likely
+no-ops entirely — explains why icon *scaling* didn't visibly change even when
+tint *would* have (tint already used the modern `body.style.unityBackground
+ImageTintColor`). Swapped to:
+
+```csharp
+body.style.scale = new StyleScale(new Scale(new Vector3(sx, sy, 1f)));
+```
+
+Same change for the puck icon. Build is now 0-warning, 0-error.
+
+### Lessons captured as new memories
+
+- `playerbody_player_property_change_b897.md` — the field→property regression
+  pattern and the OwnerClientId workaround
+- `harness_silent_catch_anti_pattern.md` — `catch (Exception e) { return false; }`
+  in OnEnable hid this bug for an entire game build; **always log the exception**
+
+### Files touched
+- `demsPuckMods/RotateMinimap/RotateMinimap.cs` — switched both local-detection
+  loops from `.Player.IsLocalPlayer` to `OwnerClientId` comparison; surfaced
+  OnEnable exceptions
+- `demsPuckMods/ModifyMinimapIcons/ModifyMinimapIcons.cs` — same plus the
+  `ResolvePlayer` helper for team color, plus `style.scale` migration
+
+### Published
+- `publish.ps1 RotateMinimap "Compat: fix for Puck b897 — minimap rotation works again …"`
+- `publish.ps1 ModifyMinimapIcons "Compat: fix for Puck b897 — player icon colors and scaling work again …"`
+
+Both uploads succeeded via cached SteamCMD credentials.

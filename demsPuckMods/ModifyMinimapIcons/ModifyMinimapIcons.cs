@@ -23,9 +23,7 @@ namespace ModifyMinimapIcons
     public static class MinimapPlayerIconPatch
     {
         private static int lastMinimapId = -1;
-        // PuckNew: PlayerBodyV2 → PlayerBody — store as object, access via Traverse
         private static object CachedLocalPlayer;
-        private static float lastLogTime = 0f;
         private static readonly Dictionary<ulong, int> pendingRemovals = new Dictionary<ulong, int>();
 
         public static void ResetCache()
@@ -34,21 +32,22 @@ namespace ModifyMinimapIcons
             pendingRemovals.Clear();
         }
 
-        // Returns the IDictionary entry key (PlayerBody object) matching local client
+        // Returns the IDictionary entry key (PlayerBody object) matching local client.
+        // b897: PlayerBody.Player is now a property that lazily resolves NetworkObjectReference
+        // and returns null until the sync completes. PlayerBody itself is a NetworkBehaviour, so
+        // its OwnerClientId is valid from spawn — use it directly instead of .Player.OwnerClientId.
         private static object FindLocalPlayer(IDictionary playerMap)
         {
             ulong localId = NetworkManager.Singleton.LocalClientId;
 
-            var cachedPlayer = CachedLocalPlayer != null
-                ? Traverse.Create(CachedLocalPlayer).Property("Player").GetValue<Player>()
-                : null;
-            if (cachedPlayer == null || cachedPlayer.OwnerClientId != localId)
+            var cachedNb = CachedLocalPlayer as NetworkBehaviour;
+            if (cachedNb == null || cachedNb.OwnerClientId != localId)
                 CachedLocalPlayer = null;
 
             foreach (DictionaryEntry entry in playerMap)
             {
-                var player = Traverse.Create(entry.Key).Property("Player").GetValue<Player>();
-                if (player != null && player.OwnerClientId == localId)
+                var nb = entry.Key as NetworkBehaviour;
+                if (nb != null && nb.OwnerClientId == localId)
                 {
                     if (CachedLocalPlayer != entry.Key)
                         CachedLocalPlayer = entry.Key;
@@ -57,6 +56,21 @@ namespace ModifyMinimapIcons
             }
 
             CachedLocalPlayer = null;
+            return null;
+        }
+
+        // b897 fallback: try the .Player property/field first, then PlayerManager lookup by
+        // OwnerClientId. Returns null only if the player truly can't be resolved.
+        private static Player ResolvePlayer(object playerBodyObj)
+        {
+            var p = Traverse.Create(playerBodyObj).Property("Player").GetValue<Player>();
+            if (p != null) return p;
+            p = Traverse.Create(playerBodyObj).Field("Player").GetValue<Player>();
+            if (p != null) return p;
+            var nb = playerBodyObj as NetworkBehaviour;
+            var pm = MonoBehaviourSingleton<PlayerManager>.Instance;
+            if (nb != null && pm != null)
+                return pm.GetPlayerByClientId(nb.OwnerClientId);
             return null;
         }
 
@@ -72,8 +86,8 @@ namespace ModifyMinimapIcons
 
             var cfg = ConfigData.Instance;
 
-            // PuckNew: Dictionary<PlayerBody, VisualElement> — access via IDictionary to avoid
-            // compile-time dependency on PlayerBody type (not in old libs)
+            // Dictionary<PlayerBody, VisualElement> — accessed via IDictionary so the patch class
+            // doesn't need a compile-time PlayerBody type reference.
             var playerMap = Traverse.Create(__instance).Field("playerBodyVisualElementMap").GetValue<object>() as IDictionary;
             var puckMap   = Traverse.Create(__instance).Field("puckVisualElementMap").GetValue<object>() as IDictionary;
 
@@ -88,18 +102,18 @@ namespace ModifyMinimapIcons
             {
                 var playerBodyObj = entry.Key;
                 var icon = entry.Value as VisualElement;
-                var player = Traverse.Create(playerBodyObj).Property("Player").GetValue<Player>();
+                var nb = playerBodyObj as NetworkBehaviour;
                 var pbComp = playerBodyObj as Component;
 
-                if (player == null || pbComp?.transform == null || icon == null || icon.panel == null)
+                if (nb == null || pbComp?.transform == null || icon == null || icon.panel == null)
                 {
-                    ulong id = player?.OwnerClientId ?? 0;
+                    ulong id = nb?.OwnerClientId ?? 0;
                     if (!pendingRemovals.ContainsKey(id)) pendingRemovals[id] = 0;
                     pendingRemovals[id]++;
                 }
                 else
                 {
-                    ulong id = player.OwnerClientId;
+                    ulong id = nb.OwnerClientId;
                     if (pendingRemovals.ContainsKey(id)) pendingRemovals.Remove(id);
                 }
             }
@@ -110,8 +124,6 @@ namespace ModifyMinimapIcons
                 CachedLocalPlayer = null;
                 return;
             }
-            var localPlayerComp = Traverse.Create(localPlayerObj).Property("Player").GetValue<Player>();
-            if (localPlayerComp == null) { CachedLocalPlayer = null; return; }
 
             bool isSpectator = (__instance.Team != PlayerTeam.Red && __instance.Team != PlayerTeam.Blue);
 
@@ -119,9 +131,9 @@ namespace ModifyMinimapIcons
             {
                 var playerBodyObj = entry.Key;
                 var icon = entry.Value as VisualElement;
-                var player = Traverse.Create(playerBodyObj).Property("Player").GetValue<Player>();
+                var nbEntry = playerBodyObj as NetworkBehaviour;
 
-                if (player == null || icon == null || icon.panel == null) continue;
+                if (nbEntry == null || icon == null || icon.panel == null) continue;
 
                 VisualElement body = icon.Query<VisualElement>("Body");
                 if (body == null || body.panel == null) continue;
@@ -130,7 +142,12 @@ namespace ModifyMinimapIcons
                 if (texture != null) body.style.backgroundImage = new StyleBackground(texture);
 
                 bool isLocal = (playerBodyObj == localPlayerObj);
-                PlayerTeam targetTeam = player.Team;
+
+                // Team is derived from the Player; if Player can't be resolved (e.g. AI bot
+                // with no real Player NetworkObject), skip team-dependent styling for that icon.
+                var player = ResolvePlayer(playerBodyObj);
+                if (player == null && !isLocal) continue;
+                PlayerTeam targetTeam = player != null ? player.Team : PlayerTeam.None;
                 float finalScale = 1f;
 
                 if (isLocal)
@@ -193,7 +210,9 @@ namespace ModifyMinimapIcons
                 }
 
                 float minimapScale = MinimapValues.CurrentScale;
-                body.transform.scale = new Vector3(finalScale * minimapScale, finalScale * minimapScale, 1f);
+                // b897: use modern style.scale API. The obsolete VisualElement.transform.scale
+                // path may no-op in this Unity version.
+                body.style.scale = new StyleScale(new Scale(new Vector3(finalScale * minimapScale, finalScale * minimapScale, 1f)));
             }
 
             if (puckMap != null)
@@ -204,7 +223,7 @@ namespace ModifyMinimapIcons
                     var value = entry.Value as VisualElement;
                     if (puck == null || value == null) continue;
                     float minimapScale = MinimapValues.CurrentScale;
-                    value.transform.scale = new Vector3(cfg.puckScale * .9f * minimapScale, cfg.puckScale * minimapScale, 1f);
+                    value.style.scale = new StyleScale(new Scale(new Vector3(cfg.puckScale * .9f * minimapScale, cfg.puckScale * minimapScale, 1f)));
                     value.style.backgroundColor = new StyleColor(ConfigData.HexToColor(cfg.puckColor));
                 }
             }
@@ -217,18 +236,27 @@ namespace ModifyMinimapIcons
 
         public bool OnEnable()
         {
-            Debug.Log("Modify Minimap Enabled");
             ModConfig.Initialize();
             ConfigData.Load();
-            try { harmony.PatchAll(); }
-            catch (Exception e) { return false; }
+            try
+            {
+                harmony.PatchAll();
+                Debug.Log("[ModifyMinimapIcons] Enabled");
+            }
+            catch (Exception e)
+            {
+                // Surface failures explicitly — the previous silent catch hid the b897 PlayerBody.Player
+                // regression for an entire game build. Don't go back to swallowing.
+                Debug.LogError("[ModifyMinimapIcons] PatchAll failed: " + e);
+                return false;
+            }
             return true;
         }
 
         public bool OnDisable()
         {
             try { harmony.UnpatchSelf(); }
-            catch (Exception e) { return false; }
+            catch (Exception e) { Debug.LogError("[ModifyMinimapIcons] UnpatchSelf failed: " + e); return false; }
             return true;
         }
     }

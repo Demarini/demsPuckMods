@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -86,12 +87,17 @@ namespace RotateMinimap
             bool foundLocal = false;
             VisualElement localIconVE = null;
 
+            // b897: PlayerBody.Player is a property that lazily resolves NetworkObjectReference and
+            // returns null until that's synced. PlayerBody itself is a NetworkBehaviour, so its
+            // OwnerClientId is valid from spawn — use it directly instead of .Player.IsLocalPlayer.
+            ulong localId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : ulong.MaxValue;
+
             foreach (DictionaryEntry entry in playerMap)
             {
                 var comp = entry.Key as Component;
                 if (comp == null) continue;
-                var player = Traverse.Create(entry.Key).Property("Player").GetValue<Player>();
-                if (player == null || !player.IsLocalPlayer) continue;
+                var nb = entry.Key as NetworkBehaviour;
+                if (nb == null || nb.OwnerClientId != localId) continue;
 
                 float eulerY = comp.transform.rotation.eulerAngles.y;
                 localRotation = (__instance.Team == PlayerTeam.Blue) ? eulerY : (eulerY + 180f);
@@ -119,8 +125,9 @@ namespace RotateMinimap
                 var ve = entry.Value as VisualElement;
                 if (ve == null) continue;
 
-                var player = Traverse.Create(entry.Key).Property("Player").GetValue<Player>();
-                if (player != null && !player.IsLocalPlayer)
+                var nb2 = entry.Key as NetworkBehaviour;
+                bool isLocal2 = nb2 != null && nb2.OwnerClientId == localId;
+                if (!isLocal2)
                 {
                     Label numberLabel = ve.Query<Label>("NumberLabel").First();
                     if (numberLabel != null)
@@ -149,18 +156,27 @@ namespace RotateMinimap
 
         public bool OnEnable()
         {
-            Debug.Log("Rotate Minimap Enabled");
             ModConfig.Initialize();
             ConfigData.Load();
-            try { harmony.PatchAll(); }
-            catch (Exception e) { return false; }
+            try
+            {
+                harmony.PatchAll();
+                Debug.Log("[RotateMinimap] Enabled");
+            }
+            catch (Exception e)
+            {
+                // Surface failures explicitly — the previous silent catch hid the b897 PlayerBody.Player
+                // regression for an entire game build. Don't go back to swallowing.
+                Debug.LogError("[RotateMinimap] PatchAll failed: " + e);
+                return false;
+            }
             return true;
         }
 
         public bool OnDisable()
         {
             try { harmony.UnpatchSelf(); }
-            catch (Exception e) { return false; }
+            catch (Exception e) { Debug.LogError("[RotateMinimap] UnpatchSelf failed: " + e); return false; }
             return true;
         }
     }
