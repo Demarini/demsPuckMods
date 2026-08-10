@@ -1,0 +1,41 @@
+{
+  "Enabled": true,
+  "DryRun": true,
+  "StrikeDecayDays": 30,
+  "SweepIntervalSeconds": 60,
+  "WarnOffender": true,
+  "AnnounceBans": true,
+  "ExemptAdmins": true,
+  "ExemptSteamIds": [],
+  "Tiers": {
+    "high": {
+      "Strikes": 1,
+      "Action": "perma",
+      "BanDays": 0,
+      "SuppressMessage": true,
+      "AggressiveMatching": true
+    },
+    "medium": {
+      "Strikes": 3,
+      "Action": "temp",
+      "BanDays": 14,
+      "SuppressMessage": true,
+      "AggressiveMatching": false
+    },
+    "evasion": {
+      "Strikes": 3,
+      "Action": "temp",
+      "BanDays": 7,
+      "SuppressMessage": true,
+      "AggressiveMatching": false,
+      "WarnMessage": "<color=orange>Warning {strikes}/{threshold}</color> - that reads as working around the language filter. Don't say it again: {remaining} more and you are {consequence}."
+    },
+    "low": {
+      "Strikes": 5,
+      "Action": "temp",
+      "BanDays": 3,
+      "SuppressMessage": false,
+      "AggressiveMatching": false
+    }
+  }
+}

@@ -1,0 +1,205 @@
+using System;
+using System.Collections;
+using BanIdiots.Config;
+using UnityEngine;
+
+namespace BanIdiots
+{
+    /// <summary>
+    /// Turns a word match into a punishment: record the strike, compare against the tier's
+    /// threshold, and either warn, temp ban, or perma ban.
+    /// </summary>
+    public static class Enforcer
+    {
+        /// <summary>Handles one offending message. Returns true if it should not be broadcast.</summary>
+        public static bool Handle(Player player, string message, WordMatch match)
+        {
+            ConfigData config = ConfigData.Instance;
+
+            TierConfig tier;
+            if (!config.TryGetTier(match.Tier, out tier))
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} Matched tier '{match.Tier}' vanished from config; ignoring.");
+                return false;
+            }
+
+            string steamId = player.SteamId.Value.ToString();
+            string username = player.Username.Value.ToString();
+
+            int strikes = StrikeStore.AddStrike(steamId, username, match.Tier);
+            bool triggered = strikes >= tier.Strikes;
+
+            ModPaths.AppendActionLog(
+                $"MATCH {steamId} ({username}) tier={match.Tier} word={match.Word} strikes={strikes}/{tier.Strikes} " +
+                $"action={(triggered ? tier.Action : "none")}{(config.DryRun ? " [DRY RUN]" : "")} message={message}");
+
+            if (config.DryRun)
+            {
+                Debug.Log($"{ModPaths.LogPrefix} [DRY RUN] {username} tripped '{match.Tier}' ({strikes}/{tier.Strikes}); no action taken.");
+                return false;
+            }
+
+            if (!triggered)
+            {
+                WarnOffender(player, tier, match, strikes);
+                return tier.SuppressMessage;
+            }
+
+            ApplyPunishment(player, tier, match, steamId, username);
+            return tier.SuppressMessage;
+        }
+
+        private static void WarnOffender(Player player, TierConfig tier, WordMatch match, int strikes)
+        {
+            if (!ConfigData.Instance.WarnOffender) return;
+
+            int remaining = Math.Max(0, tier.Strikes - strikes);
+            string consequence = DescribePunishment(tier);
+
+            string text = string.IsNullOrEmpty(tier.WarnMessage)
+                ? $"<color=orange>Warning {{strikes}}/{{threshold}}</color> - language like that is not allowed here. {{remaining}} more and you are {{consequence}}."
+                : tier.WarnMessage;
+
+            text = text.Replace("{strikes}", strikes.ToString())
+                       .Replace("{threshold}", tier.Strikes.ToString())
+                       .Replace("{remaining}", remaining.ToString())
+                       .Replace("{consequence}", consequence);
+
+            ChatBridge.SendTo(player.OwnerClientId, text);
+        }
+
+        private static void ApplyPunishment(Player player, TierConfig tier, WordMatch match, string steamId, string username)
+        {
+            // Server_KickPlayer shuts the whole server down when handed client 0, since that
+            // is the host on a listen server. Nothing should ever reach here with client 0 on
+            // a dedicated box, but the blast radius is bad enough to be worth the guard.
+            if (player.OwnerClientId == 0UL)
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} Refusing to punish client 0 ({username}); that would stop the server.");
+                return;
+            }
+
+            ServerManager server = NetworkBehaviourSingleton<ServerManager>.Instance;
+            if (server == null)
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} ServerManager unavailable; cannot punish {username} ({steamId}).");
+                return;
+            }
+
+            string reason = $"tier '{match.Tier}' word '{match.Word}'";
+
+            if (tier.ParsedAction == TierAction.Perma)
+            {
+                // Drop any outstanding temp ban record first, otherwise the sweep would
+                // happily lift this permanent ban when the old expiry came around.
+                TempBanStore.Forget(steamId);
+                StrikeStore.ClearPlayer(steamId);
+
+                server.Server_BanPlayer(player);
+
+                ModPaths.AppendActionLog($"PERMABAN {steamId} ({username}) reason={reason}");
+                Debug.Log($"{ModPaths.LogPrefix} Permanently banned {username} ({steamId}) for {reason}.");
+                Announce($"<b><color=orange>ADMIN</color></b> banned {username}.");
+                return;
+            }
+
+            if (tier.ParsedAction == TierAction.Temp)
+            {
+                var duration = TimeSpan.FromDays(tier.BanDays);
+                if (!TempBanStore.Add(steamId, username, match.Tier, reason, duration))
+                {
+                    Debug.LogError($"{ModPaths.LogPrefix} Temp ban failed for {username} ({steamId}); leaving them connected.");
+                    return;
+                }
+
+                // The ID is already in the ban list, so kick without banning again.
+                // applyTimeout: false because the ban itself is the enforcement.
+                server.Server_KickPlayer(player, DisconnectionCode.Banned, null, false);
+
+                StrikeStore.ClearPlayer(steamId);
+                Announce($"<b><color=orange>ADMIN</color></b> banned {username} for {DescribeDuration(duration)}.");
+                return;
+            }
+
+            // Warn tier that reached its threshold: say so, but take no further action.
+            Announce($"<color=orange>{username} has been warned for chat behaviour.</color>");
+        }
+
+        private static void Announce(string content)
+        {
+            if (!ConfigData.Instance.AnnounceBans) return;
+
+            ChatBridge.Broadcast(content);
+        }
+
+        private static string DescribePunishment(TierConfig tier)
+        {
+            switch (tier.ParsedAction)
+            {
+                case TierAction.Perma: return "banned permanently";
+                case TierAction.Temp: return $"banned for {DescribeDuration(TimeSpan.FromDays(tier.BanDays))}";
+                default: return "warned";
+            }
+        }
+
+        private static string DescribeDuration(TimeSpan duration)
+        {
+            if (duration.TotalDays >= 14) return $"{(int)(duration.TotalDays / 7)} weeks";
+            if (duration.TotalDays >= 7) return $"{(int)(duration.TotalDays / 7)} week";
+            if (duration.TotalDays >= 1) return $"{(int)duration.TotalDays} day{((int)duration.TotalDays == 1 ? "" : "s")}";
+            return $"{(int)duration.TotalHours} hours";
+        }
+    }
+
+    /// <summary>
+    /// Drives the temp ban expiry sweep. A plain MonoBehaviour on a DontDestroyOnLoad object,
+    /// because expiry has to keep working across scene loads and with nobody connected.
+    /// </summary>
+    public class BanIdiotsTicker : MonoBehaviour
+    {
+        private static GameObject _host;
+
+        public static void Install()
+        {
+            if (_host != null) return;
+
+            _host = new GameObject("BanIdiotsTicker");
+            UnityEngine.Object.DontDestroyOnLoad(_host);
+            _host.AddComponent<BanIdiotsTicker>();
+        }
+
+        public static void Uninstall()
+        {
+            if (_host == null) return;
+
+            UnityEngine.Object.Destroy(_host);
+            _host = null;
+        }
+
+        private void Start()
+        {
+            StartCoroutine(SweepLoop());
+        }
+
+        private IEnumerator SweepLoop()
+        {
+            while (true)
+            {
+                double interval = ConfigData.Instance.SweepIntervalSeconds;
+                if (interval < 5) interval = 5;
+
+                yield return new WaitForSeconds((float)interval);
+
+                try
+                {
+                    TempBanStore.Sweep();
+                }
+                catch (Exception ex)
+                {
+                    // Never let one bad sweep kill the coroutine; the next tick retries.
+                    Debug.LogError($"{ModPaths.LogPrefix} Temp ban sweep failed: {ex}");
+                }
+            }
+        }
+    }
+}
