@@ -18,6 +18,8 @@ namespace BanIdiots
                 WordList.Load();
                 StrikeStore.Load();
                 TempBanStore.Load();
+                BanRecords.Load();
+                VoteGuard.Reset();
 
                 // A ban that ran out while the server was stopped has to lift on the way
                 // back up, not merely on the next timer tick.
@@ -25,10 +27,17 @@ namespace BanIdiots
 
                 harmony.PatchAll();
                 BanIdiotsTicker.Install();
+                GameEvents.Install();
 
                 ConfigData config = ConfigData.Instance;
                 Debug.Log($"{ModPaths.LogPrefix} Enabled. {WordList.LoadedWordCount} words loaded, " +
-                          $"{TempBanStore.ActiveCount} temp bans active, dryRun={config.DryRun}.");
+                          $"{TempBanStore.ActiveCount} temp bans active, {BanRecords.TrackedPlayers} on the ban record, " +
+                          $"dryRun={config.DryRun}.");
+
+                VoteGuardConfig vote = config.VoteGuard;
+                Debug.Log($"{ModPaths.LogPrefix} Vote guard {(vote.Enabled ? "on" : "off")}: min {vote.MinimumPlayers} players, " +
+                          $"{vote.JoinGraceSeconds}s join grace, {vote.InitiatorCooldownSeconds}s initiator cooldown, " +
+                          $"{vote.RecentlyKickedMinutes}min recently-kicked window.");
 
                 if (config.DryRun)
                 {
@@ -52,6 +61,7 @@ namespace BanIdiots
         {
             try
             {
+                GameEvents.Uninstall();
                 BanIdiotsTicker.Uninstall();
                 harmony.UnpatchSelf();
                 Debug.Log($"{ModPaths.LogPrefix} Disabled.");

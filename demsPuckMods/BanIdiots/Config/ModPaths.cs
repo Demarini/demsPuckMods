@@ -22,6 +22,7 @@ namespace BanIdiots.Config
         public static string WordsPath { get; private set; }
         public static string StrikesPath { get; private set; }
         public static string TempBansPath { get; private set; }
+        public static string BanRecordsPath { get; private set; }
         public static string ActionLogPath { get; private set; }
 
         public static bool IsInitialized => !string.IsNullOrEmpty(ModDir);
@@ -38,6 +39,7 @@ namespace BanIdiots.Config
                 WordsPath = SeedLocal("BanIdiotsWords.json", "BanIdiotsWords.local.json");
                 StrikesPath = Path.Combine(ModDir, "BanIdiotsStrikes.json");
                 TempBansPath = Path.Combine(ModDir, "BanIdiotsTempBans.json");
+                BanRecordsPath = Path.Combine(ModDir, "BanIdiotsBanRecords.json");
                 ActionLogPath = Path.Combine(ModDir, "BanIdiotsActions.log");
             }
             catch (Exception ex)
@@ -49,6 +51,7 @@ namespace BanIdiots.Config
                 WordsPath = string.Empty;
                 StrikesPath = string.Empty;
                 TempBansPath = string.Empty;
+                BanRecordsPath = string.Empty;
                 ActionLogPath = string.Empty;
                 Debug.LogError($"{LogPrefix} ModPaths.Initialize failed, running on in-memory defaults: {ex}");
             }

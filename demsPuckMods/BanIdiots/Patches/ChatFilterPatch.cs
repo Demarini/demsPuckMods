@@ -44,6 +44,13 @@ namespace BanIdiots.Patches
                 if (player == null) return true;
 
                 string steamId = player.SteamId.Value.ToString();
+
+                // Tell VoteGuard this player has actually spoken, which is what lifts the
+                // "silent newcomer" protection. Quick chat does not count - a canned
+                // "Nice shot!" says nothing about them, and slash commands already
+                // returned above. Recorded before the exemption checks so an admin who
+                // talks is still known to have talked.
+                if (!isQuickChat) VoteGuard.OnPlayerSpoke(steamId);
                 if (ConfigData.Instance.IsExempt(steamId)) return true;
                 if (ConfigData.Instance.ExemptAdmins && player.AdminLevel.Value > 0) return true;
 

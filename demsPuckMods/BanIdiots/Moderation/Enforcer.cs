@@ -14,42 +14,71 @@ namespace BanIdiots
         /// <summary>Handles one offending message. Returns true if it should not be broadcast.</summary>
         public static bool Handle(Player player, string message, WordMatch match)
         {
-            ConfigData config = ConfigData.Instance;
-
             TierConfig tier;
-            if (!config.TryGetTier(match.Tier, out tier))
+            if (!ConfigData.Instance.TryGetTier(match.Tier, out tier))
             {
                 Debug.LogError($"{ModPaths.LogPrefix} Matched tier '{match.Tier}' vanished from config; ignoring.");
                 return false;
             }
 
+            ApplyTier(player, match.Tier, tier, $"word '{match.Word}'", message, $"word={match.Word}");
+            return tier.SuppressMessage;
+        }
+
+        /// <summary>
+        /// Punishes vote kick abuse through the same strike ladder as chat offences, so a
+        /// repeat lobby-hijacker escalates and lands in the same ban records.
+        /// </summary>
+        public static void HandleVoteAbuse(Player initiator, string targetName, string detail)
+        {
+            string tierName = ConfigData.Instance.VoteGuard.PunishTier;
+
+            TierConfig tier;
+            if (!ConfigData.Instance.TryGetTier(tierName, out tier))
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} VoteGuard punish tier '{tierName}' is not defined in config; nobody will be punished for vote abuse.");
+                return;
+            }
+
+            string evidence = $"vote kick against {targetName} - {detail}";
+            ApplyTier(initiator, tierName, tier, "vote kick abuse", evidence, "votekick");
+        }
+
+        /// <summary>
+        /// Shared ladder: record a strike, compare against the tier threshold, then either
+        /// warn or punish. <paramref name="evidence"/> is what ends up in the ban record as
+        /// the answer to "what did I actually do".
+        /// </summary>
+        private static void ApplyTier(Player player, string tierName, TierConfig tier, string reasonLabel, string evidence, string logDetail)
+        {
+            ConfigData config = ConfigData.Instance;
+
             string steamId = player.SteamId.Value.ToString();
             string username = player.Username.Value.ToString();
 
-            int strikes = StrikeStore.AddStrike(steamId, username, match.Tier);
+            int strikes = StrikeStore.AddStrike(steamId, username, tierName);
             bool triggered = strikes >= tier.Strikes;
 
             ModPaths.AppendActionLog(
-                $"MATCH {steamId} ({username}) tier={match.Tier} word={match.Word} strikes={strikes}/{tier.Strikes} " +
-                $"action={(triggered ? tier.Action : "none")}{(config.DryRun ? " [DRY RUN]" : "")} message={message}");
+                $"MATCH {steamId} ({username}) tier={tierName} {logDetail} strikes={strikes}/{tier.Strikes} " +
+                $"action={(triggered ? tier.Action : "none")}{(config.DryRun ? " [DRY RUN]" : "")} evidence={evidence}");
 
             if (config.DryRun)
             {
-                Debug.Log($"{ModPaths.LogPrefix} [DRY RUN] {username} tripped '{match.Tier}' ({strikes}/{tier.Strikes}); no action taken.");
-                return false;
+                Debug.Log($"{ModPaths.LogPrefix} [DRY RUN] {username} tripped '{tierName}' ({strikes}/{tier.Strikes}); no action taken.");
+                return;
             }
 
             if (!triggered)
             {
-                WarnOffender(player, tier, match, strikes);
-                return tier.SuppressMessage;
+                WarnOffender(player, tier, strikes);
+                return;
             }
 
-            ApplyPunishment(player, tier, match, steamId, username);
-            return tier.SuppressMessage;
+            ApplyPunishment(player, tierName, tier, reasonLabel, evidence, steamId, username);
         }
 
-        private static void WarnOffender(Player player, TierConfig tier, WordMatch match, int strikes)
+        private static void WarnOffender(Player player, TierConfig tier, int strikes)
         {
             if (!ConfigData.Instance.WarnOffender) return;
 
@@ -68,7 +97,7 @@ namespace BanIdiots
             ChatBridge.SendTo(player.OwnerClientId, text);
         }
 
-        private static void ApplyPunishment(Player player, TierConfig tier, WordMatch match, string steamId, string username)
+        private static void ApplyPunishment(Player player, string tierName, TierConfig tier, string reasonLabel, string evidence, string steamId, string username)
         {
             // Server_KickPlayer shuts the whole server down when handed client 0, since that
             // is the host on a listen server. Nothing should ever reach here with client 0 on
@@ -86,7 +115,7 @@ namespace BanIdiots
                 return;
             }
 
-            string reason = $"tier '{match.Tier}' word '{match.Word}'";
+            string reason = $"{reasonLabel} (tier: {tierName})";
 
             if (tier.ParsedAction == TierAction.Perma)
             {
@@ -97,7 +126,18 @@ namespace BanIdiots
 
                 server.Server_BanPlayer(player);
 
-                ModPaths.AppendActionLog($"PERMABAN {steamId} ({username}) reason={reason}");
+                BanRecords.Add(steamId, new BanRecord
+                {
+                    Username = username,
+                    Reason = reason,
+                    Tier = tierName,
+                    Evidence = evidence,
+                    Action = "perma",
+                    IssuedAt = DateTime.UtcNow,
+                    ExpiresAt = null,
+                });
+
+                ModPaths.AppendActionLog($"PERMABAN {steamId} ({username}) reason={reason} evidence={evidence}");
                 Debug.Log($"{ModPaths.LogPrefix} Permanently banned {username} ({steamId}) for {reason}.");
                 Announce($"<b><color=orange>ADMIN</color></b> banned {username}.");
                 return;
@@ -106,7 +146,7 @@ namespace BanIdiots
             if (tier.ParsedAction == TierAction.Temp)
             {
                 var duration = TimeSpan.FromDays(tier.BanDays);
-                if (!TempBanStore.Add(steamId, username, match.Tier, reason, duration))
+                if (!TempBanStore.Add(steamId, username, tierName, reason, duration))
                 {
                     Debug.LogError($"{ModPaths.LogPrefix} Temp ban failed for {username} ({steamId}); leaving them connected.");
                     return;
@@ -117,6 +157,18 @@ namespace BanIdiots
                 server.Server_KickPlayer(player, DisconnectionCode.Banned, null, false);
 
                 StrikeStore.ClearPlayer(steamId);
+
+                BanRecords.Add(steamId, new BanRecord
+                {
+                    Username = username,
+                    Reason = reason,
+                    Tier = tierName,
+                    Evidence = evidence,
+                    Action = "temp",
+                    IssuedAt = DateTime.UtcNow,
+                    ExpiresAt = DateTime.UtcNow.Add(duration),
+                });
+
                 Announce($"<b><color=orange>ADMIN</color></b> banned {username} for {DescribeDuration(duration)}.");
                 return;
             }

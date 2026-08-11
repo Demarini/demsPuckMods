@@ -58,6 +58,39 @@ namespace BanIdiots
         }
     }
 
+    /// <summary>
+    /// Guard rails for the vote kick system. The game requires ceil((n-1) * 0.75) votes,
+    /// which in a three player lobby is two - so a pair of friends can remove anyone they
+    /// like whenever the server is quiet. These rules close that off without taking the
+    /// tool away from lobbies dealing with a genuine griefer.
+    /// </summary>
+    public class VoteGuardConfig
+    {
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>No kick votes below this many players. The main defence against a two-person takeover.</summary>
+        public int MinimumPlayers { get; set; } = 4;
+
+        /// <summary>A player cannot be kick-voted for this long after connecting.</summary>
+        public double JoinGraceSeconds { get; set; } = 120;
+
+        /// <summary>How long an initiator must wait between starting kick votes.</summary>
+        public double InitiatorCooldownSeconds { get; set; } = 300;
+
+        /// <summary>
+        /// A player kicked this recently forfeits the join grace period. Someone who gets
+        /// voted out and reconnects the moment the timeout lapses should not be handed a
+        /// fresh two minutes of protection - the lobby already made its decision.
+        /// </summary>
+        public double RecentlyKickedMinutes { get; set; } = 30;
+
+        /// <summary>Tell the initiator why their vote was refused instead of failing silently.</summary>
+        public bool ExplainBlockedVotes { get; set; } = true;
+
+        /// <summary>Tier used to punish targeting a silent newcomer. Must exist in Tiers.</summary>
+        public string PunishTier { get; set; } = "votekick";
+    }
+
     public class ConfigData
     {
         private static ConfigData _instance;
@@ -96,6 +129,8 @@ namespace BanIdiots
         /// <summary>Let anyone with a non-zero AdminLevel through unfiltered.</summary>
         public bool ExemptAdmins { get; set; } = true;
 
+        public VoteGuardConfig VoteGuard { get; set; } = new VoteGuardConfig();
+
         /// <summary>
         /// Tier name -> policy. Keys must match the groups in BanIdiotsWords.local.json;
         /// a word group with no matching tier here is logged and ignored.
@@ -116,6 +151,16 @@ namespace BanIdiots
                 BanDays = 7,
                 AggressiveMatching = false,
                 WarnMessage = "<color=orange>Warning {strikes}/{threshold}</color> - that reads as working around the language filter. Don't say it again: {remaining} more and you are {consequence}.",
+            },
+
+            // Not a word tier. Used by VoteGuard when someone tries to kick a player who
+            // just joined and has not said a word - the "hijack the lobby" move.
+            ["votekick"] = new TierConfig
+            {
+                Strikes = 2,
+                Action = "temp",
+                BanDays = 3,
+                WarnMessage = "<color=orange>Warning {strikes}/{threshold}</color> - do not vote kick someone who just joined and has not said anything. {remaining} more and you are {consequence}.",
             },
         };
 
@@ -151,6 +196,17 @@ namespace BanIdiots
                 {
                     Debug.LogError($"{ModPaths.LogPrefix} Config declares no tiers; restoring built-in defaults.");
                     _instance.Tiers = new ConfigData().Tiers;
+                }
+
+                // A .local.json written before a tier existed replaces the whole dictionary,
+                // so a newly shipped tier would simply be absent and whatever depends on it
+                // would quietly never fire. Backfill anything missing rather than fail silently.
+                foreach (KeyValuePair<string, TierConfig> builtIn in new ConfigData().Tiers)
+                {
+                    if (_instance.Tiers.ContainsKey(builtIn.Key)) continue;
+
+                    _instance.Tiers[builtIn.Key] = builtIn.Value;
+                    Debug.LogWarning($"{ModPaths.LogPrefix} Tier '{builtIn.Key}' missing from config; using built-in defaults for it.");
                 }
 
                 Debug.Log($"{ModPaths.LogPrefix} Config loaded: enabled={_instance.Enabled} dryRun={_instance.DryRun} tiers={_instance.Tiers.Count}");

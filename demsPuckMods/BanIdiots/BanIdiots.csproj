@@ -50,7 +50,11 @@
     <Compile Include="Moderation\StrikeStore.cs" />
     <Compile Include="Moderation\TempBanStore.cs" />
     <Compile Include="Moderation\Enforcer.cs" />
+    <Compile Include="Moderation\BanRecords.cs" />
+    <Compile Include="Moderation\VoteGuard.cs" />
+    <Compile Include="Moderation\GameEvents.cs" />
     <Compile Include="Patches\ChatFilterPatch.cs" />
+    <Compile Include="Patches\VoteKickPatch.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

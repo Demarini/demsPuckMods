@@ -7,6 +7,15 @@
   "AnnounceBans": true,
   "ExemptAdmins": true,
   "ExemptSteamIds": [],
+  "VoteGuard": {
+    "Enabled": true,
+    "MinimumPlayers": 4,
+    "JoinGraceSeconds": 120,
+    "InitiatorCooldownSeconds": 300,
+    "RecentlyKickedMinutes": 30,
+    "ExplainBlockedVotes": true,
+    "PunishTier": "votekick"
+  },
   "Tiers": {
     "high": {
       "Strikes": 1,
@@ -36,6 +45,14 @@
       "BanDays": 3,
       "SuppressMessage": false,
       "AggressiveMatching": false
+    },
+    "votekick": {
+      "Strikes": 2,
+      "Action": "temp",
+      "BanDays": 3,
+      "SuppressMessage": false,
+      "AggressiveMatching": false,
+      "WarnMessage": "<color=orange>Warning {strikes}/{threshold}</color> - do not vote kick someone who just joined and has not said anything. {remaining} more and you are {consequence}."
     }
   }
 }
