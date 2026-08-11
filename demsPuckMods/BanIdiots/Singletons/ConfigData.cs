@@ -132,6 +132,22 @@ namespace BanIdiots
         public VoteGuardConfig VoteGuard { get; set; } = new VoteGuardConfig();
 
         /// <summary>
+        /// Directory holding strikes, temp bans and ban records shared by every server on
+        /// this box. Empty keeps them beside the DLL, per-server as before.
+        ///
+        /// Sharing is what stops an abuser halving their escalation rate by hopping servers.
+        /// </summary>
+        public string SharedStatePath { get; set; } = "";
+
+        /// <summary>
+        /// Every banned_steam_ids.json on this machine, including this server's own. A
+        /// permanent ban is written to all of them once, at ban time, so it applies
+        /// everywhere immediately. Deliberately one-shot rather than a running reconcile -
+        /// an admin who later unbans someone by hand should not be overruled a minute later.
+        /// </summary>
+        public List<string> PeerBanListPaths { get; set; } = new List<string>();
+
+        /// <summary>
         /// Tier name -> policy. Keys must match the groups in BanIdiotsWords.local.json;
         /// a word group with no matching tier here is logged and ignored.
         /// </summary>

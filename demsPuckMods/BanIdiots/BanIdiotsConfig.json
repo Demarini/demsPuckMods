@@ -7,6 +7,8 @@
   "AnnounceBans": true,
   "ExemptAdmins": true,
   "ExemptSteamIds": [],
+  "SharedStatePath": "",
+  "PeerBanListPaths": [],
   "VoteGuard": {
     "Enabled": true,
     "MinimumPlayers": 4,

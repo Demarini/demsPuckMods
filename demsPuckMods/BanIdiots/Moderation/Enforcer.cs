@@ -126,6 +126,10 @@ namespace BanIdiots
 
                 server.Server_BanPlayer(player);
 
+                // One-shot push to the other servers' ban lists. Not reconciled afterwards,
+                // so a later manual unban is not overruled.
+                BanPropagator.PropagatePerma(steamId, username);
+
                 BanRecords.Add(steamId, new BanRecord
                 {
                     Username = username,

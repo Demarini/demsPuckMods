@@ -15,6 +15,11 @@ namespace BanIdiots
             {
                 ModPaths.Initialize();
                 ConfigData.Load();
+
+                // Must follow the config load: the config always lives beside the DLL, but
+                // the state files may be shared with the other servers on this box.
+                ModPaths.ApplySharedState(ConfigData.Instance.SharedStatePath);
+
                 WordList.Load();
                 StrikeStore.Load();
                 TempBanStore.Load();

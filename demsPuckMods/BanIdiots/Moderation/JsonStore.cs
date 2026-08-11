@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using BanIdiots.Config;
 using Newtonsoft.Json;
@@ -15,6 +16,27 @@ namespace BanIdiots
     /// </summary>
     public static class JsonStore
     {
+        /// <summary>
+        /// Read-modify-write under a lock, which is the only safe way to touch a file three
+        /// servers share.
+        ///
+        /// The naive alternative - keep the dataset in memory and write it whole - loses
+        /// data continuously rather than occasionally: a server that loaded at boot would
+        /// erase every change the other two made since, on every single write. Always
+        /// re-reading immediately before mutating is what makes sharing viable at all.
+        /// </summary>
+        public static void Mutate<T>(string path, Action<T> mutate) where T : class, new()
+        {
+            if (string.IsNullOrEmpty(path) || mutate == null) return;
+
+            using (FileLock.Acquire(path))
+            {
+                T data = ReadOrDefault<T>(path);
+                mutate(data);
+                WriteAtomic(path, data);
+            }
+        }
+
         public static void WriteAtomic<T>(string path, T value)
         {
             if (string.IsNullOrEmpty(path)) return;
@@ -31,6 +53,26 @@ namespace BanIdiots
             else
             {
                 File.Move(tmp, path);
+            }
+        }
+
+        /// <summary>
+        /// Reads a bare JSON array of strings, which is the shape of the game's own
+        /// banned_steam_ids.json. Returns empty rather than throwing so a malformed peer
+        /// list cannot take down the ban that is already in progress.
+        /// </summary>
+        public static List<string> ReadListOrDefault(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return new List<string>();
+
+            try
+            {
+                return JsonConvert.DeserializeObject<List<string>>(File.ReadAllText(path)) ?? new List<string>();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} Could not read list from {path}: {ex}");
+                return new List<string>();
             }
         }
 

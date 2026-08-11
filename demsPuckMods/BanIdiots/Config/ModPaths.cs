@@ -75,6 +75,37 @@ namespace BanIdiots.Config
             return local;
         }
 
+        /// <summary>
+        /// Repoints the three state files at a directory shared by every server on the box.
+        /// Called after the config loads, since the config itself always lives beside the DLL.
+        /// The action log stays local - it is a per-server narrative, not shared state.
+        /// </summary>
+        public static void ApplySharedState(string sharedPath)
+        {
+            if (string.IsNullOrEmpty(sharedPath)) return;
+
+            try
+            {
+                if (!Directory.Exists(sharedPath))
+                {
+                    Directory.CreateDirectory(sharedPath);
+                    Debug.Log($"{LogPrefix} Created shared state directory {sharedPath}.");
+                }
+
+                StrikesPath = Path.Combine(sharedPath, "BanIdiotsStrikes.json");
+                TempBansPath = Path.Combine(sharedPath, "BanIdiotsTempBans.json");
+                BanRecordsPath = Path.Combine(sharedPath, "BanIdiotsBanRecords.json");
+
+                Debug.Log($"{LogPrefix} Sharing strikes, temp bans and ban records from {sharedPath}.");
+            }
+            catch (Exception ex)
+            {
+                // Keep the per-server paths rather than dying. Escalation stops aggregating
+                // across servers, which is a degradation, not an outage.
+                Debug.LogError($"{LogPrefix} Could not use shared state path '{sharedPath}', falling back to per-server files: {ex}");
+            }
+        }
+
         /// <summary>Appends one line to the action log. Never throws; logging must not block a ban.</summary>
         public static void AppendActionLog(string line)
         {

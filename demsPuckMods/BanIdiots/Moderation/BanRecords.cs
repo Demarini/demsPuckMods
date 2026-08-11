@@ -48,13 +48,11 @@ namespace BanIdiots
     /// </summary>
     public static class BanRecords
     {
-        private static BanRecordData _data = new BanRecordData();
-
         public static void Load()
         {
-            _data = JsonStore.ReadOrDefault<BanRecordData>(ModPaths.BanRecordsPath);
-            if (_data.Records == null) _data.Records = new Dictionary<string, List<BanRecord>>(StringComparer.Ordinal);
-            Debug.Log($"{ModPaths.LogPrefix} Ban records loaded: {_data.Records.Count} players on file.");
+            BanRecordData data = JsonStore.ReadOrDefault<BanRecordData>(ModPaths.BanRecordsPath);
+            int count = data.Records == null ? 0 : data.Records.Count;
+            Debug.Log($"{ModPaths.LogPrefix} Ban records: {count} players on file ({ModPaths.BanRecordsPath}).");
         }
 
         public static void Add(string steamId, BanRecord record)
@@ -63,15 +61,19 @@ namespace BanIdiots
 
             try
             {
-                List<BanRecord> history;
-                if (!_data.Records.TryGetValue(steamId, out history))
+                JsonStore.Mutate<BanRecordData>(ModPaths.BanRecordsPath, delegate (BanRecordData data)
                 {
-                    history = new List<BanRecord>();
-                    _data.Records[steamId] = history;
-                }
+                    if (data.Records == null) data.Records = new Dictionary<string, List<BanRecord>>(StringComparer.Ordinal);
 
-                history.Add(record);
-                JsonStore.WriteAtomic(ModPaths.BanRecordsPath, _data);
+                    List<BanRecord> history;
+                    if (!data.Records.TryGetValue(steamId, out history))
+                    {
+                        history = new List<BanRecord>();
+                        data.Records[steamId] = history;
+                    }
+
+                    history.Add(record);
+                });
 
                 Debug.Log($"{ModPaths.LogPrefix} Recorded {record.Action} ban for {record.Username} ({steamId}): {record.Reason}");
             }
@@ -85,15 +87,21 @@ namespace BanIdiots
 
         public static List<BanRecord> Get(string steamId)
         {
+            BanRecordData data = JsonStore.ReadOrDefault<BanRecordData>(ModPaths.BanRecordsPath);
+
             List<BanRecord> history;
-            if (!string.IsNullOrEmpty(steamId) && _data.Records.TryGetValue(steamId, out history)) return history;
+            if (!string.IsNullOrEmpty(steamId) && data.Records != null && data.Records.TryGetValue(steamId, out history)) return history;
 
             return new List<BanRecord>();
         }
 
         public static int TrackedPlayers
         {
-            get { return _data.Records.Count; }
+            get
+            {
+                BanRecordData data = JsonStore.ReadOrDefault<BanRecordData>(ModPaths.BanRecordsPath);
+                return data.Records == null ? 0 : data.Records.Count;
+            }
         }
     }
 }

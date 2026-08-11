@@ -21,74 +21,81 @@ namespace BanIdiots
     }
 
     /// <summary>
-    /// Per-player, per-tier offence counters backed by BanIdiotsStrikes.json.
+    /// Per-player, per-tier offence counters.
     ///
-    /// Strikes are stored as timestamps rather than a bare integer so a decay window can
-    /// be applied at read time: someone who said something once a year ago is not one
-    /// slip away from a fortnight ban.
+    /// Strikes are stored as timestamps rather than a bare integer so a decay window can be
+    /// applied at read time: someone who slipped once a year ago is not one word away from a
+    /// fortnight ban.
+    ///
+    /// Nothing is cached in memory. When this file is shared between servers a cached copy
+    /// would be stale the moment another server wrote, and writing it back would erase their
+    /// work - so every operation goes to disk under a lock.
     /// </summary>
     public static class StrikeStore
     {
-        private static StrikeData _data = new StrikeData();
-
         public static void Load()
         {
-            _data = JsonStore.ReadOrDefault<StrikeData>(ModPaths.StrikesPath);
-            if (_data.Players == null) _data.Players = new Dictionary<string, StrikeRecord>(StringComparer.Ordinal);
-            Debug.Log($"{ModPaths.LogPrefix} Strike store loaded: {_data.Players.Count} players tracked.");
-        }
-
-        private static void Save()
-        {
-            try
-            {
-                JsonStore.WriteAtomic(ModPaths.StrikesPath, _data);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"{ModPaths.LogPrefix} Failed to save strike store: {ex}");
-            }
+            StrikeData data = JsonStore.ReadOrDefault<StrikeData>(ModPaths.StrikesPath);
+            int count = data.Players == null ? 0 : data.Players.Count;
+            Debug.Log($"{ModPaths.LogPrefix} Strike store: {count} players tracked ({ModPaths.StrikesPath}).");
         }
 
         /// <summary>
         /// Records one offence and returns how many strikes at that tier are now active
-        /// (i.e. inside the decay window). Always returns at least 1.
+        /// (i.e. inside the decay window). Always returns at least 1 on success.
         /// </summary>
         public static int AddStrike(string steamId, string username, string tier)
         {
             if (string.IsNullOrEmpty(steamId) || string.IsNullOrEmpty(tier)) return 0;
 
-            StrikeRecord record;
-            if (!_data.Players.TryGetValue(steamId, out record))
+            int active = 0;
+
+            try
             {
-                record = new StrikeRecord();
-                _data.Players[steamId] = record;
+                JsonStore.Mutate<StrikeData>(ModPaths.StrikesPath, delegate (StrikeData data)
+                {
+                    if (data.Players == null) data.Players = new Dictionary<string, StrikeRecord>(StringComparer.Ordinal);
+
+                    StrikeRecord record;
+                    if (!data.Players.TryGetValue(steamId, out record))
+                    {
+                        record = new StrikeRecord();
+                        data.Players[steamId] = record;
+                    }
+
+                    record.Username = username;
+
+                    List<DateTime> stamps;
+                    if (!record.Strikes.TryGetValue(tier, out stamps))
+                    {
+                        stamps = new List<DateTime>();
+                        record.Strikes[tier] = stamps;
+                    }
+
+                    stamps.Add(DateTime.UtcNow);
+                    active = PruneAndCount(stamps);
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} Failed to record strike for {steamId}: {ex}");
+                return active > 0 ? active : 1;
             }
 
-            record.Username = username;
-
-            List<DateTime> stamps;
-            if (!record.Strikes.TryGetValue(tier, out stamps))
-            {
-                stamps = new List<DateTime>();
-                record.Strikes[tier] = stamps;
-            }
-
-            stamps.Add(DateTime.UtcNow);
-
-            int active = PruneAndCount(stamps);
-            Save();
             return active;
         }
 
         /// <summary>Active strike count at a tier without recording anything.</summary>
         public static int GetActiveStrikes(string steamId, string tier)
         {
+            if (string.IsNullOrEmpty(steamId)) return 0;
+
+            StrikeData data = JsonStore.ReadOrDefault<StrikeData>(ModPaths.StrikesPath);
+
             StrikeRecord record;
             List<DateTime> stamps;
-
-            if (string.IsNullOrEmpty(steamId) ||
-                !_data.Players.TryGetValue(steamId, out record) ||
+            if (data.Players == null ||
+                !data.Players.TryGetValue(steamId, out record) ||
                 !record.Strikes.TryGetValue(tier, out stamps))
             {
                 return 0;
@@ -97,11 +104,22 @@ namespace BanIdiots
             return CountWithinWindow(stamps);
         }
 
-        /// <summary>Wipes a player's history. Used when an admin clears someone, and after a perma ban.</summary>
+        /// <summary>Wipes a player's history. Used after a ban lands, and when an admin clears someone.</summary>
         public static void ClearPlayer(string steamId)
         {
             if (string.IsNullOrEmpty(steamId)) return;
-            if (_data.Players.Remove(steamId)) Save();
+
+            try
+            {
+                JsonStore.Mutate<StrikeData>(ModPaths.StrikesPath, delegate (StrikeData data)
+                {
+                    if (data.Players != null) data.Players.Remove(steamId);
+                });
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModPaths.LogPrefix} Failed to clear strikes for {steamId}: {ex}");
+            }
         }
 
         /// <summary>

@@ -45,6 +45,8 @@
     <Compile Include="Config\ModPaths.cs" />
     <Compile Include="Singletons\ConfigData.cs" />
     <Compile Include="Moderation\JsonStore.cs" />
+    <Compile Include="Moderation\FileLock.cs" />
+    <Compile Include="Moderation\BanPropagator.cs" />
     <Compile Include="Moderation\ChatBridge.cs" />
     <Compile Include="Moderation\WordList.cs" />
     <Compile Include="Moderation\StrikeStore.cs" />
