@@ -98,6 +98,12 @@ namespace BanIdiots
 
             if (!config.Enabled) return Allow();
 
+            // The game has no self-kick check, only an admin one, so "/vk <your own name>"
+            // goes straight through. Someone doing that is not hijacking a lobby and cannot
+            // be harassing themselves - HermTheWorm collected a strike for it. Let it pass
+            // untouched rather than judging it.
+            if (string.Equals(initiatorSteamId, targetSteamId, StringComparison.Ordinal)) return Allow();
+
             // A player the lobby just voted out, reconnecting the moment they are able,
             // gets none of the protections below. The room already decided.
             bool targetIsReturningKickee = WasRecentlyKicked(targetSteamId);

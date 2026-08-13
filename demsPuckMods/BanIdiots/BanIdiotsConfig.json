@@ -11,7 +11,7 @@
   "PeerBanListPaths": [],
   "VoteGuard": {
     "Enabled": true,
-    "MinimumPlayers": 4,
+    "MinimumPlayers": 3,
     "JoinGraceSeconds": 120,
     "InitiatorCooldownSeconds": 300,
     "RecentlyKickedMinutes": 30,

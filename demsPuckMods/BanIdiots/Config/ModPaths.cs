@@ -27,13 +27,21 @@ namespace BanIdiots.Config
 
         public static bool IsInitialized => !string.IsNullOrEmpty(ModDir);
 
+        /// <summary>
+        /// Which server instance this is, for stamping ban records. Derived from the install
+        /// layout - "/srv/puck/server1/Plugins/BanIdiots" yields "server1" - since that is
+        /// the directory the launcher already keys everything else off.
+        /// </summary>
+        public static string ServerName { get; private set; } = "unknown";
+
         public static void Initialize()
         {
             try
             {
                 string assemblyPath = Assembly.GetExecutingAssembly().Location;
                 ModDir = Path.GetDirectoryName(assemblyPath) ?? ".";
-                Debug.Log($"{LogPrefix} Mod dir: {ModDir}");
+                ServerName = DeriveServerName(ModDir);
+                Debug.Log($"{LogPrefix} Mod dir: {ModDir} (server: {ServerName})");
 
                 ConfigPath = SeedLocal("BanIdiotsConfig.json", "BanIdiotsConfig.local.json");
                 WordsPath = SeedLocal("BanIdiotsWords.json", "BanIdiotsWords.local.json");
@@ -54,6 +62,32 @@ namespace BanIdiots.Config
                 BanRecordsPath = string.Empty;
                 ActionLogPath = string.Empty;
                 Debug.LogError($"{LogPrefix} ModPaths.Initialize failed, running on in-memory defaults: {ex}");
+            }
+        }
+
+        /// <summary>
+        /// Walks up from the mod folder past "Plugins" to the server install directory and
+        /// uses its name. Falls back to the folder name if the layout is not what we expect.
+        /// </summary>
+        private static string DeriveServerName(string modDir)
+        {
+            try
+            {
+                DirectoryInfo dir = new DirectoryInfo(modDir);
+
+                // <server>/Plugins/BanIdiots -> up two levels
+                if (dir.Parent != null &&
+                    string.Equals(dir.Parent.Name, "Plugins", StringComparison.OrdinalIgnoreCase) &&
+                    dir.Parent.Parent != null)
+                {
+                    return dir.Parent.Parent.Name;
+                }
+
+                return dir.Name;
+            }
+            catch
+            {
+                return "unknown";
             }
         }
 

@@ -41,7 +41,7 @@ namespace BanIdiots
             }
 
             string evidence = $"vote kick against {targetName} - {detail}";
-            ApplyTier(initiator, tierName, tier, "vote kick abuse", evidence, "votekick");
+            ApplyTier(initiator, tierName, tier, "vote kick abuse", evidence, $"target={targetName}");
         }
 
         /// <summary>
@@ -132,7 +132,9 @@ namespace BanIdiots
 
                 BanRecords.Add(steamId, new BanRecord
                 {
+                    SteamId = steamId,
                     Username = username,
+                    Server = ModPaths.ServerName,
                     Reason = reason,
                     Tier = tierName,
                     Evidence = evidence,
@@ -164,7 +166,9 @@ namespace BanIdiots
 
                 BanRecords.Add(steamId, new BanRecord
                 {
+                    SteamId = steamId,
                     Username = username,
+                    Server = ModPaths.ServerName,
                     Reason = reason,
                     Tier = tierName,
                     Evidence = evidence,

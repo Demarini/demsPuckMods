@@ -7,7 +7,17 @@ namespace BanIdiots
 {
     public class BanRecord
     {
+        /// <summary>
+        /// Duplicated from the dictionary key on purpose. A record pasted out of this file
+        /// on its own is useless without the ID it belongs to, and pasting one line at
+        /// someone arguing about their ban is the entire point of the file.
+        /// </summary>
+        public string SteamId { get; set; }
+
         public string Username { get; set; }
+
+        /// <summary>Which server it happened on, so an incident can be traced back to a log.</summary>
+        public string Server { get; set; }
 
         /// <summary>Human-readable summary, e.g. "racial slur (tier: high)".</summary>
         public string Reason { get; set; }

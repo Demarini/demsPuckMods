@@ -68,8 +68,12 @@ namespace BanIdiots
     {
         public bool Enabled { get; set; } = true;
 
-        /// <summary>No kick votes below this many players. The main defence against a two-person takeover.</summary>
-        public int MinimumPlayers { get; set; } = 4;
+        /// <summary>
+        /// No kick votes below this many players. At 3 a genuine griefer can still be
+        /// removed when no admin is around, which is most of the time; the join grace and
+        /// initiator cooldown remain the defence against a pair ganging up.
+        /// </summary>
+        public int MinimumPlayers { get; set; } = 3;
 
         /// <summary>A player cannot be kick-voted for this long after connecting.</summary>
         public double JoinGraceSeconds { get; set; } = 120;
