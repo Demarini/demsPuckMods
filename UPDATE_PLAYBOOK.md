@@ -63,7 +63,7 @@ Centralized in `demsPuckMods/Directory.Build.props`:
 ```xml
 <PuckInstallDir>E:\SteamLibrary\steamapps\common\Puck</PuckInstallDir>
 ```
-Every mod's `.csproj` has a `PostBuildMoveDll` target that copies `<AssemblyName>.dll` (plus any content files) to `$(PuckInstallDir)\Plugins\<ModName>\`. Editing this one file relocates all deploys.
+Every mod's `.csproj` has a `PostBuildMoveDll` target that copies `<AssemblyName>.dll` (plus any content files) to `$(PuckInstallDir)\Plugins\<ModName>\$(PuckBuildVersion)\`. The `B<version>` subfolder is mandatory since B1494 (the loader auto-disables mods without one); bump `PuckBuildVersion` in `Directory.Build.props` on every game update, see `MIGRATION_GUIDE_b1551.md`. Editing that one file relocates all deploys.
 
 When `publish.ps1` builds, it overrides this via `/p:PuckInstallDir=E:\SteamCMD\staging` so local game install isn't polluted with workshop staging.
 

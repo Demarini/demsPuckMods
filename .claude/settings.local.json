@@ -26,7 +26,13 @@
       "Bash(taskkill *)",
       "PowerShell(Stop-Process *)",
       "PowerShell(Get-Process *)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(base64 -w0 \"C:/Users/demar/AppData/Local/Temp/MOTD-dws.json\")",
+      "Bash(base64 -d)",
+      "Bash(python3 -c \"import json; json.load\\(open\\(r'C:/Users/demar/Downloads/MOTD.json'\\)\\); print\\('valid'\\)\")",
+      "Bash(node *)",
+      "Bash(scp *)",
+      "Bash(powershell *)"
     ]
   }
 }

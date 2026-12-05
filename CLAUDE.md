@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a C# mod collection for the Unity game **Puck** (a multiplayer hockey game). Mods are distributed via Steam Workshop and loaded at runtime by the game's built-in mod manager. The `Puck` project contains the full decompiled game source and serves as the reference for patching targets.
+This is a C# mod collection for the Unity game **Puck** (a multiplayer hockey game). Mods are distributed via Steam Workshop and loaded at runtime by the game's built-in mod manager. The `Puck` project contains the decompiled `Puck.dll` and serves as the reference for patching targets. Since B1494 the game is split into several assemblies; their decompiles sit beside it as reference-only folders (not in the solution): `Puck.Core/` (EventManager, singleton bases, utils), `Puck.UI/` (every `UI*` class), `Puck.Bootstrap/`, `Puck.SocketIO/`. Current reference build: **B1551** (see `MIGRATION_GUIDE_b1551.md`). `PuckNew/` is an older b897 tree kept for history.
 
 ## Build & Deploy
 
@@ -17,7 +17,9 @@ dotnet build demsPuckMods.sln
 
 Target framework: **.NET Framework 4.8**. All projects produce class library `.dll` outputs.
 
-**Deployment:** Every mod's `.csproj` has a `PostBuildMoveDll` target that copies the compiled DLL to `$(PuckInstallDir)\Plugins\<ModName>\`. `$(PuckInstallDir)` is defined once in `demsPuckMods/Directory.Build.props` (currently `E:\SteamLibrary\steamapps\common\Puck`) — change it there to relocate every deploy at once. When publishing to Steam Workshop, `publish.ps1` overrides this property to a staging folder so live game install isn't touched.
+**Deployment:** Every mod's `.csproj` has a `PostBuildMoveDll` target that copies the compiled DLL to `$(PuckInstallDir)\Plugins\<ModName>\$(PuckBuildVersion)\`. Both properties are defined once in `demsPuckMods/Directory.Build.props` (`PuckInstallDir` currently `E:\SteamLibrary\steamapps\common\Puck`, `PuckBuildVersion` currently `B1551`). The versioned subfolder is mandatory: since B1494 the loader only enables a mod whose DLL sits in the newest `B<version>` folder not newer than the game, otherwise it is auto-disabled as incompatible. Bump `PuckBuildVersion` on every game update. When publishing to Steam Workshop, `publish.ps1` overrides `PuckInstallDir` to a staging folder so the live game install isn't touched; the staged `Plugins\<ModName>` folder (including its `B<version>` subfolder) is the workshop content root.
+
+**Updating to a new game build:** refresh `libs/` from `Puck_Data/Managed` (keep old `Puck.dll` as `Puck.dll.<build>.bak`, never as `.dll`), re-decompile `Puck.dll` into `Puck/` and the satellites with `ilspycmd` (installed as a dotnet global tool), bump `PuckBuildVersion`, rebuild, then audit string patch targets, which fail at `PatchAll()` rather than at compile time.
 
 **Steam Workshop publishing:** Use `publish.ps1` at the repo root. It reads `workshop.json` (the mod registry) and invokes SteamCMD. Common commands: `.\publish.ps1 list`, `.\publish.ps1 all "<changenote>"`, `.\publish.ps1 <ModName> "<changenote>"`. See `UPDATE_PLAYBOOK.md` for full workflow.
 
@@ -25,16 +27,27 @@ There are no tests or linting tools configured.
 
 ## Architecture
 
-### Mod Lifecycle — `IPuckMod`
+### Mod Lifecycle — `IPuckPlugin`
 
-Every mod implements the `IPuckMod` interface with two methods:
+Every mod implements the `IPuckPlugin` interface (renamed from `IPuckMod` in b323) with two methods:
 
 ```csharp
-public bool OnEnable();   // called when the mod loads
+public bool OnEnable();   // called when the mod loads; return false or throw → mod stays disabled
 public bool OnDisable();  // called when the mod unloads
 ```
 
-The game's `ModManagerV2` uses reflection to find the first class in a loaded assembly that implements `IPuckMod`, then invokes these methods through the interface. Mods self-register by placing their DLL in the appropriate Plugins subdirectory.
+The game's static `ModManager` + `BasePlugin<T>` load the **first `*.dll`** (alphabetical, top level) in `Plugins/<Mod>/B<version>/`, find the first concrete class implementing `IPuckPlugin`, and invoke these methods. Keep dependency DLLs out of that folder or named to sort after the plugin DLL. Always `Debug.LogError` exceptions in `OnEnable` instead of swallowing them.
+
+### Typed Event System (B1494+)
+
+String events and the `*Controller` classes are gone. Game events are `readonly struct`s implementing `IServerEvent`, `IClientEvent` or `IEveryoneEvent`, dispatched through the static `EventManager` in `Puck.Core`:
+
+```csharp
+EventManager.Subscribe<PlayerSpawned>(OnPlayerSpawned);     // or hold an EventListener and Dispose() it in OnDisable
+EventManager.Unsubscribe<PlayerSpawned>(OnPlayerSpawned);
+```
+
+Manager singletons (`MonoBehaviourSingleton<T>` / `NetworkBehaviourSingleton<T>`) no longer expose a public `Instance`; reach them via the reflection helper in `PuckUtilities` or `Object.FindFirstObjectByType<T>()`. Player lookups live on the static `PlayerRegistry`. Chat commands are `ChatCommand` records added to the active game mode's `ChatCommandRouter`; unregistered commands produce an "Unknown command" error for the player.
 
 ### Runtime Patching — HarmonyLib
 
@@ -72,10 +85,11 @@ Mods that need persistence follow a consistent JSON config pattern:
 | `Newtonsoft.Json` | Config serialization |
 | `Unity.Netcode.Runtime` | Game's multiplayer networking layer |
 | `Steamworks.NET` | Steam platform/workshop integration |
-| `SocketIOClient` | WebSocket communication with backend |
+| `Puck.Core.dll` / `Puck.UI.dll` | Game satellite assemblies (events, singleton bases, all UI classes) |
+| `Puck.SocketIO.dll` | Backend socket transport (replaced the SocketIOClient package in B1494) |
 | `MonoMod.RuntimeDetour` | Low-level detour support (used by Harmony) |
 
-All dependency DLLs live in the `libs/` folder and are referenced via wildcard in each `.csproj` (excluding `System.*` assemblies).
+All dependency DLLs live in the `libs/` folder and are referenced via wildcard in each `.csproj` (excluding `System.*` assemblies). Stale game DLLs kept for rollback must carry a `.bak` extension or the wildcard picks them up.
 
 ### Networking Patterns
 

@@ -61,6 +61,19 @@ Ports 7777-7782 UDP are open. If adding more servers, remember to open both the 
 - Each Puck process uses ~350MB RAM and ~15-25% CPU even idle (360Hz tick loop)
 - With all 3 running: 0% CPU idle, ~1GB RAM for game processes
 - 2 servers is the comfortable limit for this box; server3 should only run when needed
+- **Memory grows with player traffic** — a busy public server climbs to 1.5–2.2GB over 3–5 days, at which point the kernel OOM-kills it (16 kills Jul–Oct 2026, roughly twice a week by October; `journalctl -k | grep "Out of memory"`). systemd restarts it, players see a mid-match crash.
+
+## Nightly Restart (installed 2026-10-20)
+
+`puck-nightly-restart.timer` fires daily at **11:00 UTC** (~7am ET, the traffic low: ~7 joins/day across both servers in that hour) and runs `/usr/local/bin/puck-nightly-restart.sh`, which restarts `puck@server1`, waits 10 minutes, then restarts `puck@server2`. Skips any server that isn't active, so it ignores server3 while stopped.
+
+```bash
+systemctl list-timers puck-nightly-restart.timer     # next/last run
+journalctl -t puck-nightly-restart                   # what it did (logs RSS at restart)
+systemctl disable --now puck-nightly-restart.timer   # turn it off
+```
+
+server3 was stopped on 2026-10-20 (already `disabled`); start it with `systemctl start puck@server3` when needed.
 
 ## Game Binary
 

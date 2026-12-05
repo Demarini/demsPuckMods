@@ -25,7 +25,11 @@ param(
     [Parameter(Position = 2)]
     [string]$Arg2,
 
-    [switch]$NoBuild
+    [switch]$NoBuild,
+
+    # Publish only the B<version> folder, without re-seeding the item root from the currently
+    # published (live) files. Use once the public branch runs the same build as the beta.
+    [switch]$NoLiveLayer
 )
 
 $ErrorActionPreference = "Stop"
@@ -52,6 +56,15 @@ function Show-Usage {
     .\publish.ps1 list                        Show mods and their status
     .\publish.ps1 toggle <ModName>            Toggle whether a mod is included in 'all'
     .\publish.ps1 clean [ModName]             Remove mod(s) from the game Plugins folder
+    .\publish.ps1 stage <ModName>             Build + assemble the staging folder, show the layout, no upload
+
+  Workshop item layout (dual-branch, since Puck B1494 introduced versioned mod content):
+    <item root>/   = the files currently published (seeded from your subscribed workshop copy);
+                     the live build's loader reads the first *.dll here and ignores subfolders
+    <item root>/B<version>/ = the fresh build; the beta/new loader picks the newest B<n> <= game
+                     version and ignores the root. <version> comes from PuckBuildVersion in
+                     demsPuckMods\Directory.Build.props.
+    *.local.json files are never staged. Pass -NoLiveLayer to stop seeding the root layer.
 
   Scenery map commands (each map is its own Workshop item, no build step):
     .\publish.ps1 map list                    Show scenery maps and their status
@@ -68,6 +81,102 @@ function Show-Usage {
 "@
 }
 
+# The B<version> folder the csproj PostBuildMoveDll targets deploy into (Directory.Build.props).
+function Get-PuckBuildVersion {
+    $props = Join-Path $ScriptDir "demsPuckMods\Directory.Build.props"
+    if (-not (Test-Path $props)) { throw "Directory.Build.props not found at $props" }
+    $m = [regex]::Match((Get-Content $props -Raw), '<PuckBuildVersion>\s*([^<\s]+)\s*</PuckBuildVersion>')
+    if (-not $m.Success) { throw "PuckBuildVersion not set in $props" }
+    return $m.Groups[1].Value
+}
+
+# <SteamLibrary>\steamapps\workshop\content\<appid>, derived from puck_install_dir (<SteamLibrary>\steamapps\common\Puck).
+function Get-WorkshopContentDir {
+    $steamapps = Split-Path (Split-Path $config.puck_install_dir -Parent) -Parent
+    return (Join-Path (Join-Path (Join-Path $steamapps "workshop") "content") $config.app_id)
+}
+
+function Get-StagingModFolder {
+    param($Mod)
+    return (Join-Path (Join-Path $config.staging_dir "Plugins") $Mod.plugin_folder)
+}
+
+# Rebuilds the staging folder for one mod from scratch:
+#   root        = the currently published item, copied from the subscribed workshop folder
+#                 (what the live build's loader reads; subfolders are invisible to it)
+#   B<version>/ = filled by the build that follows (what the B1494+ loader reads)
+# Nothing *.local.json is ever staged, and old B* folders in the live copy are not carried over.
+function Prepare-StagingFolder {
+    param([string]$ModName, $Mod)
+
+    $folder = Get-StagingModFolder -Mod $Mod
+    if (Test-Path $folder) { Remove-Item $folder -Recurse -Force -Confirm:$false }
+    New-Item -ItemType Directory -Force $folder | Out-Null
+
+    if ($NoLiveLayer) {
+        Write-Host "  Live layer skipped (-NoLiveLayer); item root will hold only B<version>\" -ForegroundColor DarkGray
+        return $true
+    }
+
+    if (-not $Mod.publishedfileid -or $Mod.publishedfileid -eq "") {
+        Write-Host "  No publishedfileid; nothing to seed the live layer from" -ForegroundColor DarkGray
+        return $true
+    }
+
+    $live = Join-Path (Get-WorkshopContentDir) $Mod.publishedfileid
+    if (-not (Test-Path $live)) {
+        Write-Host "  Live workshop copy not found: $live" -ForegroundColor Red
+        Write-Host "  Subscribe to the item (or let Steam sync it) so the live layer can be seeded, or pass -NoLiveLayer." -ForegroundColor Red
+        return $false
+    }
+
+    $copied = 0
+    foreach ($entry in Get-ChildItem $live -Force) {
+        if ($entry.PSIsContainer -and $entry.Name -match '^[Bb]\d+$') { continue }   # old version folders
+        if (-not $entry.PSIsContainer -and $entry.Name -like '*.local.json') { continue }
+        Copy-Item $entry.FullName -Destination $folder -Recurse -Force
+        $copied++
+    }
+    Get-ChildItem $folder -Recurse -Filter '*.local.json' -File | Remove-Item -Force   # nested ones, e.g. AssetBundles\
+    Write-Host "  Live layer seeded from $live ($copied top-level entries)" -ForegroundColor DarkGray
+    return $true
+}
+
+function Show-StagingLayout {
+    param([string]$ModName, $Mod)
+
+    $folder = Get-StagingModFolder -Mod $Mod
+    $version = Get-PuckBuildVersion
+    Write-Host "  Staged item layout ($folder):" -ForegroundColor Cyan
+    foreach ($entry in Get-ChildItem $folder -Force | Sort-Object { -not $_.PSIsContainer }, Name) {
+        $tag = if ($entry.PSIsContainer) { "<dir> " } else { "{0,8:N0}" -f $entry.Length }
+        Write-Host ("    {0} {1}" -f $tag, $entry.Name) -ForegroundColor Gray
+    }
+    $versionDir = Join-Path $folder $version
+    if (Test-Path $versionDir) {
+        foreach ($entry in Get-ChildItem $versionDir -Force | Sort-Object { -not $_.PSIsContainer }, Name) {
+            $tag = if ($entry.PSIsContainer) { "<dir> " } else { "{0,8:N0}" -f $entry.Length }
+            Write-Host ("    {0} {1}\{2}" -f $tag, $version, $entry.Name) -ForegroundColor Gray
+        }
+    }
+    else {
+        Write-Host "  WARNING: no $version\ folder was produced; check PostBuildMoveDll in the csproj" -ForegroundColor Yellow
+    }
+
+    $rootDlls = @(Get-ChildItem $folder -Filter '*.dll' -File)
+    $verDlls  = if (Test-Path $versionDir) { @(Get-ChildItem $versionDir -Filter '*.dll' -File) } else { @() }
+    if (-not $NoLiveLayer -and $rootDlls.Count -ne 1) {
+        Write-Host "  WARNING: expected exactly 1 DLL in the item root for the live loader, found $($rootDlls.Count)" -ForegroundColor Yellow
+    }
+    if ($verDlls.Count -ne 1) {
+        Write-Host "  WARNING: expected exactly 1 DLL in $version\ for the new loader, found $($verDlls.Count)" -ForegroundColor Yellow
+    }
+    $locals = @(Get-ChildItem $folder -Recurse -Filter '*.local.json' -File)
+    if ($locals.Count -gt 0) {
+        Write-Host "  WARNING: *.local.json present in staging: $($locals.Name -join ', ')" -ForegroundColor Yellow
+    }
+}
+
 function Build-Mod {
     param([string]$ModName, $Mod)
 
@@ -77,8 +186,10 @@ function Build-Mod {
         return $false
     }
 
+    if (-not (Prepare-StagingFolder -ModName $ModName -Mod $Mod)) { return $false }
+
     $stagingDir = $config.staging_dir
-    Write-Host "  Building $ModName..." -ForegroundColor Cyan
+    Write-Host "  Building $ModName (into $(Get-PuckBuildVersion)\)..." -ForegroundColor Cyan
 
     dotnet build $csproj -c Release /p:PuckInstallDir="$stagingDir" -v minimal
     if ($LASTEXITCODE -ne 0) {
@@ -87,7 +198,42 @@ function Build-Mod {
     }
 
     Write-Host "  Build OK" -ForegroundColor Green
+    Dedupe-VersionFolder -ModName $ModName -Mod $Mod
+    Show-StagingLayout -ModName $ModName -Mod $Mod
     return $true
+}
+
+# A subfolder in B<version>\ that is byte-identical to the same-named subfolder in the item root
+# (SceneryLoader's AssetBundles\, ~tens of MB) is dropped from B<version>\ so the item does not
+# ship it twice. Mods must then look in the item root as well: SceneryLoader's BundleResolver does
+# (PuckPaths.ModRootDir). Files are never deduped — a DLL or config belongs next to its own build.
+function Dedupe-VersionFolder {
+    param([string]$ModName, $Mod)
+
+    $folder = Get-StagingModFolder -Mod $Mod
+    $versionDir = Join-Path $folder (Get-PuckBuildVersion)
+    if (-not (Test-Path $versionDir)) { return }
+
+    foreach ($dir in Get-ChildItem $versionDir -Directory) {
+        $rootTwin = Join-Path $folder $dir.Name
+        if (-not (Test-Path $rootTwin -PathType Container)) { continue }
+
+        $a = Get-ChildItem $dir.FullName -Recurse -File | Sort-Object { $_.FullName.Substring($dir.FullName.Length) }
+        $b = Get-ChildItem $rootTwin -Recurse -File | Sort-Object { $_.FullName.Substring($rootTwin.Length) }
+        if ($a.Count -ne $b.Count) { continue }
+
+        $same = $true
+        for ($i = 0; $i -lt $a.Count; $i++) {
+            $ra = $a[$i].FullName.Substring($dir.FullName.Length)
+            $rb = $b[$i].FullName.Substring($rootTwin.Length)
+            if ($ra -ne $rb -or $a[$i].Length -ne $b[$i].Length) { $same = $false; break }
+            if ((Get-FileHash $a[$i].FullName -Algorithm MD5).Hash -ne (Get-FileHash $b[$i].FullName -Algorithm MD5).Hash) { $same = $false; break }
+        }
+        if ($same) {
+            Remove-Item $dir.FullName -Recurse -Force -Confirm:$false
+            Write-Host "  Deduped $($dir.Name)\ from $(Get-PuckBuildVersion)\ (identical to the item root copy)" -ForegroundColor DarkGray
+        }
+    }
 }
 
 function Publish-Mod {
@@ -542,6 +688,25 @@ switch ($Command) {
 
     "map" {
         Invoke-MapCommand -SubCommand $Arg -SubArg $Arg2 -SubArg2 ""
+    }
+
+    "stage" {
+        # Build and assemble the staging folder exactly as a publish would, then stop. Lets you
+        # inspect the dual-branch layout (and test it by copying it into Plugins) before uploading.
+        if (-not $Arg) {
+            Write-Host "  Usage: .\publish.ps1 stage <ModName>" -ForegroundColor Yellow
+            exit 1
+        }
+        $target = $config.mods.PSObject.Properties | Where-Object { $_.Name -eq $Arg }
+        if (-not $target) {
+            Write-Host "  Unknown mod: $Arg" -ForegroundColor Red
+            exit 1
+        }
+        $built = Build-Mod -ModName $Arg -Mod $target.Value
+        if (-not $built) { exit 1 }
+        Write-Host ""
+        Write-Host "  Staged only. Publish with: .\publish.ps1 -NoBuild $Arg `"<changenote>`"" -ForegroundColor Green
+        Write-Host ""
     }
 
     default {
