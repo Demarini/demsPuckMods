@@ -1,10 +1,10 @@
 ﻿using System;
 using Unity.Netcode;
 
-// Token: 0x02000048 RID: 72
+// Token: 0x02000316 RID: 790
 public struct PlayerCustomizationState : INetworkSerializable, IEquatable<PlayerCustomizationState>
 {
-	// Token: 0x06000219 RID: 537 RVA: 0x0000DB28 File Offset: 0x0000BD28
+	// Token: 0x06001A69 RID: 6761 RVA: 0x000451A8 File Offset: 0x000433A8
 	public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
 	{
 		if (serializer.IsReader)
@@ -61,13 +61,39 @@ public struct PlayerCustomizationState : INetworkSerializable, IEquatable<Player
 		fastBufferWriter.WriteValueSafe<int>(this.StickBladeTapeIDRedGoalie, default(FastBufferWriter.ForPrimitives));
 	}
 
-	// Token: 0x0600021A RID: 538 RVA: 0x0000DF48 File Offset: 0x0000C148
+	// Token: 0x06001A6A RID: 6762 RVA: 0x000455C8 File Offset: 0x000437C8
+	public PlayerLoadout GetLoadout(PlayerTeam team, PlayerRole role)
+	{
+		bool flag = role == PlayerRole.Attacker;
+		if (team != PlayerTeam.Blue)
+		{
+			if (team != PlayerTeam.Red)
+			{
+				return default(PlayerLoadout);
+			}
+			if (!flag)
+			{
+				return new PlayerLoadout(this.HeadgearIDRedGoalie, this.JerseyIDRedGoalie, this.StickSkinIDRedGoalie, this.StickShaftTapeIDRedGoalie, this.StickBladeTapeIDRedGoalie);
+			}
+			return new PlayerLoadout(this.HeadgearIDRedAttacker, this.JerseyIDRedAttacker, this.StickSkinIDRedAttacker, this.StickShaftTapeIDRedAttacker, this.StickBladeTapeIDRedAttacker);
+		}
+		else
+		{
+			if (!flag)
+			{
+				return new PlayerLoadout(this.HeadgearIDBlueGoalie, this.JerseyIDBlueGoalie, this.StickSkinIDBlueGoalie, this.StickShaftTapeIDBlueGoalie, this.StickBladeTapeIDBlueGoalie);
+			}
+			return new PlayerLoadout(this.HeadgearIDBlueAttacker, this.JerseyIDBlueAttacker, this.StickSkinIDBlueAttacker, this.StickShaftTapeIDBlueAttacker, this.StickBladeTapeIDBlueAttacker);
+		}
+	}
+
+	// Token: 0x06001A6B RID: 6763 RVA: 0x00045688 File Offset: 0x00043888
 	public bool Equals(PlayerCustomizationState other)
 	{
 		return this.FlagID == other.FlagID && this.HeadgearIDBlueAttacker == other.HeadgearIDBlueAttacker && this.HeadgearIDRedAttacker == other.HeadgearIDRedAttacker && this.HeadgearIDBlueGoalie == other.HeadgearIDBlueGoalie && this.HeadgearIDRedGoalie == other.HeadgearIDRedGoalie && this.MustacheID == other.MustacheID && this.BeardID == other.BeardID && this.JerseyIDBlueAttacker == other.JerseyIDBlueAttacker && this.JerseyIDRedAttacker == other.JerseyIDRedAttacker && this.JerseyIDBlueGoalie == other.JerseyIDBlueGoalie && this.JerseyIDRedGoalie == other.JerseyIDRedGoalie && this.StickSkinIDBlueAttacker == other.StickSkinIDBlueAttacker && this.StickSkinIDRedAttacker == other.StickSkinIDRedAttacker && this.StickSkinIDBlueGoalie == other.StickSkinIDBlueGoalie && this.StickSkinIDRedGoalie == other.StickSkinIDRedGoalie && this.StickShaftTapeIDBlueAttacker == other.StickShaftTapeIDBlueAttacker && this.StickShaftTapeIDRedAttacker == other.StickShaftTapeIDRedAttacker && this.StickShaftTapeIDBlueGoalie == other.StickShaftTapeIDBlueGoalie && this.StickShaftTapeIDRedGoalie == other.StickShaftTapeIDRedGoalie && this.StickBladeTapeIDBlueAttacker == other.StickBladeTapeIDBlueAttacker && this.StickBladeTapeIDRedAttacker == other.StickBladeTapeIDRedAttacker && this.StickBladeTapeIDBlueGoalie == other.StickBladeTapeIDBlueGoalie && this.StickBladeTapeIDRedGoalie == other.StickBladeTapeIDRedGoalie;
 	}
 
-	// Token: 0x0600021B RID: 539 RVA: 0x0000E0C0 File Offset: 0x0000C2C0
+	// Token: 0x06001A6C RID: 6764 RVA: 0x00045800 File Offset: 0x00043A00
 	public override string ToString()
 	{
 		return string.Format("FlagID: {0}, HeadgearIDs: [{1}, {2}, {3}, {4}], MustacheID: {5}, BeardID: {6}, JerseyIDs: [{7}, {8}, {9}, {10}], StickSkinIDs: [{11}, {12}, {13}, {14}], StickShaftTapeIDs: [{15}, {16}, {17}, {18}], StickBladeTapeIDs: [{19}, {20}, {21}, {22}]", new object[]
@@ -98,72 +124,72 @@ public struct PlayerCustomizationState : INetworkSerializable, IEquatable<Player
 		});
 	}
 
-	// Token: 0x04000171 RID: 369
+	// Token: 0x04000A38 RID: 2616
 	public int FlagID;
 
-	// Token: 0x04000172 RID: 370
+	// Token: 0x04000A39 RID: 2617
 	public int HeadgearIDBlueAttacker;
 
-	// Token: 0x04000173 RID: 371
+	// Token: 0x04000A3A RID: 2618
 	public int HeadgearIDRedAttacker;
 
-	// Token: 0x04000174 RID: 372
+	// Token: 0x04000A3B RID: 2619
 	public int HeadgearIDBlueGoalie;
 
-	// Token: 0x04000175 RID: 373
+	// Token: 0x04000A3C RID: 2620
 	public int HeadgearIDRedGoalie;
 
-	// Token: 0x04000176 RID: 374
+	// Token: 0x04000A3D RID: 2621
 	public int MustacheID;
 
-	// Token: 0x04000177 RID: 375
+	// Token: 0x04000A3E RID: 2622
 	public int BeardID;
 
-	// Token: 0x04000178 RID: 376
+	// Token: 0x04000A3F RID: 2623
 	public int JerseyIDBlueAttacker;
 
-	// Token: 0x04000179 RID: 377
+	// Token: 0x04000A40 RID: 2624
 	public int JerseyIDRedAttacker;
 
-	// Token: 0x0400017A RID: 378
+	// Token: 0x04000A41 RID: 2625
 	public int JerseyIDBlueGoalie;
 
-	// Token: 0x0400017B RID: 379
+	// Token: 0x04000A42 RID: 2626
 	public int JerseyIDRedGoalie;
 
-	// Token: 0x0400017C RID: 380
+	// Token: 0x04000A43 RID: 2627
 	public int StickSkinIDBlueAttacker;
 
-	// Token: 0x0400017D RID: 381
+	// Token: 0x04000A44 RID: 2628
 	public int StickSkinIDRedAttacker;
 
-	// Token: 0x0400017E RID: 382
+	// Token: 0x04000A45 RID: 2629
 	public int StickSkinIDBlueGoalie;
 
-	// Token: 0x0400017F RID: 383
+	// Token: 0x04000A46 RID: 2630
 	public int StickSkinIDRedGoalie;
 
-	// Token: 0x04000180 RID: 384
+	// Token: 0x04000A47 RID: 2631
 	public int StickShaftTapeIDBlueAttacker;
 
-	// Token: 0x04000181 RID: 385
+	// Token: 0x04000A48 RID: 2632
 	public int StickShaftTapeIDRedAttacker;
 
-	// Token: 0x04000182 RID: 386
+	// Token: 0x04000A49 RID: 2633
 	public int StickShaftTapeIDBlueGoalie;
 
-	// Token: 0x04000183 RID: 387
+	// Token: 0x04000A4A RID: 2634
 	public int StickShaftTapeIDRedGoalie;
 
-	// Token: 0x04000184 RID: 388
+	// Token: 0x04000A4B RID: 2635
 	public int StickBladeTapeIDBlueAttacker;
 
-	// Token: 0x04000185 RID: 389
+	// Token: 0x04000A4C RID: 2636
 	public int StickBladeTapeIDRedAttacker;
 
-	// Token: 0x04000186 RID: 390
+	// Token: 0x04000A4D RID: 2637
 	public int StickBladeTapeIDBlueGoalie;
 
-	// Token: 0x04000187 RID: 391
+	// Token: 0x04000A4E RID: 2638
 	public int StickBladeTapeIDRedGoalie;
 }

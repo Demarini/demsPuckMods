@@ -1,12 +1,12 @@
 ﻿using System;
 
-// Token: 0x020000AF RID: 175
+// Token: 0x020001FE RID: 510
 public enum ReconnectionPhase
 {
-	// Token: 0x04000373 RID: 883
+	// Token: 0x04000551 RID: 1361
 	None,
-	// Token: 0x04000374 RID: 884
+	// Token: 0x04000552 RID: 1362
 	AwaitingPassword,
-	// Token: 0x04000375 RID: 885
+	// Token: 0x04000553 RID: 1363
 	AwaitingMods
 }

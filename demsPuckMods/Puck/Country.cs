@@ -1,28 +1,30 @@
 ﻿using System;
+using Unity.Scripting.LifecycleManagement;
 
-// Token: 0x020001E1 RID: 481
+// Token: 0x02000032 RID: 50
 public class Country
 {
-	// Token: 0x17000122 RID: 290
-	// (get) Token: 0x06000E68 RID: 3688 RVA: 0x0004421C File Offset: 0x0004241C
-	// (set) Token: 0x06000E69 RID: 3689 RVA: 0x00044224 File Offset: 0x00042424
+	// Token: 0x17000040 RID: 64
+	// (get) Token: 0x06000179 RID: 377 RVA: 0x00005636 File Offset: 0x00003836
+	// (set) Token: 0x0600017A RID: 378 RVA: 0x0000563E File Offset: 0x0000383E
 	public string capital { get; set; }
 
-	// Token: 0x17000123 RID: 291
-	// (get) Token: 0x06000E6A RID: 3690 RVA: 0x0004422D File Offset: 0x0004242D
-	// (set) Token: 0x06000E6B RID: 3691 RVA: 0x00044235 File Offset: 0x00042435
+	// Token: 0x17000041 RID: 65
+	// (get) Token: 0x0600017B RID: 379 RVA: 0x00005647 File Offset: 0x00003847
+	// (set) Token: 0x0600017C RID: 380 RVA: 0x0000564F File Offset: 0x0000384F
 	public string code { get; set; }
 
-	// Token: 0x17000124 RID: 292
-	// (get) Token: 0x06000E6C RID: 3692 RVA: 0x0004423E File Offset: 0x0004243E
-	// (set) Token: 0x06000E6D RID: 3693 RVA: 0x00044246 File Offset: 0x00042446
+	// Token: 0x17000042 RID: 66
+	// (get) Token: 0x0600017D RID: 381 RVA: 0x00005658 File Offset: 0x00003858
+	// (set) Token: 0x0600017E RID: 382 RVA: 0x00005660 File Offset: 0x00003860
 	public string continent { get; set; }
 
-	// Token: 0x17000125 RID: 293
-	// (get) Token: 0x06000E6E RID: 3694 RVA: 0x0004424F File Offset: 0x0004244F
-	// (set) Token: 0x06000E6F RID: 3695 RVA: 0x00044257 File Offset: 0x00042457
+	// Token: 0x17000043 RID: 67
+	// (get) Token: 0x0600017F RID: 383 RVA: 0x00005669 File Offset: 0x00003869
+	// (set) Token: 0x06000180 RID: 384 RVA: 0x00005671 File Offset: 0x00003871
 	public string name { get; set; }
 
-	// Token: 0x040008DC RID: 2268
+	// Token: 0x040000C7 RID: 199
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Country");
 }

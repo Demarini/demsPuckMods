@@ -1,15 +1,15 @@
 ﻿using System;
 
-// Token: 0x020000D6 RID: 214
+// Token: 0x020001D3 RID: 467
 public class Connection
 {
-	// Token: 0x170000C8 RID: 200
-	// (get) Token: 0x060006B4 RID: 1716 RVA: 0x00021FEE File Offset: 0x000201EE
-	// (set) Token: 0x060006B5 RID: 1717 RVA: 0x00021FF6 File Offset: 0x000201F6
+	// Token: 0x17000261 RID: 609
+	// (get) Token: 0x06000DCF RID: 3535 RVA: 0x0001E773 File Offset: 0x0001C973
+	// (set) Token: 0x06000DD0 RID: 3536 RVA: 0x0001E77B File Offset: 0x0001C97B
 	public EndPoint EndPoint { get; set; }
 
-	// Token: 0x170000C9 RID: 201
-	// (get) Token: 0x060006B6 RID: 1718 RVA: 0x00021FFF File Offset: 0x000201FF
-	// (set) Token: 0x060006B7 RID: 1719 RVA: 0x00022007 File Offset: 0x00020207
+	// Token: 0x17000262 RID: 610
+	// (get) Token: 0x06000DD1 RID: 3537 RVA: 0x0001E784 File Offset: 0x0001C984
+	// (set) Token: 0x06000DD2 RID: 3538 RVA: 0x0001E78C File Offset: 0x0001C98C
 	public string Password { get; set; }
 }

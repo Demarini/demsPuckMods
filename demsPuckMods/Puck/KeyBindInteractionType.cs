@@ -1,10 +1,10 @@
 ﻿using System;
 
-// Token: 0x020000B7 RID: 183
+// Token: 0x02000284 RID: 644
 public enum KeyBindInteractionType
 {
-	// Token: 0x0400038D RID: 909
+	// Token: 0x0400078D RID: 1933
 	Press,
-	// Token: 0x0400038E RID: 910
+	// Token: 0x0400078E RID: 1934
 	Hold
 }

@@ -1,13 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-// Token: 0x0200002B RID: 43
+// Token: 0x02000376 RID: 886
 [ExecuteInEditMode]
 public class PlayerHead : MonoBehaviour
 {
-	// Token: 0x060000DF RID: 223 RVA: 0x00004BC0 File Offset: 0x00002DC0
+	// Token: 0x06001F1C RID: 7964 RVA: 0x00054550 File Offset: 0x00052750
 	public void SetFlagID(int flagID)
 	{
 		this.headgear.ForEach(delegate(Headgear h)
@@ -40,7 +41,7 @@ public class PlayerHead : MonoBehaviour
 		});
 	}
 
-	// Token: 0x060000E0 RID: 224 RVA: 0x00004C6C File Offset: 0x00002E6C
+	// Token: 0x06001F1D RID: 7965 RVA: 0x000545FC File Offset: 0x000527FC
 	public void SetHeadgearID(int headgearID, PlayerRole role)
 	{
 		this.headgear.ForEach(delegate(Headgear h)
@@ -60,7 +61,7 @@ public class PlayerHead : MonoBehaviour
 		headgear.GameObject.SetActive(true);
 	}
 
-	// Token: 0x060000E1 RID: 225 RVA: 0x00004D14 File Offset: 0x00002F14
+	// Token: 0x06001F1E RID: 7966 RVA: 0x000546A4 File Offset: 0x000528A4
 	public void SetMustacheID(int mustacheID)
 	{
 		this.mustaches.ForEach(delegate(Mustache m)
@@ -80,7 +81,7 @@ public class PlayerHead : MonoBehaviour
 		mustache.GameObject.SetActive(true);
 	}
 
-	// Token: 0x060000E2 RID: 226 RVA: 0x00004DAC File Offset: 0x00002FAC
+	// Token: 0x06001F1F RID: 7967 RVA: 0x0005473C File Offset: 0x0005293C
 	public void SetBeardID(int beardID)
 	{
 		this.beards.ForEach(delegate(Beard b)
@@ -100,23 +101,24 @@ public class PlayerHead : MonoBehaviour
 		beard.GameObject.SetActive(true);
 	}
 
-	// Token: 0x04000098 RID: 152
+	// Token: 0x04000BE6 RID: 3046
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("PlayerHead");
 
-	// Token: 0x04000099 RID: 153
+	// Token: 0x04000BE7 RID: 3047
 	[Header("References")]
 	[SerializeField]
 	private List<Flag> flags = new List<Flag>();
 
-	// Token: 0x0400009A RID: 154
+	// Token: 0x04000BE8 RID: 3048
 	[SerializeField]
 	private List<Headgear> headgear = new List<Headgear>();
 
-	// Token: 0x0400009B RID: 155
+	// Token: 0x04000BE9 RID: 3049
 	[SerializeField]
 	private List<Mustache> mustaches = new List<Mustache>();
 
-	// Token: 0x0400009C RID: 156
+	// Token: 0x04000BEA RID: 3050
 	[SerializeField]
 	private List<Beard> beards = new List<Beard>();
 }

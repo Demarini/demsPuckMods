@@ -1,11 +1,11 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000035 RID: 53
+// Token: 0x0200003E RID: 62
 [Serializable]
 public class Jersey
 {
-	// Token: 0x0600010F RID: 271 RVA: 0x000054D0 File Offset: 0x000036D0
+	// Token: 0x060001BC RID: 444 RVA: 0x00005CA0 File Offset: 0x00003EA0
 	public bool IsForTeam(PlayerTeam team)
 	{
 		bool result;
@@ -27,12 +27,12 @@ public class Jersey
 		return result;
 	}
 
-	// Token: 0x040000C7 RID: 199
+	// Token: 0x040000EA RID: 234
 	public int ID;
 
-	// Token: 0x040000C8 RID: 200
+	// Token: 0x040000EB RID: 235
 	public JerseyTeam Team;
 
-	// Token: 0x040000C9 RID: 201
+	// Token: 0x040000EC RID: 236
 	public Texture Texture;
 }

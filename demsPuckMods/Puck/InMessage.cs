@@ -1,44 +1,57 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Text.Json;
-using SocketIOClient;
-using SocketIOClient.Common.Messages;
+using System.Threading;
+using System.Threading.Tasks;
+using SocketIO;
+using Unity.Scripting.LifecycleManagement;
 
-// Token: 0x0200015B RID: 347
+// Token: 0x02000177 RID: 375
 public class InMessage
 {
-	// Token: 0x06000A80 RID: 2688 RVA: 0x00031F79 File Offset: 0x00030179
-	public InMessage(string messageName, IEventContext eventContext = null, IDataMessage dataMessage = null)
+	// Token: 0x06000B0B RID: 2827 RVA: 0x00016A44 File Offset: 0x00014C44
+	public InMessage(string messageName, SocketIOEventContext eventContext)
 	{
 		this.MessageName = messageName;
-		this.EventContext = eventContext;
-		this.DataMessage = dataMessage;
+		this.payload = eventContext.GetValue<JsonElement>(0);
+		this.rawText = eventContext.RawText;
+		if (eventContext.CanAcknowledge)
+		{
+			this.acknowledge = ((object response) => eventContext.AcknowledgeAsync(new object[]
+			{
+				response
+			}, default(CancellationToken)));
+		}
 	}
 
-	// Token: 0x06000A81 RID: 2689 RVA: 0x00031F98 File Offset: 0x00030198
+	// Token: 0x06000B0C RID: 2828 RVA: 0x00016AAD File Offset: 0x00014CAD
+	public InMessage(string messageName, JsonElement payload, Func<object, Task> acknowledge = null)
+	{
+		this.MessageName = messageName;
+		this.payload = payload;
+		this.acknowledge = acknowledge;
+		this.rawText = payload.GetRawText();
+	}
+
+	// Token: 0x06000B0D RID: 2829 RVA: 0x00016AD8 File Offset: 0x00014CD8
 	public T GetData<T>()
 	{
-		if (this.EventContext != null)
+		if (this.payload.ValueKind == JsonValueKind.Undefined)
 		{
-			return this.EventContext.GetValue<T>(0);
+			return default(!!0);
 		}
-		if (this.DataMessage != null)
-		{
-			return this.DataMessage.GetValue<T>(0);
-		}
-		return default(T);
+		return this.payload.Deserialize(BackendTransportManager.JsonOptions);
 	}
 
-	// Token: 0x06000A82 RID: 2690 RVA: 0x00031FD8 File Offset: 0x000301D8
-	public void Respond(Dictionary<string, object> data)
+	// Token: 0x06000B0E RID: 2830 RVA: 0x00016B0C File Offset: 0x00014D0C
+	public void Respond(object data)
 	{
 		try
 		{
-			if (this.EventContext == null)
+			if (this.acknowledge == null)
 			{
 				throw new Exception("Cannot send response to message without event context");
 			}
-			string text = JsonSerializer.Serialize<Dictionary<string, object>>(data, WebSocketManager.JsonOptions);
+			string text = JsonSerializer.Serialize<object>(data, BackendTransportManager.JsonOptions);
 			InMessage.Logger.Info(string.Concat(new string[]
 			{
 				"WebSocket sending response to message ",
@@ -47,10 +60,7 @@ public class InMessage
 				text,
 				")"
 			}));
-			this.EventContext.SendAckDataAsync(new object[]
-			{
-				data
-			});
+			this.acknowledge(data);
 		}
 		catch (Exception ex)
 		{
@@ -58,29 +68,25 @@ public class InMessage
 		}
 	}
 
-	// Token: 0x06000A83 RID: 2691 RVA: 0x00032090 File Offset: 0x00030290
+	// Token: 0x06000B0F RID: 2831 RVA: 0x00016BBC File Offset: 0x00014DBC
 	public override string ToString()
 	{
-		if (this.EventContext != null)
-		{
-			return this.EventContext.RawText;
-		}
-		if (this.DataMessage != null)
-		{
-			return this.DataMessage.RawText;
-		}
-		return null;
+		return this.rawText;
 	}
 
-	// Token: 0x04000622 RID: 1570
-	private static readonly Logger Logger = new Logger("WebsocketManager");
+	// Token: 0x0400038A RID: 906
+	[NoAutoStaticsCleanup]
+	private static readonly Logger Logger = new Logger("InMessage");
 
-	// Token: 0x04000623 RID: 1571
+	// Token: 0x0400038B RID: 907
 	public readonly string MessageName;
 
-	// Token: 0x04000624 RID: 1572
-	public readonly IEventContext EventContext;
+	// Token: 0x0400038C RID: 908
+	private readonly JsonElement payload;
 
-	// Token: 0x04000625 RID: 1573
-	public readonly IDataMessage DataMessage;
+	// Token: 0x0400038D RID: 909
+	private readonly string rawText;
+
+	// Token: 0x0400038E RID: 910
+	private readonly Func<object, Task> acknowledge;
 }

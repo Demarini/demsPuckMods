@@ -1,18 +1,18 @@
 ﻿using System;
 
-// Token: 0x02000043 RID: 67
+// Token: 0x0200031B RID: 795
 public enum PlayerPhase
 {
-	// Token: 0x0400015B RID: 347
+	// Token: 0x04000A61 RID: 2657
 	None,
-	// Token: 0x0400015C RID: 348
+	// Token: 0x04000A62 RID: 2658
 	TeamSelect,
-	// Token: 0x0400015D RID: 349
+	// Token: 0x04000A63 RID: 2659
 	PositionSelect,
-	// Token: 0x0400015E RID: 350
+	// Token: 0x04000A64 RID: 2660
 	Play,
-	// Token: 0x0400015F RID: 351
+	// Token: 0x04000A65 RID: 2661
 	Replay,
-	// Token: 0x04000160 RID: 352
+	// Token: 0x04000A66 RID: 2662
 	Spectate
 }

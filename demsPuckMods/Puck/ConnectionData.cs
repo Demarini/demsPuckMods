@@ -1,145 +1,194 @@
 ﻿using System;
+using System.Linq;
 
-// Token: 0x020000D5 RID: 213
+// Token: 0x020001D5 RID: 469
 public class ConnectionData
 {
-	// Token: 0x170000AC RID: 172
-	// (get) Token: 0x0600067B RID: 1659 RVA: 0x00021E12 File Offset: 0x00020012
-	// (set) Token: 0x0600067C RID: 1660 RVA: 0x00021E1A File Offset: 0x0002001A
+	// Token: 0x17000263 RID: 611
+	// (get) Token: 0x06000DD4 RID: 3540 RVA: 0x0001E795 File Offset: 0x0001C995
+	// (set) Token: 0x06000DD5 RID: 3541 RVA: 0x0001E79D File Offset: 0x0001C99D
 	public string SteamId { get; set; }
 
-	// Token: 0x170000AD RID: 173
-	// (get) Token: 0x0600067D RID: 1661 RVA: 0x00021E23 File Offset: 0x00020023
-	// (set) Token: 0x0600067E RID: 1662 RVA: 0x00021E2B File Offset: 0x0002002B
-	public string Key { get; set; }
+	// Token: 0x17000264 RID: 612
+	// (get) Token: 0x06000DD6 RID: 3542 RVA: 0x0001E7A6 File Offset: 0x0001C9A6
+	// (set) Token: 0x06000DD7 RID: 3543 RVA: 0x0001E7AE File Offset: 0x0001C9AE
+	public string JoinTicket { get; set; }
 
-	// Token: 0x170000AE RID: 174
-	// (get) Token: 0x0600067F RID: 1663 RVA: 0x00021E34 File Offset: 0x00020034
-	// (set) Token: 0x06000680 RID: 1664 RVA: 0x00021E3C File Offset: 0x0002003C
+	// Token: 0x17000265 RID: 613
+	// (get) Token: 0x06000DD8 RID: 3544 RVA: 0x0001E7B7 File Offset: 0x0001C9B7
+	// (set) Token: 0x06000DD9 RID: 3545 RVA: 0x0001E7BF File Offset: 0x0001C9BF
 	public string Password { get; set; }
 
-	// Token: 0x170000AF RID: 175
-	// (get) Token: 0x06000681 RID: 1665 RVA: 0x00021E45 File Offset: 0x00020045
-	// (set) Token: 0x06000682 RID: 1666 RVA: 0x00021E4D File Offset: 0x0002004D
+	// Token: 0x17000266 RID: 614
+	// (get) Token: 0x06000DDA RID: 3546 RVA: 0x0001E7C8 File Offset: 0x0001C9C8
+	// (set) Token: 0x06000DDB RID: 3547 RVA: 0x0001E7D0 File Offset: 0x0001C9D0
 	public string[] EnabledModIds { get; set; }
 
-	// Token: 0x170000B0 RID: 176
-	// (get) Token: 0x06000683 RID: 1667 RVA: 0x00021E56 File Offset: 0x00020056
-	// (set) Token: 0x06000684 RID: 1668 RVA: 0x00021E5E File Offset: 0x0002005E
+	// Token: 0x17000267 RID: 615
+	// (get) Token: 0x06000DDC RID: 3548 RVA: 0x0001E7D9 File Offset: 0x0001C9D9
+	// (set) Token: 0x06000DDD RID: 3549 RVA: 0x0001E7E1 File Offset: 0x0001C9E1
 	public PlayerHandedness Handedness { get; set; }
 
-	// Token: 0x170000B1 RID: 177
-	// (get) Token: 0x06000685 RID: 1669 RVA: 0x00021E67 File Offset: 0x00020067
-	// (set) Token: 0x06000686 RID: 1670 RVA: 0x00021E6F File Offset: 0x0002006F
+	// Token: 0x17000268 RID: 616
+	// (get) Token: 0x06000DDE RID: 3550 RVA: 0x0001E7EA File Offset: 0x0001C9EA
+	// (set) Token: 0x06000DDF RID: 3551 RVA: 0x0001E7F2 File Offset: 0x0001C9F2
+	public bool IsPatreonLevelHidden { get; set; }
+
+	// Token: 0x17000269 RID: 617
+	// (get) Token: 0x06000DE0 RID: 3552 RVA: 0x0001E7FB File Offset: 0x0001C9FB
+	// (set) Token: 0x06000DE1 RID: 3553 RVA: 0x0001E803 File Offset: 0x0001CA03
+	public bool IsAdminLevelHidden { get; set; }
+
+	// Token: 0x1700026A RID: 618
+	// (get) Token: 0x06000DE2 RID: 3554 RVA: 0x0001E80C File Offset: 0x0001CA0C
+	// (set) Token: 0x06000DE3 RID: 3555 RVA: 0x0001E814 File Offset: 0x0001CA14
 	public int FlagID { get; set; }
 
-	// Token: 0x170000B2 RID: 178
-	// (get) Token: 0x06000687 RID: 1671 RVA: 0x00021E78 File Offset: 0x00020078
-	// (set) Token: 0x06000688 RID: 1672 RVA: 0x00021E80 File Offset: 0x00020080
+	// Token: 0x1700026B RID: 619
+	// (get) Token: 0x06000DE4 RID: 3556 RVA: 0x0001E81D File Offset: 0x0001CA1D
+	// (set) Token: 0x06000DE5 RID: 3557 RVA: 0x0001E825 File Offset: 0x0001CA25
 	public int HeadgearIDBlueAttacker { get; set; }
 
-	// Token: 0x170000B3 RID: 179
-	// (get) Token: 0x06000689 RID: 1673 RVA: 0x00021E89 File Offset: 0x00020089
-	// (set) Token: 0x0600068A RID: 1674 RVA: 0x00021E91 File Offset: 0x00020091
+	// Token: 0x1700026C RID: 620
+	// (get) Token: 0x06000DE6 RID: 3558 RVA: 0x0001E82E File Offset: 0x0001CA2E
+	// (set) Token: 0x06000DE7 RID: 3559 RVA: 0x0001E836 File Offset: 0x0001CA36
 	public int HeadgearIDRedAttacker { get; set; }
 
-	// Token: 0x170000B4 RID: 180
-	// (get) Token: 0x0600068B RID: 1675 RVA: 0x00021E9A File Offset: 0x0002009A
-	// (set) Token: 0x0600068C RID: 1676 RVA: 0x00021EA2 File Offset: 0x000200A2
+	// Token: 0x1700026D RID: 621
+	// (get) Token: 0x06000DE8 RID: 3560 RVA: 0x0001E83F File Offset: 0x0001CA3F
+	// (set) Token: 0x06000DE9 RID: 3561 RVA: 0x0001E847 File Offset: 0x0001CA47
 	public int HeadgearIDBlueGoalie { get; set; }
 
-	// Token: 0x170000B5 RID: 181
-	// (get) Token: 0x0600068D RID: 1677 RVA: 0x00021EAB File Offset: 0x000200AB
-	// (set) Token: 0x0600068E RID: 1678 RVA: 0x00021EB3 File Offset: 0x000200B3
+	// Token: 0x1700026E RID: 622
+	// (get) Token: 0x06000DEA RID: 3562 RVA: 0x0001E850 File Offset: 0x0001CA50
+	// (set) Token: 0x06000DEB RID: 3563 RVA: 0x0001E858 File Offset: 0x0001CA58
 	public int HeadgearIDRedGoalie { get; set; }
 
-	// Token: 0x170000B6 RID: 182
-	// (get) Token: 0x0600068F RID: 1679 RVA: 0x00021EBC File Offset: 0x000200BC
-	// (set) Token: 0x06000690 RID: 1680 RVA: 0x00021EC4 File Offset: 0x000200C4
+	// Token: 0x1700026F RID: 623
+	// (get) Token: 0x06000DEC RID: 3564 RVA: 0x0001E861 File Offset: 0x0001CA61
+	// (set) Token: 0x06000DED RID: 3565 RVA: 0x0001E869 File Offset: 0x0001CA69
 	public int MustacheID { get; set; }
 
-	// Token: 0x170000B7 RID: 183
-	// (get) Token: 0x06000691 RID: 1681 RVA: 0x00021ECD File Offset: 0x000200CD
-	// (set) Token: 0x06000692 RID: 1682 RVA: 0x00021ED5 File Offset: 0x000200D5
+	// Token: 0x17000270 RID: 624
+	// (get) Token: 0x06000DEE RID: 3566 RVA: 0x0001E872 File Offset: 0x0001CA72
+	// (set) Token: 0x06000DEF RID: 3567 RVA: 0x0001E87A File Offset: 0x0001CA7A
 	public int BeardID { get; set; }
 
-	// Token: 0x170000B8 RID: 184
-	// (get) Token: 0x06000693 RID: 1683 RVA: 0x00021EDE File Offset: 0x000200DE
-	// (set) Token: 0x06000694 RID: 1684 RVA: 0x00021EE6 File Offset: 0x000200E6
+	// Token: 0x17000271 RID: 625
+	// (get) Token: 0x06000DF0 RID: 3568 RVA: 0x0001E883 File Offset: 0x0001CA83
+	// (set) Token: 0x06000DF1 RID: 3569 RVA: 0x0001E88B File Offset: 0x0001CA8B
 	public int JerseyIDBlueAttacker { get; set; }
 
-	// Token: 0x170000B9 RID: 185
-	// (get) Token: 0x06000695 RID: 1685 RVA: 0x00021EEF File Offset: 0x000200EF
-	// (set) Token: 0x06000696 RID: 1686 RVA: 0x00021EF7 File Offset: 0x000200F7
+	// Token: 0x17000272 RID: 626
+	// (get) Token: 0x06000DF2 RID: 3570 RVA: 0x0001E894 File Offset: 0x0001CA94
+	// (set) Token: 0x06000DF3 RID: 3571 RVA: 0x0001E89C File Offset: 0x0001CA9C
 	public int JerseyIDRedAttacker { get; set; }
 
-	// Token: 0x170000BA RID: 186
-	// (get) Token: 0x06000697 RID: 1687 RVA: 0x00021F00 File Offset: 0x00020100
-	// (set) Token: 0x06000698 RID: 1688 RVA: 0x00021F08 File Offset: 0x00020108
+	// Token: 0x17000273 RID: 627
+	// (get) Token: 0x06000DF4 RID: 3572 RVA: 0x0001E8A5 File Offset: 0x0001CAA5
+	// (set) Token: 0x06000DF5 RID: 3573 RVA: 0x0001E8AD File Offset: 0x0001CAAD
 	public int JerseyIDBlueGoalie { get; set; }
 
-	// Token: 0x170000BB RID: 187
-	// (get) Token: 0x06000699 RID: 1689 RVA: 0x00021F11 File Offset: 0x00020111
-	// (set) Token: 0x0600069A RID: 1690 RVA: 0x00021F19 File Offset: 0x00020119
+	// Token: 0x17000274 RID: 628
+	// (get) Token: 0x06000DF6 RID: 3574 RVA: 0x0001E8B6 File Offset: 0x0001CAB6
+	// (set) Token: 0x06000DF7 RID: 3575 RVA: 0x0001E8BE File Offset: 0x0001CABE
 	public int JerseyIDRedGoalie { get; set; }
 
-	// Token: 0x170000BC RID: 188
-	// (get) Token: 0x0600069B RID: 1691 RVA: 0x00021F22 File Offset: 0x00020122
-	// (set) Token: 0x0600069C RID: 1692 RVA: 0x00021F2A File Offset: 0x0002012A
+	// Token: 0x17000275 RID: 629
+	// (get) Token: 0x06000DF8 RID: 3576 RVA: 0x0001E8C7 File Offset: 0x0001CAC7
+	// (set) Token: 0x06000DF9 RID: 3577 RVA: 0x0001E8CF File Offset: 0x0001CACF
 	public int StickSkinIDBlueAttacker { get; set; }
 
-	// Token: 0x170000BD RID: 189
-	// (get) Token: 0x0600069D RID: 1693 RVA: 0x00021F33 File Offset: 0x00020133
-	// (set) Token: 0x0600069E RID: 1694 RVA: 0x00021F3B File Offset: 0x0002013B
+	// Token: 0x17000276 RID: 630
+	// (get) Token: 0x06000DFA RID: 3578 RVA: 0x0001E8D8 File Offset: 0x0001CAD8
+	// (set) Token: 0x06000DFB RID: 3579 RVA: 0x0001E8E0 File Offset: 0x0001CAE0
 	public int StickSkinIDRedAttacker { get; set; }
 
-	// Token: 0x170000BE RID: 190
-	// (get) Token: 0x0600069F RID: 1695 RVA: 0x00021F44 File Offset: 0x00020144
-	// (set) Token: 0x060006A0 RID: 1696 RVA: 0x00021F4C File Offset: 0x0002014C
+	// Token: 0x17000277 RID: 631
+	// (get) Token: 0x06000DFC RID: 3580 RVA: 0x0001E8E9 File Offset: 0x0001CAE9
+	// (set) Token: 0x06000DFD RID: 3581 RVA: 0x0001E8F1 File Offset: 0x0001CAF1
 	public int StickSkinIDBlueGoalie { get; set; }
 
-	// Token: 0x170000BF RID: 191
-	// (get) Token: 0x060006A1 RID: 1697 RVA: 0x00021F55 File Offset: 0x00020155
-	// (set) Token: 0x060006A2 RID: 1698 RVA: 0x00021F5D File Offset: 0x0002015D
+	// Token: 0x17000278 RID: 632
+	// (get) Token: 0x06000DFE RID: 3582 RVA: 0x0001E8FA File Offset: 0x0001CAFA
+	// (set) Token: 0x06000DFF RID: 3583 RVA: 0x0001E902 File Offset: 0x0001CB02
 	public int StickSkinIDRedGoalie { get; set; }
 
-	// Token: 0x170000C0 RID: 192
-	// (get) Token: 0x060006A3 RID: 1699 RVA: 0x00021F66 File Offset: 0x00020166
-	// (set) Token: 0x060006A4 RID: 1700 RVA: 0x00021F6E File Offset: 0x0002016E
+	// Token: 0x17000279 RID: 633
+	// (get) Token: 0x06000E00 RID: 3584 RVA: 0x0001E90B File Offset: 0x0001CB0B
+	// (set) Token: 0x06000E01 RID: 3585 RVA: 0x0001E913 File Offset: 0x0001CB13
 	public int StickShaftTapeIDBlueAttacker { get; set; }
 
-	// Token: 0x170000C1 RID: 193
-	// (get) Token: 0x060006A5 RID: 1701 RVA: 0x00021F77 File Offset: 0x00020177
-	// (set) Token: 0x060006A6 RID: 1702 RVA: 0x00021F7F File Offset: 0x0002017F
+	// Token: 0x1700027A RID: 634
+	// (get) Token: 0x06000E02 RID: 3586 RVA: 0x0001E91C File Offset: 0x0001CB1C
+	// (set) Token: 0x06000E03 RID: 3587 RVA: 0x0001E924 File Offset: 0x0001CB24
 	public int StickShaftTapeIDRedAttacker { get; set; }
 
-	// Token: 0x170000C2 RID: 194
-	// (get) Token: 0x060006A7 RID: 1703 RVA: 0x00021F88 File Offset: 0x00020188
-	// (set) Token: 0x060006A8 RID: 1704 RVA: 0x00021F90 File Offset: 0x00020190
+	// Token: 0x1700027B RID: 635
+	// (get) Token: 0x06000E04 RID: 3588 RVA: 0x0001E92D File Offset: 0x0001CB2D
+	// (set) Token: 0x06000E05 RID: 3589 RVA: 0x0001E935 File Offset: 0x0001CB35
 	public int StickShaftTapeIDBlueGoalie { get; set; }
 
-	// Token: 0x170000C3 RID: 195
-	// (get) Token: 0x060006A9 RID: 1705 RVA: 0x00021F99 File Offset: 0x00020199
-	// (set) Token: 0x060006AA RID: 1706 RVA: 0x00021FA1 File Offset: 0x000201A1
+	// Token: 0x1700027C RID: 636
+	// (get) Token: 0x06000E06 RID: 3590 RVA: 0x0001E93E File Offset: 0x0001CB3E
+	// (set) Token: 0x06000E07 RID: 3591 RVA: 0x0001E946 File Offset: 0x0001CB46
 	public int StickShaftTapeIDRedGoalie { get; set; }
 
-	// Token: 0x170000C4 RID: 196
-	// (get) Token: 0x060006AB RID: 1707 RVA: 0x00021FAA File Offset: 0x000201AA
-	// (set) Token: 0x060006AC RID: 1708 RVA: 0x00021FB2 File Offset: 0x000201B2
+	// Token: 0x1700027D RID: 637
+	// (get) Token: 0x06000E08 RID: 3592 RVA: 0x0001E94F File Offset: 0x0001CB4F
+	// (set) Token: 0x06000E09 RID: 3593 RVA: 0x0001E957 File Offset: 0x0001CB57
 	public int StickBladeTapeIDBlueAttacker { get; set; }
 
-	// Token: 0x170000C5 RID: 197
-	// (get) Token: 0x060006AD RID: 1709 RVA: 0x00021FBB File Offset: 0x000201BB
-	// (set) Token: 0x060006AE RID: 1710 RVA: 0x00021FC3 File Offset: 0x000201C3
+	// Token: 0x1700027E RID: 638
+	// (get) Token: 0x06000E0A RID: 3594 RVA: 0x0001E960 File Offset: 0x0001CB60
+	// (set) Token: 0x06000E0B RID: 3595 RVA: 0x0001E968 File Offset: 0x0001CB68
 	public int StickBladeTapeIDRedAttacker { get; set; }
 
-	// Token: 0x170000C6 RID: 198
-	// (get) Token: 0x060006AF RID: 1711 RVA: 0x00021FCC File Offset: 0x000201CC
-	// (set) Token: 0x060006B0 RID: 1712 RVA: 0x00021FD4 File Offset: 0x000201D4
+	// Token: 0x1700027F RID: 639
+	// (get) Token: 0x06000E0C RID: 3596 RVA: 0x0001E971 File Offset: 0x0001CB71
+	// (set) Token: 0x06000E0D RID: 3597 RVA: 0x0001E979 File Offset: 0x0001CB79
 	public int StickBladeTapeIDBlueGoalie { get; set; }
 
-	// Token: 0x170000C7 RID: 199
-	// (get) Token: 0x060006B1 RID: 1713 RVA: 0x00021FDD File Offset: 0x000201DD
-	// (set) Token: 0x060006B2 RID: 1714 RVA: 0x00021FE5 File Offset: 0x000201E5
+	// Token: 0x17000280 RID: 640
+	// (get) Token: 0x06000E0E RID: 3598 RVA: 0x0001E982 File Offset: 0x0001CB82
+	// (set) Token: 0x06000E0F RID: 3599 RVA: 0x0001E98A File Offset: 0x0001CB8A
 	public int StickBladeTapeIDRedGoalie { get; set; }
+
+	// Token: 0x06000E10 RID: 3600 RVA: 0x0001E994 File Offset: 0x0001CB94
+	public static ConnectionData CreateForLocalPlayer(string password, string joinTicket)
+	{
+		ConnectionData connectionData = new ConnectionData();
+		connectionData.SteamId = GlobalStateManager.PlayerState.PlayerData.steamId;
+		connectionData.JoinTicket = joinTicket;
+		connectionData.Password = password;
+		connectionData.EnabledModIds = (from mod in ModManager.GetEnabledMods()
+		select mod.Id).ToArray<string>();
+		connectionData.Handedness = SettingsManager.Handedness;
+		connectionData.IsPatreonLevelHidden = SettingsManager.HideMyPatreonLevel;
+		connectionData.IsAdminLevelHidden = SettingsManager.HideMyAdminLevel;
+		connectionData.FlagID = SettingsManager.FlagID;
+		connectionData.HeadgearIDBlueAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Headgear, PlayerTeam.Blue, PlayerRole.Attacker);
+		connectionData.HeadgearIDRedAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Headgear, PlayerTeam.Red, PlayerRole.Attacker);
+		connectionData.HeadgearIDBlueGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Headgear, PlayerTeam.Blue, PlayerRole.Goalie);
+		connectionData.HeadgearIDRedGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Headgear, PlayerTeam.Red, PlayerRole.Goalie);
+		connectionData.MustacheID = SettingsManager.MustacheID;
+		connectionData.BeardID = SettingsManager.BeardID;
+		connectionData.JerseyIDBlueAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Jersey, PlayerTeam.Blue, PlayerRole.Attacker);
+		connectionData.JerseyIDRedAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Jersey, PlayerTeam.Red, PlayerRole.Attacker);
+		connectionData.JerseyIDBlueGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Jersey, PlayerTeam.Blue, PlayerRole.Goalie);
+		connectionData.JerseyIDRedGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.Jersey, PlayerTeam.Red, PlayerRole.Goalie);
+		connectionData.StickSkinIDBlueAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickSkin, PlayerTeam.Blue, PlayerRole.Attacker);
+		connectionData.StickSkinIDRedAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickSkin, PlayerTeam.Red, PlayerRole.Attacker);
+		connectionData.StickSkinIDBlueGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickSkin, PlayerTeam.Blue, PlayerRole.Goalie);
+		connectionData.StickSkinIDRedGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickSkin, PlayerTeam.Red, PlayerRole.Goalie);
+		connectionData.StickShaftTapeIDBlueAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Blue, PlayerRole.Attacker);
+		connectionData.StickShaftTapeIDRedAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Red, PlayerRole.Attacker);
+		connectionData.StickShaftTapeIDBlueGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Blue, PlayerRole.Goalie);
+		connectionData.StickShaftTapeIDRedGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Red, PlayerRole.Goalie);
+		connectionData.StickBladeTapeIDBlueAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Blue, PlayerRole.Attacker);
+		connectionData.StickBladeTapeIDRedAttacker = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Red, PlayerRole.Attacker);
+		connectionData.StickBladeTapeIDBlueGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Blue, PlayerRole.Goalie);
+		connectionData.StickBladeTapeIDRedGoalie = SettingsManager.GetTeamRoleItemId(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Red, PlayerRole.Goalie);
+		return connectionData;
+	}
 }

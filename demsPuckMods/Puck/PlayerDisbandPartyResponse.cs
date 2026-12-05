@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x0200021F RID: 543
+// Token: 0x0200012F RID: 303
 public class PlayerDisbandPartyResponse : EmptyResponse
 {
 }

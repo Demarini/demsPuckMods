@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x02000224 RID: 548
+// Token: 0x0200013E RID: 318
 public class ServerBrowserEndPointsResponse : Response<ServerBrowserEndPointsSuccessResponseData, BaseErrorResponseData>
 {
 }

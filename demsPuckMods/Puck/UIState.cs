@@ -1,109 +1,98 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Text;
 
-// Token: 0x020000AC RID: 172
-public struct UIState
+// Token: 0x02000027 RID: 39
+public readonly struct UIState : IEquatable<UIState>
 {
-	// Token: 0x17000083 RID: 131
-	// (get) Token: 0x06000583 RID: 1411 RVA: 0x0001E0F2 File Offset: 0x0001C2F2
-	public bool IsInteracting
+	// Token: 0x1700003B RID: 59
+	// (get) Token: 0x06000150 RID: 336 RVA: 0x000050C9 File Offset: 0x000032C9
+	// (set) Token: 0x06000151 RID: 337 RVA: 0x000050D1 File Offset: 0x000032D1
+	public bool IsMouseRequired { get; set; }
+
+	// Token: 0x1700003C RID: 60
+	// (get) Token: 0x06000152 RID: 338 RVA: 0x000050DA File Offset: 0x000032DA
+	// (set) Token: 0x06000153 RID: 339 RVA: 0x000050E2 File Offset: 0x000032E2
+	public bool IsGameInputBlocked { get; set; }
+
+	// Token: 0x1700003D RID: 61
+	// (get) Token: 0x06000154 RID: 340 RVA: 0x000050EB File Offset: 0x000032EB
+	// (set) Token: 0x06000155 RID: 341 RVA: 0x000050F3 File Offset: 0x000032F3
+	public bool IsClickClaimed { get; set; }
+
+	// Token: 0x1700003E RID: 62
+	// (get) Token: 0x06000156 RID: 342 RVA: 0x000050FC File Offset: 0x000032FC
+	public bool IsGameMouseInputBlocked
 	{
 		get
 		{
-			return this.InteractingViews != null && this.InteractingViews.Count > 0;
+			return this.IsMouseRequired || this.IsGameInputBlocked;
 		}
 	}
 
-	// Token: 0x06000584 RID: 1412 RVA: 0x0001E10C File Offset: 0x0001C30C
-	public UIState()
-	{
-		this.Phase = UIPhase.None;
-		this.IsMouseRequired = false;
-		this.IsMouseOverUI = false;
-		this.InteractingViews = new List<UIView>();
-	}
-
-	// Token: 0x06000585 RID: 1413 RVA: 0x0001E130 File Offset: 0x0001C330
-	public bool IsViewInteracting<T>() where T : UIView
-	{
-		if (this.InteractingViews == null)
-		{
-			return false;
-		}
-		using (List<UIView>.Enumerator enumerator = this.InteractingViews.GetEnumerator())
-		{
-			while (enumerator.MoveNext())
-			{
-				if (enumerator.Current is T)
-				{
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
-	// Token: 0x06000586 RID: 1414 RVA: 0x0001E194 File Offset: 0x0001C394
-	public bool IsViewTopmostInteracting<T>() where T : UIView
-	{
-		return this.InteractingViews != null && this.InteractingViews.Count != 0 && this.InteractingViews[this.InteractingViews.Count - 1] is T;
-	}
-
-	// Token: 0x06000587 RID: 1415 RVA: 0x0001E1CD File Offset: 0x0001C3CD
-	public UIView GetTopmostInteractingView()
-	{
-		if (this.InteractingViews == null || this.InteractingViews.Count == 0)
-		{
-			return null;
-		}
-		return this.InteractingViews[this.InteractingViews.Count - 1];
-	}
-
-	// Token: 0x06000588 RID: 1416 RVA: 0x0001E1FE File Offset: 0x0001C3FE
-	public bool Equals(UIState other)
-	{
-		return this.Phase == other.Phase && this.IsMouseRequired == other.IsMouseRequired && this.IsMouseOverUI == other.IsMouseOverUI && this.InteractingViews.SequenceEqual(other.InteractingViews);
-	}
-
-	// Token: 0x06000589 RID: 1417 RVA: 0x0001E240 File Offset: 0x0001C440
-	public override bool Equals(object obj)
-	{
-		if (obj is UIState)
-		{
-			UIState other = (UIState)obj;
-			return this.Equals(other);
-		}
-		return false;
-	}
-
-	// Token: 0x0600058A RID: 1418 RVA: 0x0001E265 File Offset: 0x0001C465
-	public override int GetHashCode()
-	{
-		return HashCode.Combine<UIPhase, bool, bool, List<UIView>>(this.Phase, this.IsMouseRequired, this.IsMouseOverUI, this.InteractingViews);
-	}
-
-	// Token: 0x0600058B RID: 1419 RVA: 0x0001E284 File Offset: 0x0001C484
+	// Token: 0x06000157 RID: 343 RVA: 0x00005110 File Offset: 0x00003310
+	[CompilerGenerated]
 	public override string ToString()
 	{
-		return string.Format("Phase: {0}, IsMouseRequired: {1}, IsMouseOverUI: {2}, IsInteracting: {3}", new object[]
+		StringBuilder stringBuilder = new StringBuilder();
+		stringBuilder.Append("UIState");
+		stringBuilder.Append(" { ");
+		if (this.PrintMembers(stringBuilder))
 		{
-			this.Phase,
-			this.IsMouseRequired,
-			this.IsMouseOverUI,
-			this.IsInteracting
-		});
+			stringBuilder.Append(' ');
+		}
+		stringBuilder.Append('}');
+		return stringBuilder.ToString();
 	}
 
-	// Token: 0x04000364 RID: 868
-	public UIPhase Phase;
+	// Token: 0x06000158 RID: 344 RVA: 0x0000515C File Offset: 0x0000335C
+	[CompilerGenerated]
+	private bool PrintMembers(StringBuilder builder)
+	{
+		builder.Append("IsMouseRequired = ");
+		builder.Append(this.IsMouseRequired.ToString());
+		builder.Append(", IsGameInputBlocked = ");
+		builder.Append(this.IsGameInputBlocked.ToString());
+		builder.Append(", IsClickClaimed = ");
+		builder.Append(this.IsClickClaimed.ToString());
+		builder.Append(", IsGameMouseInputBlocked = ");
+		builder.Append(this.IsGameMouseInputBlocked.ToString());
+		return true;
+	}
 
-	// Token: 0x04000365 RID: 869
-	public bool IsMouseRequired;
+	// Token: 0x06000159 RID: 345 RVA: 0x00005206 File Offset: 0x00003406
+	[CompilerGenerated]
+	public static bool operator !=(UIState left, UIState right)
+	{
+		return !(left == right);
+	}
 
-	// Token: 0x04000366 RID: 870
-	public bool IsMouseOverUI;
+	// Token: 0x0600015A RID: 346 RVA: 0x00005212 File Offset: 0x00003412
+	[CompilerGenerated]
+	public static bool operator ==(UIState left, UIState right)
+	{
+		return left.Equals(right);
+	}
 
-	// Token: 0x04000367 RID: 871
-	public List<UIView> InteractingViews;
+	// Token: 0x0600015B RID: 347 RVA: 0x0000521C File Offset: 0x0000341C
+	[CompilerGenerated]
+	public override int GetHashCode()
+	{
+		return (EqualityComparer<bool>.Default.GetHashCode(this.<IsMouseRequired>k__BackingField) * -1521134295 + EqualityComparer<bool>.Default.GetHashCode(this.<IsGameInputBlocked>k__BackingField)) * -1521134295 + EqualityComparer<bool>.Default.GetHashCode(this.<IsClickClaimed>k__BackingField);
+	}
+
+	// Token: 0x0600015C RID: 348 RVA: 0x0000525C File Offset: 0x0000345C
+	[CompilerGenerated]
+	public override bool Equals(object obj)
+	{
+		return obj is UIState && this.Equals((UIState)obj);
+	}
+
+	// Token: 0x0600015D RID: 349 RVA: 0x00005274 File Offset: 0x00003474
+	[CompilerGenerated]
+	public bool Equals(UIState other)
+	{
+		return EqualityComparer<bool>.Default.Equals(this.<IsMouseRequired>k__BackingField, other.<IsMouseRequired>k__BackingField) && EqualityComparer<bool>.Default.Equals(this.<IsGameInputBlocked>k__BackingField, other.<IsGameInputBlocked>k__BackingField) && EqualityComparer<bool>.Default.Equals(this.<IsClickClaimed>k__BackingField, other.<IsClickClaimed>k__BackingField);
+	}
 }

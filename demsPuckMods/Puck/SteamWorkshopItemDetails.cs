@@ -1,14 +1,15 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.Networking;
 
-// Token: 0x02000142 RID: 322
+// Token: 0x020004F1 RID: 1265
 public class SteamWorkshopItemDetails
 {
-	// Token: 0x170000F3 RID: 243
-	// (get) Token: 0x0600098F RID: 2447 RVA: 0x0002DC6C File Offset: 0x0002BE6C
-	// (set) Token: 0x06000990 RID: 2448 RVA: 0x0002DC74 File Offset: 0x0002BE74
+	// Token: 0x17000700 RID: 1792
+	// (get) Token: 0x06002E3A RID: 11834 RVA: 0x00078064 File Offset: 0x00076264
+	// (set) Token: 0x06002E3B RID: 11835 RVA: 0x0007806C File Offset: 0x0007626C
 	public SteamWorkshopItemDetailsState State
 	{
 		get
@@ -27,8 +28,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000F4 RID: 244
-	// (get) Token: 0x06000991 RID: 2449 RVA: 0x0002DCAB File Offset: 0x0002BEAB
+	// Token: 0x17000701 RID: 1793
+	// (get) Token: 0x06002E3C RID: 11836 RVA: 0x000780A3 File Offset: 0x000762A3
 	public string Title
 	{
 		get
@@ -37,8 +38,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000F5 RID: 245
-	// (get) Token: 0x06000992 RID: 2450 RVA: 0x0002DCB8 File Offset: 0x0002BEB8
+	// Token: 0x17000702 RID: 1794
+	// (get) Token: 0x06002E3D RID: 11837 RVA: 0x000780B0 File Offset: 0x000762B0
 	public string Description
 	{
 		get
@@ -47,8 +48,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000F6 RID: 246
-	// (get) Token: 0x06000993 RID: 2451 RVA: 0x0002DCC5 File Offset: 0x0002BEC5
+	// Token: 0x17000703 RID: 1795
+	// (get) Token: 0x06002E3E RID: 11838 RVA: 0x000780BD File Offset: 0x000762BD
 	public string PreviewUrl
 	{
 		get
@@ -57,8 +58,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000F7 RID: 247
-	// (get) Token: 0x06000994 RID: 2452 RVA: 0x0002DCD2 File Offset: 0x0002BED2
+	// Token: 0x17000704 RID: 1796
+	// (get) Token: 0x06002E3F RID: 11839 RVA: 0x000780CA File Offset: 0x000762CA
 	public int Subscriptions
 	{
 		get
@@ -67,8 +68,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000F8 RID: 248
-	// (get) Token: 0x06000995 RID: 2453 RVA: 0x0002DCDF File Offset: 0x0002BEDF
+	// Token: 0x17000705 RID: 1797
+	// (get) Token: 0x06002E40 RID: 11840 RVA: 0x000780D7 File Offset: 0x000762D7
 	public int Upvotes
 	{
 		get
@@ -77,8 +78,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000F9 RID: 249
-	// (get) Token: 0x06000996 RID: 2454 RVA: 0x0002DCEC File Offset: 0x0002BEEC
+	// Token: 0x17000706 RID: 1798
+	// (get) Token: 0x06002E41 RID: 11841 RVA: 0x000780E4 File Offset: 0x000762E4
 	public int Downvotes
 	{
 		get
@@ -87,8 +88,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000FA RID: 250
-	// (get) Token: 0x06000997 RID: 2455 RVA: 0x0002DCF9 File Offset: 0x0002BEF9
+	// Token: 0x17000707 RID: 1799
+	// (get) Token: 0x06002E42 RID: 11842 RVA: 0x000780F1 File Offset: 0x000762F1
 	public string Metadata
 	{
 		get
@@ -97,8 +98,8 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x170000FB RID: 251
-	// (get) Token: 0x06000998 RID: 2456 RVA: 0x0002DD06 File Offset: 0x0002BF06
+	// Token: 0x17000708 RID: 1800
+	// (get) Token: 0x06002E43 RID: 11843 RVA: 0x000780FE File Offset: 0x000762FE
 	public Texture2D PreviewTexture
 	{
 		get
@@ -107,7 +108,7 @@ public class SteamWorkshopItemDetails
 		}
 	}
 
-	// Token: 0x06000999 RID: 2457 RVA: 0x0002DD14 File Offset: 0x0002BF14
+	// Token: 0x06002E44 RID: 11844 RVA: 0x0007810C File Offset: 0x0007630C
 	public SteamWorkshopItemDetails(string title, string description, string previewUrl, int subscriptions, int upvotes, int downvotes, string metadata)
 	{
 		this.state = new SteamWorkshopItemDetailsState
@@ -122,19 +123,23 @@ public class SteamWorkshopItemDetails
 		};
 	}
 
-	// Token: 0x0600099A RID: 2458 RVA: 0x0002DD67 File Offset: 0x0002BF67
+	// Token: 0x06002E45 RID: 11845 RVA: 0x0007815F File Offset: 0x0007635F
 	public void Initialize()
 	{
-		MonoBehaviourSingleton<ThreadManager>.Instance.Enqueue(this.DownloadPreviewTexture());
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			return;
+		}
+		this.DownloadPreviewTexture();
 	}
 
-	// Token: 0x0600099B RID: 2459 RVA: 0x0002DD79 File Offset: 0x0002BF79
+	// Token: 0x06002E46 RID: 11846 RVA: 0x0007816F File Offset: 0x0007636F
 	public void Dispose()
 	{
 		this.StateChanged = null;
 	}
 
-	// Token: 0x0600099C RID: 2460 RVA: 0x0002DD84 File Offset: 0x0002BF84
+	// Token: 0x06002E47 RID: 11847 RVA: 0x00078178 File Offset: 0x00076378
 	public void SetState(Dictionary<string, object> updates)
 	{
 		SteamWorkshopItemDetailsState steamWorkshopItemDetailsState = new SteamWorkshopItemDetailsState
@@ -151,15 +156,47 @@ public class SteamWorkshopItemDetails
 		this.State = steamWorkshopItemDetailsState;
 	}
 
-	// Token: 0x0600099D RID: 2461 RVA: 0x0002DF1E File Offset: 0x0002C11E
-	private IEnumerator DownloadPreviewTexture()
+	// Token: 0x06002E48 RID: 11848 RVA: 0x00078314 File Offset: 0x00076514
+	private void DownloadPreviewTexture()
 	{
-		SteamWorkshopItemDetails.<DownloadPreviewTexture>d__26 <DownloadPreviewTexture>d__ = new SteamWorkshopItemDetails.<DownloadPreviewTexture>d__26(0);
-		<DownloadPreviewTexture>d__.<>4__this = this;
-		return <DownloadPreviewTexture>d__;
+		SteamWorkshopItemDetails.Logger.Info("Downloading preview texture from " + this.State.PreviewUrl);
+		UnityWebRequest request = UnityWebRequestTexture.GetTexture(this.State.PreviewUrl);
+		request.SendWebRequest().completed += delegate(AsyncOperation _)
+		{
+			this.OnPreviewTextureRequestCompleted(request);
+		};
 	}
 
-	// Token: 0x0600099E RID: 2462 RVA: 0x0002DF2D File Offset: 0x0002C12D
+	// Token: 0x06002E49 RID: 11849 RVA: 0x00078380 File Offset: 0x00076580
+	private void OnPreviewTextureRequestCompleted(UnityWebRequest request)
+	{
+		try
+		{
+			if (request.result != UnityWebRequest.Result.Success)
+			{
+				SteamWorkshopItemDetails.Logger.Error("Failed to download preview texture from " + this.State.PreviewUrl + ": " + request.error);
+			}
+			else
+			{
+				this.SetState(new Dictionary<string, object>
+				{
+					{
+						"previewTexture",
+						DownloadHandlerTexture.GetContent(request)
+					}
+				});
+			}
+		}
+		finally
+		{
+			if (request != null)
+			{
+				((IDisposable)request).Dispose();
+			}
+		}
+	}
+
+	// Token: 0x06002E4A RID: 11850 RVA: 0x000783FC File Offset: 0x000765FC
 	private void OnStateChanged(SteamWorkshopItemDetailsState oldState, SteamWorkshopItemDetailsState newState)
 	{
 		Action<SteamWorkshopItemDetailsState, SteamWorkshopItemDetailsState> stateChanged = this.StateChanged;
@@ -170,12 +207,13 @@ public class SteamWorkshopItemDetails
 		stateChanged(oldState, newState);
 	}
 
-	// Token: 0x040005A0 RID: 1440
+	// Token: 0x0400118B RID: 4491
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("SteamWorkshopItemDetails");
 
-	// Token: 0x040005A1 RID: 1441
+	// Token: 0x0400118C RID: 4492
 	private SteamWorkshopItemDetailsState state;
 
-	// Token: 0x040005A2 RID: 1442
+	// Token: 0x0400118D RID: 4493
 	public Action<SteamWorkshopItemDetailsState, SteamWorkshopItemDetailsState> StateChanged;
 }

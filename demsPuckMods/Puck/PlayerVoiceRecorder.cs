@@ -1,20 +1,24 @@
 ﻿using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using Steamworks;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-// Token: 0x02000041 RID: 65
+// Token: 0x0200053B RID: 1339
 public class PlayerVoiceRecorder : NetworkBehaviour
 {
-	// Token: 0x060001F4 RID: 500 RVA: 0x0000CC61 File Offset: 0x0000AE61
+	// Token: 0x1700075D RID: 1885
+	// (get) Token: 0x0600303B RID: 12347 RVA: 0x0007D683 File Offset: 0x0007B883
+	// (set) Token: 0x0600303C RID: 12348 RVA: 0x0007D68B File Offset: 0x0007B88B
+	public float TransmitLevel { get; private set; }
+
+	// Token: 0x0600303D RID: 12349 RVA: 0x0007D694 File Offset: 0x0007B894
 	private void Awake()
 	{
 		this.Player = base.GetComponent<Player>();
 	}
 
-	// Token: 0x060001F5 RID: 501 RVA: 0x0000CC6F File Offset: 0x0000AE6F
+	// Token: 0x0600303E RID: 12350 RVA: 0x0007D6A2 File Offset: 0x0007B8A2
 	private void Update()
 	{
 		if (this.Player.IsLocalPlayer && this.IsRecording)
@@ -23,14 +27,14 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060001F6 RID: 502 RVA: 0x0000CC8C File Offset: 0x0000AE8C
+	// Token: 0x0600303F RID: 12351 RVA: 0x0007D6BF File Offset: 0x0007B8BF
 	private AudioClip InitializeAudioClip(uint sampleRate)
 	{
 		this.audioQueue = new ConcurrentQueue<float>();
 		return AudioClip.Create("VoiceData", (int)sampleRate, 1, (int)sampleRate, true, new AudioClip.PCMReaderCallback(this.OnAudioRead), null);
 	}
 
-	// Token: 0x060001F7 RID: 503 RVA: 0x0000CCB4 File Offset: 0x0000AEB4
+	// Token: 0x06003040 RID: 12352 RVA: 0x0007D6E8 File Offset: 0x0007B8E8
 	private void OnAudioRead(float[] data)
 	{
 		for (int i = 0; i < data.Length; i++)
@@ -47,19 +51,18 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060001F8 RID: 504 RVA: 0x0000CCF4 File Offset: 0x0000AEF4
+	// Token: 0x06003041 RID: 12353 RVA: 0x0007D728 File Offset: 0x0007B928
 	private void WriteToClip(byte[] decompressed, int bytesWritten)
 	{
 		int num = 0;
 		while (num < bytesWritten - 1 && num + 1 < decompressed.Length)
 		{
-			float f = (float)((short)((int)decompressed[num] | (int)decompressed[num + 1] << 8)) / 32768f;
-			this.WriteToClip(f);
+			this.WriteToClip(VoiceUtils.DecodePcm16Sample(decompressed, num));
 			num += 2;
 		}
 	}
 
-	// Token: 0x060001F9 RID: 505 RVA: 0x0000CD32 File Offset: 0x0000AF32
+	// Token: 0x06003042 RID: 12354 RVA: 0x0007D758 File Offset: 0x0007B958
 	private void WriteToClip(float f)
 	{
 		if (this.audioQueue != null)
@@ -68,25 +71,31 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060001FA RID: 506 RVA: 0x0000CD48 File Offset: 0x0000AF48
+	// Token: 0x06003043 RID: 12355 RVA: 0x0007D770 File Offset: 0x0007B970
 	private void Client_SendVoiceData()
 	{
-		uint num;
-		SteamUser.GetAvailableVoice(out num);
+		byte[] array;
+		uint num = SteamVoice.ReadVoice(out array);
+		float rawLevel = 0f;
+		bool hasVoice = false;
 		if (num > 0U)
 		{
-			byte[] array = new byte[num];
-			uint num2;
-			SteamUser.GetVoice(true, array, num, out num2);
-			if (num2 > 0U)
+			PlayerVoiceRecorder.Logger.Info(string.Format("Sending voice data to server ({0}b)", array.Length));
+			this.Client_VoiceDataRpc(array, default(RpcParams));
+			if (this.SampleRate > 0U)
 			{
-				PlayerVoiceRecorder.Logger.Info(string.Format("Sending voice data to server ({0}b)", array.Length));
-				this.Client_VoiceDataRpc(array, default(RpcParams));
+				if (this.levelDecompressBuffer == null)
+				{
+					this.levelDecompressBuffer = new byte[this.SampleRate * 2U];
+				}
+				rawLevel = VoiceUtils.ComputeLevel(array, num, this.SampleRate, this.levelDecompressBuffer);
+				hasVoice = true;
 			}
 		}
+		this.TransmitLevel = this.transmitMeter.Update(rawLevel, hasVoice, Time.deltaTime);
 	}
 
-	// Token: 0x060001FB RID: 507 RVA: 0x0000CDA4 File Offset: 0x0000AFA4
+	// Token: 0x06003044 RID: 12356 RVA: 0x0007D810 File Offset: 0x0007BA10
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_RequestVoiceStartRpc(uint sampleRate, RpcParams rpcParams = default(RpcParams))
 	{
@@ -116,7 +125,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		{
 			return;
 		}
-		if (!this.IsEnabled)
+		if (!GlobalStateManager.Server.UseVoip)
 		{
 			return;
 		}
@@ -124,10 +133,14 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		{
 			return;
 		}
+		if (!VoiceUtils.IsValidSampleRate(sampleRate))
+		{
+			return;
+		}
 		this.Server_VoiceStartRpc(sampleRate);
 	}
 
-	// Token: 0x060001FC RID: 508 RVA: 0x0000CEA8 File Offset: 0x0000B0A8
+	// Token: 0x06003045 RID: 12357 RVA: 0x0007D924 File Offset: 0x0007BB24
 	[Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_VoiceStartRpc(uint sampleRate)
 	{
@@ -156,34 +169,32 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 			return;
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		if (this.Player.IsMuted.Value)
+		if (!VoiceUtils.IsValidSampleRate(sampleRate))
+		{
+			return;
+		}
+		if (this.Player.IsMuted)
 		{
 			PlayerVoiceRecorder.Logger.Info(string.Format("Player is muted, not starting voice recording ({0})", base.OwnerClientId));
 			return;
 		}
-		AudioClip value = this.InitializeAudioClip(sampleRate);
+		AudioClip audioClip = this.InitializeAudioClip(sampleRate);
 		if (this.Player.IsLocalPlayer)
 		{
-			PlayerVoiceRecorder.Logger.Info(string.Format("Recording Steam voice at {0}Hz", sampleRate));
-			SteamUser.StartVoiceRecording();
+			PlayerVoiceRecorder.Logger.Info(string.Format("Recording Steam voice at {0} Hz", sampleRate));
+			SteamVoice.StartRecording();
 		}
 		PlayerVoiceRecorder.Logger.Info(string.Format("Player started voice recording ({0})", base.OwnerClientId));
 		this.IsRecording = true;
 		this.SampleRate = sampleRate;
-		EventManager.TriggerEvent("Event_Everyone_OnPlayerVoiceStarted", new Dictionary<string, object>
+		if (this.playbackDecompressBuffer == null || (long)this.playbackDecompressBuffer.Length != (long)((ulong)(sampleRate * 2U)))
 		{
-			{
-				"player",
-				this.Player
-			},
-			{
-				"audioClip",
-				value
-			}
-		});
+			this.playbackDecompressBuffer = new byte[sampleRate * 2U];
+		}
+		EventManager.Trigger<PlayerVoiceStarted>(new PlayerVoiceStarted(this.Player, audioClip));
 	}
 
-	// Token: 0x060001FD RID: 509 RVA: 0x0000D04C File Offset: 0x0000B24C
+	// Token: 0x06003046 RID: 12358 RVA: 0x0007DAD8 File Offset: 0x0007BCD8
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_VoiceDataRpc(byte[] voiceData, RpcParams rpcParams = default(RpcParams))
 	{
@@ -214,7 +225,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 			return;
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		if (this.Player.IsMuted.Value)
+		if (this.Player.IsMuted)
 		{
 			return;
 		}
@@ -226,10 +237,14 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		{
 			return;
 		}
+		if (!VoiceUtils.IsValidPacket(voiceData))
+		{
+			return;
+		}
 		this.Server_VoiceDataRpc(voiceData);
 	}
 
-	// Token: 0x060001FE RID: 510 RVA: 0x0000D198 File Offset: 0x0000B398
+	// Token: 0x06003047 RID: 12359 RVA: 0x0007DC28 File Offset: 0x0007BE28
 	[Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_VoiceDataRpc(byte[] voiceData)
 	{
@@ -263,16 +278,18 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 			return;
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		byte[] array = new byte[this.SampleRate * 2U];
-		uint num;
-		SteamUser.DecompressVoice(voiceData, (uint)voiceData.Length, array, (uint)array.Length, out num, this.SampleRate);
+		if (this.playbackDecompressBuffer == null || !VoiceUtils.IsValidPacket(voiceData))
+		{
+			return;
+		}
+		uint num = SteamVoice.Decompress(voiceData, (uint)voiceData.Length, this.playbackDecompressBuffer, this.SampleRate);
 		if (num > 0U)
 		{
-			this.WriteToClip(array, (int)num);
+			this.WriteToClip(this.playbackDecompressBuffer, (int)num);
 		}
 	}
 
-	// Token: 0x060001FF RID: 511 RVA: 0x0000D2EC File Offset: 0x0000B4EC
+	// Token: 0x06003048 RID: 12360 RVA: 0x0007DD84 File Offset: 0x0007BF84
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_RequestVoiceStopRpc(RpcParams rpcParams = default(RpcParams))
 	{
@@ -308,7 +325,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		this.Server_VoiceStopRpc();
 	}
 
-	// Token: 0x06000200 RID: 512 RVA: 0x0000D3DC File Offset: 0x0000B5DC
+	// Token: 0x06003049 RID: 12361 RVA: 0x0007DE74 File Offset: 0x0007C074
 	[Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_VoiceStopRpc()
 	{
@@ -339,26 +356,63 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		if (this.Player.IsLocalPlayer)
 		{
 			PlayerVoiceRecorder.Logger.Info("Stopping Steam voice recording");
-			SteamUser.StopVoiceRecording();
+			SteamVoice.StopRecording();
 		}
 		PlayerVoiceRecorder.Logger.Info(string.Format("Player stopped voice recording ({0})", base.OwnerClientId));
 		this.IsRecording = false;
-		EventManager.TriggerEvent("Event_Everyone_OnPlayerVoiceStopped", new Dictionary<string, object>
+		if (this.Player.IsLocalPlayer)
 		{
-			{
-				"player",
-				this.Player
-			}
-		});
+			this.transmitMeter.Reset();
+			this.TransmitLevel = 0f;
+		}
+		EventManager.Trigger<PlayerVoiceStopped>(new PlayerVoiceStopped(this.Player));
 	}
 
-	// Token: 0x06000203 RID: 515 RVA: 0x0000D52C File Offset: 0x0000B72C
+	// Token: 0x0600304A RID: 12362 RVA: 0x0007DFC6 File Offset: 0x0007C1C6
+	public override void OnNetworkSpawn()
+	{
+		base.OnNetworkSpawn();
+		this.eventListener.Subscribe<PlayerTalkInput>(new Action<PlayerTalkInput>(this.OnPlayerTalkInput));
+	}
+
+	// Token: 0x0600304B RID: 12363 RVA: 0x0007DFE5 File Offset: 0x0007C1E5
+	public override void OnNetworkDespawn()
+	{
+		this.eventListener.Dispose();
+		base.OnNetworkDespawn();
+	}
+
+	// Token: 0x0600304C RID: 12364 RVA: 0x0007DFF8 File Offset: 0x0007C1F8
+	private void OnPlayerTalkInput(PlayerTalkInput message)
+	{
+		Player player = message.Player;
+		if (base.OwnerClientId != player.OwnerClientId)
+		{
+			return;
+		}
+		if (!player.IsLocalPlayer)
+		{
+			return;
+		}
+		if (!SteamVoice.IsAvailable)
+		{
+			return;
+		}
+		if (message.Value)
+		{
+			this.Client_RequestVoiceStartRpc(SteamVoice.GetOptimalSampleRate(), default(RpcParams));
+			return;
+		}
+		this.Client_RequestVoiceStopRpc(default(RpcParams));
+	}
+
+	// Token: 0x0600304F RID: 12367 RVA: 0x0007E08C File Offset: 0x0007C28C
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000204 RID: 516 RVA: 0x0000D544 File Offset: 0x0000B744
+	// Token: 0x06003050 RID: 12368 RVA: 0x0007E0A4 File Offset: 0x0007C2A4
 	protected override void __initializeRpcs()
 	{
 		base.__registerRpc(1666941424U, new NetworkBehaviour.RpcReceiveHandler(PlayerVoiceRecorder.__rpc_handler_1666941424), "Client_RequestVoiceStartRpc", RpcInvokePermission.Everyone);
@@ -370,7 +424,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000205 RID: 517 RVA: 0x0000D620 File Offset: 0x0000B820
+	// Token: 0x06003051 RID: 12369 RVA: 0x0007E180 File Offset: 0x0007C380
 	private static void __rpc_handler_1666941424(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -386,7 +440,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x06000206 RID: 518 RVA: 0x0000D690 File Offset: 0x0000B890
+	// Token: 0x06003052 RID: 12370 RVA: 0x0007E1F0 File Offset: 0x0007C3F0
 	private static void __rpc_handler_236455107(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -401,7 +455,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x06000207 RID: 519 RVA: 0x0000D6F4 File Offset: 0x0000B8F4
+	// Token: 0x06003053 RID: 12371 RVA: 0x0007E254 File Offset: 0x0007C454
 	private static void __rpc_handler_198182109(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -422,7 +476,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x06000208 RID: 520 RVA: 0x0000D79C File Offset: 0x0000B99C
+	// Token: 0x06003054 RID: 12372 RVA: 0x0007E2FC File Offset: 0x0007C4FC
 	private static void __rpc_handler_2054004997(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -442,7 +496,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x06000209 RID: 521 RVA: 0x0000D838 File Offset: 0x0000BA38
+	// Token: 0x06003055 RID: 12373 RVA: 0x0007E398 File Offset: 0x0007C598
 	private static void __rpc_handler_2728922553(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -456,7 +510,7 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x0600020A RID: 522 RVA: 0x0000D898 File Offset: 0x0000BA98
+	// Token: 0x06003056 RID: 12374 RVA: 0x0007E3F8 File Offset: 0x0007C5F8
 	private static void __rpc_handler_824274507(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -469,31 +523,40 @@ public class PlayerVoiceRecorder : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x0600020B RID: 523 RVA: 0x0000D8E9 File Offset: 0x0000BAE9
+	// Token: 0x06003057 RID: 12375 RVA: 0x0007E449 File Offset: 0x0007C649
 	protected internal override string __getTypeName()
 	{
 		return "PlayerVoiceRecorder";
 	}
 
-	// Token: 0x04000153 RID: 339
+	// Token: 0x0400124D RID: 4685
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("PlayerVoiceRecorder");
 
-	// Token: 0x04000154 RID: 340
+	// Token: 0x0400124E RID: 4686
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x0400124F RID: 4687
 	[HideInInspector]
 	public Player Player;
 
-	// Token: 0x04000155 RID: 341
-	[HideInInspector]
-	public bool IsEnabled;
-
-	// Token: 0x04000156 RID: 342
+	// Token: 0x04001250 RID: 4688
 	[HideInInspector]
 	public bool IsRecording;
 
-	// Token: 0x04000157 RID: 343
+	// Token: 0x04001251 RID: 4689
 	[HideInInspector]
 	public uint SampleRate;
 
-	// Token: 0x04000158 RID: 344
+	// Token: 0x04001253 RID: 4691
 	private ConcurrentQueue<float> audioQueue;
+
+	// Token: 0x04001254 RID: 4692
+	private byte[] levelDecompressBuffer;
+
+	// Token: 0x04001255 RID: 4693
+	private byte[] playbackDecompressBuffer;
+
+	// Token: 0x04001256 RID: 4694
+	private readonly VoiceLevelMeter transmitMeter = new VoiceLevelMeter();
 }

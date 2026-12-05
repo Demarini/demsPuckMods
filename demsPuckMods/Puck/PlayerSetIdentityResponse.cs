@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x02000219 RID: 537
+// Token: 0x02000129 RID: 297
 public class PlayerSetIdentityResponse : EmptyResponse
 {
 }

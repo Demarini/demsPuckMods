@@ -1,23 +1,23 @@
 ﻿using System;
-using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x0200003B RID: 59
+// Token: 0x020002FD RID: 765
 [RequireComponent(typeof(Rigidbody))]
 public class VelocityLean : MonoBehaviour
 {
-	// Token: 0x0600016E RID: 366 RVA: 0x00007C00 File Offset: 0x00005E00
+	// Token: 0x0600197A RID: 6522 RVA: 0x0003F9EE File Offset: 0x0003DBEE
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
+		this.SynchronizedObject = base.GetComponent<SynchronizedObject>();
 	}
 
-	// Token: 0x0600016F RID: 367 RVA: 0x00007C10 File Offset: 0x00005E10
+	// Token: 0x0600197B RID: 6523 RVA: 0x0003FA08 File Offset: 0x0003DC08
 	private void FixedUpdate()
 	{
 		float d = this.UseWorldLinearVelocity ? this.Rigidbody.linearVelocity.magnitude : this.MovementDirection.InverseTransformVector(this.Rigidbody.linearVelocity).z;
 		float y = this.MovementDirection.InverseTransformVector(this.Rigidbody.angularVelocity).y;
-		if (!NetworkManager.Singleton.IsServer)
+		if (this.SynchronizedObject.IsDrivenExternally)
 		{
 			return;
 		}
@@ -25,36 +25,40 @@ public class VelocityLean : MonoBehaviour
 		this.Rigidbody.AddTorque(-y * (this.Inverted ? (-base.transform.forward) : base.transform.forward) * this.angularForceMultiplier * this.AngularIntensity, ForceMode.Acceleration);
 	}
 
-	// Token: 0x0400011D RID: 285
+	// Token: 0x040009A9 RID: 2473
 	[Header("Settings")]
 	[SerializeField]
 	private float linearForceMultiplier = 1f;
 
-	// Token: 0x0400011E RID: 286
+	// Token: 0x040009AA RID: 2474
 	[SerializeField]
 	private float angularForceMultiplier = 6f;
 
-	// Token: 0x0400011F RID: 287
+	// Token: 0x040009AB RID: 2475
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000120 RID: 288
+	// Token: 0x040009AC RID: 2476
+	[HideInInspector]
+	public SynchronizedObject SynchronizedObject;
+
+	// Token: 0x040009AD RID: 2477
 	[HideInInspector]
 	public float LinearIntensity = 1f;
 
-	// Token: 0x04000121 RID: 289
+	// Token: 0x040009AE RID: 2478
 	[HideInInspector]
 	public float AngularIntensity = 1f;
 
-	// Token: 0x04000122 RID: 290
+	// Token: 0x040009AF RID: 2479
 	[HideInInspector]
 	public bool Inverted;
 
-	// Token: 0x04000123 RID: 291
+	// Token: 0x040009B0 RID: 2480
 	[HideInInspector]
 	public bool UseWorldLinearVelocity;
 
-	// Token: 0x04000124 RID: 292
+	// Token: 0x040009B1 RID: 2481
 	[HideInInspector]
 	public Transform MovementDirection;
 }

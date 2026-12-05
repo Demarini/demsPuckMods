@@ -1,12 +1,12 @@
 ﻿using System;
 
-// Token: 0x02000150 RID: 336
+// Token: 0x02000026 RID: 38
 public enum UIPhase
 {
-	// Token: 0x040005DE RID: 1502
+	// Token: 0x0400008C RID: 140
 	None,
-	// Token: 0x040005DF RID: 1503
+	// Token: 0x0400008D RID: 141
 	LockerRoom,
-	// Token: 0x040005E0 RID: 1504
+	// Token: 0x0400008E RID: 142
 	Playing
 }

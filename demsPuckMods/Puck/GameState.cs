@@ -1,10 +1,10 @@
 ﻿using System;
 using Unity.Netcode;
 
-// Token: 0x020000A6 RID: 166
+// Token: 0x02000237 RID: 567
 public struct GameState : INetworkSerializable, IEquatable<GameState>
 {
-	// Token: 0x06000553 RID: 1363 RVA: 0x0001D470 File Offset: 0x0001B670
+	// Token: 0x060011FE RID: 4606 RVA: 0x0002A788 File Offset: 0x00028988
 	public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
 	{
 		if (serializer.IsReader)
@@ -27,27 +27,27 @@ public struct GameState : INetworkSerializable, IEquatable<GameState>
 		fastBufferWriter.WriteValueSafe<bool>(this.IsOvertime, default(FastBufferWriter.ForPrimitives));
 	}
 
-	// Token: 0x06000554 RID: 1364 RVA: 0x0001D5A4 File Offset: 0x0001B7A4
+	// Token: 0x060011FF RID: 4607 RVA: 0x0002A8BC File Offset: 0x00028ABC
 	public bool Equals(GameState other)
 	{
-		return this.Phase.Equals(other.Phase) && this.Tick == other.Tick && this.Period == other.Period && this.BlueScore == other.BlueScore && this.RedScore == other.RedScore && this.IsOvertime == other.IsOvertime;
+		return this.Phase == other.Phase && this.Tick == other.Tick && this.Period == other.Period && this.BlueScore == other.BlueScore && this.RedScore == other.RedScore && this.IsOvertime == other.IsOvertime;
 	}
 
-	// Token: 0x0400034F RID: 847
+	// Token: 0x04000647 RID: 1607
 	public GamePhase Phase;
 
-	// Token: 0x04000350 RID: 848
+	// Token: 0x04000648 RID: 1608
 	public int Tick;
 
-	// Token: 0x04000351 RID: 849
+	// Token: 0x04000649 RID: 1609
 	public int Period;
 
-	// Token: 0x04000352 RID: 850
+	// Token: 0x0400064A RID: 1610
 	public int BlueScore;
 
-	// Token: 0x04000353 RID: 851
+	// Token: 0x0400064B RID: 1611
 	public int RedScore;
 
-	// Token: 0x04000354 RID: 852
+	// Token: 0x0400064C RID: 1612
 	public bool IsOvertime;
 }

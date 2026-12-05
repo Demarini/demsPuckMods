@@ -1,18 +1,18 @@
 ﻿using System;
 
-// Token: 0x020000B8 RID: 184
+// Token: 0x02000283 RID: 643
 public enum KeyBindInteraction
 {
-	// Token: 0x04000390 RID: 912
+	// Token: 0x04000786 RID: 1926
 	Press,
-	// Token: 0x04000391 RID: 913
+	// Token: 0x04000787 RID: 1927
 	Release,
-	// Token: 0x04000392 RID: 914
+	// Token: 0x04000788 RID: 1928
 	DoublePress,
-	// Token: 0x04000393 RID: 915
+	// Token: 0x04000789 RID: 1929
 	Hold,
-	// Token: 0x04000394 RID: 916
+	// Token: 0x0400078A RID: 1930
 	Continuous,
-	// Token: 0x04000395 RID: 917
+	// Token: 0x0400078B RID: 1931
 	Toggle
 }

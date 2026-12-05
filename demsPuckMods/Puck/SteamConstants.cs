@@ -1,0 +1,35 @@
+﻿using System;
+
+// Token: 0x020004BE RID: 1214
+public static class SteamConstants
+{
+	// Token: 0x04001124 RID: 4388
+	public const uint APP_ID = 2994020U;
+
+	// Token: 0x04001125 RID: 4389
+	public const ulong FIRST_INDIVIDUAL_STEAM_ID64 = 76561197960265728UL;
+
+	// Token: 0x04001126 RID: 4390
+	public const float STEAM_INITIALIZATION_RETRY_DELAY_SECONDS = 5f;
+
+	// Token: 0x04001127 RID: 4391
+	public const int STEAM_INITIALIZATION_HELP_ATTEMPTS = 3;
+
+	// Token: 0x04001128 RID: 4392
+	public const float STEAM_WEB_API_TICKET_TIMEOUT_SECONDS = 10f;
+
+	// Token: 0x04001129 RID: 4393
+	public const float STEAM_WEB_API_TICKET_RETRY_DELAY_SECONDS = 3f;
+
+	// Token: 0x0400112A RID: 4394
+	public const float STEAM_WEB_API_TICKET_REPLACEMENT_DELAY_BASE_SECONDS = 2f;
+
+	// Token: 0x0400112B RID: 4395
+	public const float STEAM_WEB_API_TICKET_REPLACEMENT_DELAY_MAX_SECONDS = 30f;
+
+	// Token: 0x0400112C RID: 4396
+	public const int STEAM_WEB_API_TICKET_CACHE_MAX_AGE_HOURS = 168;
+
+	// Token: 0x0400112D RID: 4397
+	public const float FRIEND_INVITE_COOLDOWN_SECONDS = 3f;
+}

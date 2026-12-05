@@ -1,12 +1,12 @@
 ﻿using System;
 
-// Token: 0x02000138 RID: 312
+// Token: 0x020004BD RID: 1213
 public enum AvatarSize
 {
-	// Token: 0x04000572 RID: 1394
+	// Token: 0x04001121 RID: 4385
 	Small,
-	// Token: 0x04000573 RID: 1395
+	// Token: 0x04001122 RID: 4386
 	Medium,
-	// Token: 0x04000574 RID: 1396
+	// Token: 0x04001123 RID: 4387
 	Large
 }

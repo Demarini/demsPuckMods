@@ -1,10 +1,15 @@
 ﻿using System;
 
-// Token: 0x0200022E RID: 558
+// Token: 0x0200007B RID: 123
 public class MatchmakingManagerStatistics
 {
-	// Token: 0x1700015B RID: 347
-	// (get) Token: 0x06000FF3 RID: 4083 RVA: 0x00047D48 File Offset: 0x00045F48
-	// (set) Token: 0x06000FF4 RID: 4084 RVA: 0x00047D50 File Offset: 0x00045F50
+	// Token: 0x170000BD RID: 189
+	// (get) Token: 0x060003E6 RID: 998 RVA: 0x0000BE90 File Offset: 0x0000A090
+	// (set) Token: 0x060003E7 RID: 999 RVA: 0x0000BE98 File Offset: 0x0000A098
+	public int groupPlayerCount { get; set; }
+
+	// Token: 0x170000BE RID: 190
+	// (get) Token: 0x060003E8 RID: 1000 RVA: 0x0000BEA1 File Offset: 0x0000A0A1
+	// (set) Token: 0x060003E9 RID: 1001 RVA: 0x0000BEA9 File Offset: 0x0000A0A9
 	public PoolStatistics[] pools { get; set; }
 }

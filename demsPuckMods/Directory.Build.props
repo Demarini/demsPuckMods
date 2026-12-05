@@ -2,5 +2,9 @@
   <PropertyGroup>
     <!-- Single place to update when your Steam library moves drives -->
     <PuckInstallDir>E:\SteamLibrary\steamapps\common\Puck</PuckInstallDir>
+    <!-- Game build the mods are compiled against. Since B1494 the loader only enables a mod
+         whose DLL sits in Plugins\<Mod>\B<version>\ (newest folder not newer than the game).
+         Bump this on every game update, rebuild, republish. -->
+    <PuckBuildVersion>B1551</PuckBuildVersion>
   </PropertyGroup>
 </Project>

@@ -1,10 +1,10 @@
 ﻿using System;
 using Unity.Netcode;
 
-// Token: 0x02000047 RID: 71
+// Token: 0x0200035B RID: 859
 public struct PlayerGameState : INetworkSerializable, IEquatable<PlayerGameState>
 {
-	// Token: 0x06000216 RID: 534 RVA: 0x0000DA20 File Offset: 0x0000BC20
+	// Token: 0x06001DA4 RID: 7588 RVA: 0x0004B968 File Offset: 0x00049B68
 	public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
 	{
 		if (serializer.IsReader)
@@ -21,24 +21,24 @@ public struct PlayerGameState : INetworkSerializable, IEquatable<PlayerGameState
 		fastBufferWriter.WriteValueSafe<PlayerRole>(this.Role, default(FastBufferWriter.ForEnums));
 	}
 
-	// Token: 0x06000217 RID: 535 RVA: 0x0000DACB File Offset: 0x0000BCCB
+	// Token: 0x06001DA5 RID: 7589 RVA: 0x0004BA13 File Offset: 0x00049C13
 	public bool Equals(PlayerGameState other)
 	{
 		return this.Phase == other.Phase && this.Team == other.Team && this.Role == other.Role;
 	}
 
-	// Token: 0x06000218 RID: 536 RVA: 0x0000DAF9 File Offset: 0x0000BCF9
+	// Token: 0x06001DA6 RID: 7590 RVA: 0x0004BA41 File Offset: 0x00049C41
 	public override string ToString()
 	{
 		return string.Format("Phase: {0}, Team: {1}, Role: {2}", this.Phase, this.Team, this.Role);
 	}
 
-	// Token: 0x0400016E RID: 366
+	// Token: 0x04000AFD RID: 2813
 	public PlayerPhase Phase;
 
-	// Token: 0x0400016F RID: 367
+	// Token: 0x04000AFE RID: 2814
 	public PlayerTeam Team;
 
-	// Token: 0x04000170 RID: 368
+	// Token: 0x04000AFF RID: 2815
 	public PlayerRole Role;
 }

@@ -1,15 +1,14 @@
 ﻿using System;
-using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000023 RID: 35
+// Token: 0x020002F8 RID: 760
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(PlayerBody))]
 [RequireComponent(typeof(Hover))]
 public class Movement : MonoBehaviour
 {
-	// Token: 0x17000008 RID: 8
-	// (get) Token: 0x060000C3 RID: 195 RVA: 0x000043E4 File Offset: 0x000025E4
+	// Token: 0x170003F1 RID: 1009
+	// (get) Token: 0x06001902 RID: 6402 RVA: 0x0003CF8C File Offset: 0x0003B18C
 	[HideInInspector]
 	public float Speed
 	{
@@ -19,8 +18,19 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000009 RID: 9
-	// (get) Token: 0x060000C4 RID: 196 RVA: 0x00004423 File Offset: 0x00002623
+	// Token: 0x170003F2 RID: 1010
+	// (get) Token: 0x06001903 RID: 6403 RVA: 0x0003CFCB File Offset: 0x0003B1CB
+	[HideInInspector]
+	public float SidewaysSpeed
+	{
+		get
+		{
+			return base.transform.InverseTransformDirection(this.Rigidbody.linearVelocity).x;
+		}
+	}
+
+	// Token: 0x170003F3 RID: 1011
+	// (get) Token: 0x06001904 RID: 6404 RVA: 0x0003CFE8 File Offset: 0x0003B1E8
 	[HideInInspector]
 	public float NormalizedMaximumSpeed
 	{
@@ -30,8 +40,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700000A RID: 10
-	// (get) Token: 0x060000C5 RID: 197 RVA: 0x00004432 File Offset: 0x00002632
+	// Token: 0x170003F4 RID: 1012
+	// (get) Token: 0x06001905 RID: 6405 RVA: 0x0003CFF7 File Offset: 0x0003B1F7
 	[HideInInspector]
 	public float NormalizedMinimumSpeed
 	{
@@ -41,8 +51,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700000B RID: 11
-	// (get) Token: 0x060000C6 RID: 198 RVA: 0x00004441 File Offset: 0x00002641
+	// Token: 0x170003F5 RID: 1013
+	// (get) Token: 0x06001906 RID: 6406 RVA: 0x0003D006 File Offset: 0x0003B206
 	[HideInInspector]
 	public float TurnSpeed
 	{
@@ -52,42 +62,41 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700000C RID: 12
-	// (get) Token: 0x060000C7 RID: 199 RVA: 0x00004463 File Offset: 0x00002663
+	// Token: 0x170003F6 RID: 1014
+	// (get) Token: 0x06001907 RID: 6407 RVA: 0x0003D028 File Offset: 0x0003B228
+	[HideInInspector]
+	public float TurnMaxSpeed
+	{
+		get
+		{
+			return this.turnMaxSpeed;
+		}
+	}
+
+	// Token: 0x170003F7 RID: 1015
+	// (get) Token: 0x06001908 RID: 6408 RVA: 0x0003D030 File Offset: 0x0003B230
 	[HideInInspector]
 	public float MaximumSpeed
 	{
 		get
 		{
-			return Mathf.Max(new float[]
-			{
-				this.maxForwardsSpeed,
-				this.maxForwardsSprintSpeed,
-				this.maxBackwardsSpeed,
-				this.maxBackwardsSprintSpeed
-			});
+			return Mathf.Max(Mathf.Max(this.maxForwardsSpeed, this.maxForwardsSprintSpeed), Mathf.Max(this.maxBackwardsSpeed, this.maxBackwardsSprintSpeed));
 		}
 	}
 
-	// Token: 0x1700000D RID: 13
-	// (get) Token: 0x060000C8 RID: 200 RVA: 0x00004494 File Offset: 0x00002694
+	// Token: 0x170003F8 RID: 1016
+	// (get) Token: 0x06001909 RID: 6409 RVA: 0x0003D059 File Offset: 0x0003B259
 	[HideInInspector]
 	public float MinimumSpeed
 	{
 		get
 		{
-			return Mathf.Min(new float[]
-			{
-				this.maxForwardsSpeed,
-				this.maxForwardsSprintSpeed,
-				this.maxBackwardsSpeed,
-				this.maxBackwardsSprintSpeed
-			});
+			return Mathf.Min(Mathf.Min(this.maxForwardsSpeed, this.maxForwardsSprintSpeed), Mathf.Min(this.maxBackwardsSpeed, this.maxBackwardsSprintSpeed));
 		}
 	}
 
-	// Token: 0x1700000E RID: 14
-	// (get) Token: 0x060000C9 RID: 201 RVA: 0x000044C5 File Offset: 0x000026C5
+	// Token: 0x170003F9 RID: 1017
+	// (get) Token: 0x0600190A RID: 6410 RVA: 0x0003D082 File Offset: 0x0003B282
 	[HideInInspector]
 	public bool IsMovingForwards
 	{
@@ -97,8 +106,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x1700000F RID: 15
-	// (get) Token: 0x060000CA RID: 202 RVA: 0x000044E9 File Offset: 0x000026E9
+	// Token: 0x170003FA RID: 1018
+	// (get) Token: 0x0600190B RID: 6411 RVA: 0x0003D0A6 File Offset: 0x0003B2A6
 	[HideInInspector]
 	public bool IsMovingBackwards
 	{
@@ -108,8 +117,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000010 RID: 16
-	// (get) Token: 0x060000CB RID: 203 RVA: 0x0000450D File Offset: 0x0000270D
+	// Token: 0x170003FB RID: 1019
+	// (get) Token: 0x0600190C RID: 6412 RVA: 0x0003D0CA File Offset: 0x0003B2CA
 	[HideInInspector]
 	public bool IsTurningLeft
 	{
@@ -119,8 +128,8 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x17000011 RID: 17
-	// (get) Token: 0x060000CC RID: 204 RVA: 0x00004531 File Offset: 0x00002731
+	// Token: 0x170003FC RID: 1020
+	// (get) Token: 0x0600190D RID: 6413 RVA: 0x0003D0EE File Offset: 0x0003B2EE
 	[HideInInspector]
 	public bool IsTurningRight
 	{
@@ -130,25 +139,25 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x060000CD RID: 205 RVA: 0x00004555 File Offset: 0x00002755
+	// Token: 0x0600190E RID: 6414 RVA: 0x0003D112 File Offset: 0x0003B312
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
-		this.PlayerBody = base.GetComponent<PlayerBody>();
+		this.SynchronizedObject = base.GetComponent<SynchronizedObject>();
 		this.Hover = base.GetComponent<Hover>();
 	}
 
-	// Token: 0x060000CE RID: 206 RVA: 0x0000457B File Offset: 0x0000277B
+	// Token: 0x0600190F RID: 6415 RVA: 0x0003D138 File Offset: 0x0003B338
 	private void Start()
 	{
 		this.currentMaxSpeed = this.maxForwardsSpeed;
 		this.currentAcceleration = this.forwardsAcceleration;
 	}
 
-	// Token: 0x060000CF RID: 207 RVA: 0x00004595 File Offset: 0x00002795
+	// Token: 0x06001910 RID: 6416 RVA: 0x0003D152 File Offset: 0x0003B352
 	private void FixedUpdate()
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (this.SynchronizedObject.IsDrivenExternally)
 		{
 			return;
 		}
@@ -156,7 +165,7 @@ public class Movement : MonoBehaviour
 		this.Turn();
 	}
 
-	// Token: 0x060000D0 RID: 208 RVA: 0x000045B0 File Offset: 0x000027B0
+	// Token: 0x06001911 RID: 6417 RVA: 0x0003D170 File Offset: 0x0003B370
 	private void Move()
 	{
 		if (!this.Hover.IsGrounded)
@@ -226,7 +235,7 @@ public class Movement : MonoBehaviour
 		this.Rigidbody.linearVelocity *= 1f - this.AmbientDrag * Time.fixedDeltaTime;
 	}
 
-	// Token: 0x060000D1 RID: 209 RVA: 0x00004808 File Offset: 0x00002A08
+	// Token: 0x06001912 RID: 6418 RVA: 0x0003D3C8 File Offset: 0x0003B5C8
 	private void Turn()
 	{
 		if (this.TurnLeft)
@@ -265,128 +274,146 @@ public class Movement : MonoBehaviour
 		}
 	}
 
-	// Token: 0x04000066 RID: 102
+	// Token: 0x0400092E RID: 2350
 	[Header("Settings")]
+	[Tooltip("Acceleration (m/s²) applied while skating forwards without sprinting, until maxForwardsSpeed is reached.")]
 	[SerializeField]
 	private float forwardsAcceleration = 2f;
 
-	// Token: 0x04000067 RID: 103
+	// Token: 0x0400092F RID: 2351
+	[Tooltip("Acceleration (m/s²) applied while sprinting forwards below maxForwardsSpeed.")]
 	[SerializeField]
 	private float forwardsSprintAcceleration = 4.75f;
 
-	// Token: 0x04000068 RID: 104
+	// Token: 0x04000930 RID: 2352
+	[Tooltip("Acceleration (m/s²) applied while sprinting forwards once already above maxForwardsSpeed — controls how quickly the sprint band between maxForwardsSpeed and maxForwardsSprintSpeed fills up.")]
 	[SerializeField]
 	private float forwardsSprintOverspeedAcceleration = 1f;
 
-	// Token: 0x04000069 RID: 105
+	// Token: 0x04000931 RID: 2353
+	[Tooltip("Acceleration (m/s²) applied while skating backwards without sprinting, until maxBackwardsSpeed is reached.")]
 	[SerializeField]
 	private float backwardsAcceleration = 1.8f;
 
-	// Token: 0x0400006A RID: 106
+	// Token: 0x04000932 RID: 2354
+	[Tooltip("Acceleration (m/s²) applied while sprinting backwards below maxForwardsSpeed.")]
 	[SerializeField]
 	private float backwardsSprintAcceleration = 2f;
 
-	// Token: 0x0400006B RID: 107
+	// Token: 0x04000933 RID: 2355
+	[Tooltip("Acceleration (m/s²) applied while sprinting backwards once already above maxForwardsSpeed.")]
 	[SerializeField]
 	private float backwardsSprintOverspeedAcceleration = 1f;
 
-	// Token: 0x0400006C RID: 108
+	// Token: 0x04000934 RID: 2356
+	[Tooltip("Deceleration (m/s²) applied when movement input opposes the current direction of travel (e.g. holding back while still gliding forwards). Higher = sharper stops.")]
 	[SerializeField]
 	private float brakeAcceleration = 5f;
 
-	// Token: 0x0400006D RID: 109
+	// Token: 0x04000935 RID: 2357
+	[Tooltip("Baseline velocity damping applied every physics tick (velocity *= 1 - drag * dt) — the 'ice friction' that makes a coasting player slowly glide to a stop.")]
 	[SerializeField]
 	private float drag = 0.025f;
 
-	// Token: 0x0400006E RID: 110
+	// Token: 0x04000936 RID: 2358
+	[Tooltip("Velocity damping applied instead of drag while above MaximumSpeed (e.g. after an external boost or collision) — how quickly excess speed bleeds off.")]
 	[SerializeField]
 	private float overspeedDrag = 0.025f;
 
-	// Token: 0x0400006F RID: 111
+	// Token: 0x04000937 RID: 2359
 	[Space(20f)]
+	[Tooltip("Speed (m/s) above which forwards acceleration cuts off when not sprinting.")]
 	[SerializeField]
 	private float maxForwardsSpeed = 7.5f;
 
-	// Token: 0x04000070 RID: 112
+	// Token: 0x04000938 RID: 2360
+	[Tooltip("Speed (m/s) above which forwards acceleration cuts off while sprinting.")]
 	[SerializeField]
 	private float maxForwardsSprintSpeed = 8.75f;
 
-	// Token: 0x04000071 RID: 113
+	// Token: 0x04000939 RID: 2361
+	[Tooltip("Speed (m/s) above which backwards acceleration cuts off when not sprinting.")]
 	[SerializeField]
 	private float maxBackwardsSpeed = 7.25f;
 
-	// Token: 0x04000072 RID: 114
+	// Token: 0x0400093A RID: 2362
+	[Tooltip("Speed (m/s) above which backwards acceleration cuts off while sprinting.")]
 	[SerializeField]
 	private float maxBackwardsSprintSpeed = 7.25f;
 
-	// Token: 0x04000073 RID: 115
+	// Token: 0x0400093B RID: 2363
 	[Space(20f)]
+	[Tooltip("Angular acceleration (rad/s²) applied while turning, until the turn speed cap is reached.")]
 	[SerializeField]
 	private float turnAcceleration = 1.625f;
 
-	// Token: 0x04000074 RID: 116
+	// Token: 0x0400093C RID: 2364
+	[Tooltip("Angular deceleration (rad/s²) applied when turn input opposes the current rotation direction — how sharply a turn can be reversed.")]
 	[SerializeField]
 	private float turnBrakeAcceleration = 3.25f;
 
-	// Token: 0x04000075 RID: 117
+	// Token: 0x0400093D RID: 2365
+	[Tooltip("Maximum turn rate (rad/s) around the player's up axis. Scaled at runtime by TurnMultiplier.")]
 	[SerializeField]
 	private float turnMaxSpeed = 1.375f;
 
-	// Token: 0x04000076 RID: 118
+	// Token: 0x0400093E RID: 2366
+	[Tooltip("Angular velocity damping applied every physics tick while no turn input is held — how quickly rotation settles once the keys are released.")]
 	[SerializeField]
 	private float turnDrag = 3f;
 
-	// Token: 0x04000077 RID: 119
+	// Token: 0x0400093F RID: 2367
+	[Tooltip("Angular velocity damping applied while spinning faster than the turn speed cap — bleeds off excess rotation.")]
 	[SerializeField]
 	private float turnOverspeedDrag = 2.25f;
 
-	// Token: 0x04000078 RID: 120
+	// Token: 0x04000940 RID: 2368
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000079 RID: 121
+	// Token: 0x04000941 RID: 2369
 	[HideInInspector]
-	public PlayerBody PlayerBody;
+	public SynchronizedObject SynchronizedObject;
 
-	// Token: 0x0400007A RID: 122
+	// Token: 0x04000942 RID: 2370
 	[HideInInspector]
 	public Hover Hover;
 
-	// Token: 0x0400007B RID: 123
+	// Token: 0x04000943 RID: 2371
 	[HideInInspector]
 	public bool MoveForwards;
 
-	// Token: 0x0400007C RID: 124
+	// Token: 0x04000944 RID: 2372
 	[HideInInspector]
 	public bool MoveBackwards;
 
-	// Token: 0x0400007D RID: 125
+	// Token: 0x04000945 RID: 2373
 	[HideInInspector]
 	public bool TurnLeft;
 
-	// Token: 0x0400007E RID: 126
+	// Token: 0x04000946 RID: 2374
 	[HideInInspector]
 	public bool TurnRight;
 
-	// Token: 0x0400007F RID: 127
+	// Token: 0x04000947 RID: 2375
 	[HideInInspector]
 	public float TurnMultiplier;
 
-	// Token: 0x04000080 RID: 128
+	// Token: 0x04000948 RID: 2376
 	[HideInInspector]
 	public bool Sprint;
 
-	// Token: 0x04000081 RID: 129
+	// Token: 0x04000949 RID: 2377
 	[HideInInspector]
 	public float AmbientDrag;
 
-	// Token: 0x04000082 RID: 130
+	// Token: 0x0400094A RID: 2378
 	[HideInInspector]
 	public Transform MovementDirection;
 
-	// Token: 0x04000083 RID: 131
+	// Token: 0x0400094B RID: 2379
 	private float currentMaxSpeed;
 
-	// Token: 0x04000084 RID: 132
+	// Token: 0x0400094C RID: 2380
 	private float currentAcceleration;
 }

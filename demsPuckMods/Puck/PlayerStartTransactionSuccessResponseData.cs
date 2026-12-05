@@ -1,10 +1,10 @@
 ﻿using System;
 
-// Token: 0x02000213 RID: 531
+// Token: 0x02000119 RID: 281
 public class PlayerStartTransactionSuccessResponseData
 {
-	// Token: 0x1700013C RID: 316
-	// (get) Token: 0x06000F95 RID: 3989 RVA: 0x000479F3 File Offset: 0x00045BF3
-	// (set) Token: 0x06000F96 RID: 3990 RVA: 0x000479FB File Offset: 0x00045BFB
+	// Token: 0x170001C7 RID: 455
+	// (get) Token: 0x060009BA RID: 2490 RVA: 0x000152FE File Offset: 0x000134FE
+	// (set) Token: 0x060009BB RID: 2491 RVA: 0x00015306 File Offset: 0x00013506
 	public int orderId { get; set; }
 }

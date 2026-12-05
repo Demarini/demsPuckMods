@@ -1,13 +1,13 @@
 ﻿using System;
 
-// Token: 0x02000027 RID: 39
+// Token: 0x02000037 RID: 55
 [Flags]
 public enum HeadgearRole
 {
-	// Token: 0x0400008D RID: 141
+	// Token: 0x040000D3 RID: 211
 	Attacker = 1,
-	// Token: 0x0400008E RID: 142
+	// Token: 0x040000D4 RID: 212
 	Goalie = 2,
-	// Token: 0x0400008F RID: 143
+	// Token: 0x040000D5 RID: 213
 	Any = 4
 }

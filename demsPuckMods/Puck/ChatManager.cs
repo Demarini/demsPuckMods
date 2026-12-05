@@ -1,56 +1,45 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Text;
 using AYellowpaper.SerializedCollections;
-using DG.Tweening;
 using Unity.Collections;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-// Token: 0x020000A1 RID: 161
+// Token: 0x020001CA RID: 458
 public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 {
-	// Token: 0x06000528 RID: 1320 RVA: 0x0001C3FC File Offset: 0x0001A5FC
+	// Token: 0x06000D7E RID: 3454 RVA: 0x0001D28E File Offset: 0x0001B48E
 	public void AddChatMessage(ChatMessage chatMessage)
 	{
-		if (this.chatMessages.Count >= this.maxChatMessages)
+		if (ChatRegistry.ChatMessages.Count >= this.maxChatMessages)
 		{
-			this.RemoveChatMessage(this.chatMessages[0]);
+			this.RemoveChatMessage(ChatRegistry.ChatMessages[0]);
 		}
-		this.chatMessages.Add(chatMessage);
-		EventManager.TriggerEvent("Event_OnChatMessageAdded", new Dictionary<string, object>
-		{
-			{
-				"chatMessage",
-				chatMessage
-			}
-		});
+		ChatRegistry.Add(chatMessage);
+		EventManager.Trigger<ChatMessageAdded>(new ChatMessageAdded(chatMessage));
 	}
 
-	// Token: 0x06000529 RID: 1321 RVA: 0x0001C455 File Offset: 0x0001A655
+	// Token: 0x06000D7F RID: 3455 RVA: 0x0001D2C4 File Offset: 0x0001B4C4
 	public void RemoveChatMessage(ChatMessage chatMessage)
 	{
-		this.chatMessages.Remove(chatMessage);
-		EventManager.TriggerEvent("Event_OnChatMessageRemoved", new Dictionary<string, object>
-		{
-			{
-				"chatMessage",
-				chatMessage
-			}
-		});
+		ChatRegistry.Remove(chatMessage);
+		EventManager.Trigger<ChatMessageRemoved>(new ChatMessageRemoved(chatMessage));
 	}
 
-	// Token: 0x0600052A RID: 1322 RVA: 0x0001C47F File Offset: 0x0001A67F
+	// Token: 0x06000D80 RID: 3456 RVA: 0x0001D2D7 File Offset: 0x0001B4D7
 	public void ClearChatMessages()
 	{
-		this.chatMessages.Clear();
-		EventManager.TriggerEvent("Event_OnChatMessagesCleared", null);
+		ChatRegistry.Clear();
+		EventManager.Trigger<ChatMessagesCleared>();
 	}
 
-	// Token: 0x0600052B RID: 1323 RVA: 0x0001C497 File Offset: 0x0001A697
-	public string ParseChatMessageContent(string content)
+	// Token: 0x06000D81 RID: 3457 RVA: 0x0001D2E3 File Offset: 0x0001B4E3
+	private string ParseChatMessageContent(string content)
 	{
-		content = content.Trim();
+		content = StringUtils.FlattenToSingleLine(content).Trim();
 		if (content.Length > this.maxChatMessageLength)
 		{
 			content = content.Substring(0, this.maxChatMessageLength);
@@ -58,31 +47,27 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 		return content;
 	}
 
-	// Token: 0x0600052C RID: 1324 RVA: 0x0001C4C0 File Offset: 0x0001A6C0
-	public void SetQuickChatEnabled(bool isEnabled, QuickChatCategory? category = null)
+	// Token: 0x06000D82 RID: 3458 RVA: 0x0001D310 File Offset: 0x0001B510
+	private void OpenQuickChat(QuickChatCategory category)
 	{
-		this.isQuickChatEnabled = isEnabled;
-		this.quickChatCategory = category;
-		if (this.isQuickChatEnabled && this.quickChatCategory != null && this.quickChats.ContainsKey(this.quickChatCategory.Value))
+		if (!this.quickChats.ContainsKey(category))
 		{
-			EventManager.TriggerEvent("Event_OnQuickChatEnabled", new Dictionary<string, object>
-			{
-				{
-					"category",
-					this.quickChatCategory.Value
-				},
-				{
-					"quickChats",
-					this.quickChats[this.quickChatCategory.Value]
-				}
-			});
+			this.CloseQuickChat();
 			return;
 		}
-		EventManager.TriggerEvent("Event_OnQuickChatDisabled", null);
+		ChatRegistry.OpenQuickChat(category, this.quickChats[category]);
+		EventManager.Trigger<QuickChatEnabled>(new QuickChatEnabled(category, this.quickChats[category]));
 	}
 
-	// Token: 0x0600052D RID: 1325 RVA: 0x0001C560 File Offset: 0x0001A760
-	public void Client_SendChatMessage(string content, bool isQuickChat, bool isTeamChat)
+	// Token: 0x06000D83 RID: 3459 RVA: 0x0001D350 File Offset: 0x0001B550
+	private void CloseQuickChat()
+	{
+		ChatRegistry.CloseQuickChat();
+		EventManager.Trigger<QuickChatDisabled>();
+	}
+
+	// Token: 0x06000D84 RID: 3460 RVA: 0x0001D35C File Offset: 0x0001B55C
+	private void Client_SendChatMessage(string content, bool isQuickChat, bool isTeamChat)
 	{
 		content = this.ParseChatMessageContent(content);
 		if (string.IsNullOrEmpty(content))
@@ -92,25 +77,23 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 		this.Client_SendChatMessageRpc(content, isQuickChat, isTeamChat, default(RpcParams));
 	}
 
-	// Token: 0x0600052E RID: 1326 RVA: 0x0001C594 File Offset: 0x0001A794
-	public void Client_QuickChatAction(int index)
+	// Token: 0x06000D85 RID: 3461 RVA: 0x0001D390 File Offset: 0x0001B590
+	private void Client_QuickChatAction(int index)
 	{
-		if (this.isQuickChatEnabled)
+		if (!InputUtils.IsGameplayInputAllowed())
 		{
-			if (this.quickChatCategory == null)
+			return;
+		}
+		QuickChatCategory? openQuickChatCategory = ChatRegistry.OpenQuickChatCategory;
+		if (openQuickChatCategory != null)
+		{
+			QuickChatCategory valueOrDefault = openQuickChatCategory.GetValueOrDefault();
+			if (index < 0 || index >= this.quickChats[valueOrDefault].Length)
 			{
 				return;
 			}
-			if (!this.quickChats.ContainsKey(this.quickChatCategory.Value))
-			{
-				return;
-			}
-			if (index < 0 || index >= this.quickChats[this.quickChatCategory.Value].Length)
-			{
-				return;
-			}
-			QuickChat quickChat = this.quickChats[this.quickChatCategory.Value][index];
-			this.SetQuickChatEnabled(false, null);
+			QuickChat quickChat = this.quickChats[valueOrDefault][index];
+			this.CloseQuickChat();
 			this.Client_SendChatMessageRpc(quickChat.Content, true, quickChat.IsTeamChat, default(RpcParams));
 			return;
 		}
@@ -120,21 +103,13 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 			{
 				return;
 			}
-			this.SetQuickChatEnabled(true, new QuickChatCategory?((QuickChatCategory)index));
-			Tween tween = this.quickChatTimeoutTween;
-			if (tween != null)
-			{
-				tween.Kill(false);
-			}
-			this.quickChatTimeoutTween = DOVirtual.DelayedCall(5f, delegate
-			{
-				this.SetQuickChatEnabled(false, null);
-			}, true);
+			this.OpenQuickChat((QuickChatCategory)index);
+			this.quickChatTimeout.Run(new Action(this.CloseQuickChat));
 			return;
 		}
 	}
 
-	// Token: 0x0600052F RID: 1327 RVA: 0x0001C694 File Offset: 0x0001A894
+	// Token: 0x06000D86 RID: 3462 RVA: 0x0001D440 File Offset: 0x0001B640
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	private void Client_SendChatMessageRpc(string content, bool isQuickChat, bool isTeamChat, RpcParams rpcParams = default(RpcParams))
 	{
@@ -187,30 +162,13 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 			return;
 		}
 		component.Server_ConsumeChatTicket();
-		ChatManager.Logger.Info(string.Format("Received chat message from player {0} ({1}): {2}", component.Username.Value, senderClientId, content));
+		ChatManager.Logger.Info(string.Format("Received chat message from player {0} ({1}): {2}", component.Username, senderClientId, content));
 		if (content[0] == '/')
 		{
-			string[] array = content.ToString().Split(" ", StringSplitOptions.None);
-			string value = array[0].ToLower();
-			string[] value2 = array.Skip(1).ToArray<string>();
-			EventManager.TriggerEvent("Event_Server_OnChatCommand", new Dictionary<string, object>
-			{
-				{
-					"clientId",
-					senderClientId
-				},
-				{
-					"command",
-					value
-				},
-				{
-					"args",
-					value2
-				}
-			});
+			EventManager.Trigger<ChatCommandReceived>(ChatUtils.ParseCommand(senderClientId, content.ToString()));
 			return;
 		}
-		if (component.IsMuted.Value)
+		if (component.IsMuted)
 		{
 			this.Server_SendChatMessage("Chat disabled", "#e74c3c", new ulong[]
 			{
@@ -218,73 +176,77 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 			});
 			return;
 		}
-		ChatMessage value3 = new ChatMessage
+		EventManager.Trigger<ChatMessageReceived>(new ChatMessageReceived(new ChatMessage
 		{
-			SteamID = new FixedString32Bytes?(component.SteamId.Value),
-			Username = new FixedString32Bytes?(component.Username.Value),
+			SteamID = new FixedString32Bytes?(component.SteamId),
+			Username = new FixedString32Bytes?(component.Username),
+			Number = component.Number,
 			Team = new PlayerTeam?(component.Team),
 			Content = content,
-			Timestamp = Utils.GetTimestamp(),
+			Timestamp = TimeUtils.GetTimestamp(),
 			IsQuickChat = isQuickChat,
 			IsTeamChat = isTeamChat,
 			IsSystem = false
-		};
-		EventManager.TriggerEvent("Event_Server_OnChatMessageReceived", new Dictionary<string, object>
-		{
-			{
-				"chatMessage",
-				value3
-			}
-		});
+		}));
 	}
 
-	// Token: 0x06000530 RID: 1328 RVA: 0x0001C993 File Offset: 0x0001AB93
+	// Token: 0x06000D87 RID: 3463 RVA: 0x0001D6DB File Offset: 0x0001B8DB
 	public void Server_SendChatMessage(ChatMessage chatMessage, params ulong[] clientIds)
 	{
+		if (!base.IsSpawned)
+		{
+			return;
+		}
 		this.Server_SendChatMessageRpc(chatMessage, base.RpcTarget.Group(clientIds, RpcTargetUse.Temp));
 	}
 
-	// Token: 0x06000531 RID: 1329 RVA: 0x0001C9B0 File Offset: 0x0001ABB0
+	// Token: 0x06000D88 RID: 3464 RVA: 0x0001D700 File Offset: 0x0001B900
 	public void Server_SendChatMessage(string content, string color, params ulong[] clientIds)
 	{
-		ChatMessage chatMessage = new ChatMessage
-		{
-			SteamID = null,
-			Username = null,
-			Team = null,
-			Content = StringUtils.WrapInColor(content, color),
-			Timestamp = Utils.GetTimestamp(),
-			IsQuickChat = false,
-			IsTeamChat = false,
-			IsSystem = true
-		};
+		ChatMessage chatMessage = ChatMessage.CreateSystem(StringUtils.WrapInColor(content, color));
 		this.Server_SendChatMessage(chatMessage, clientIds);
 	}
 
-	// Token: 0x06000532 RID: 1330 RVA: 0x0001CA21 File Offset: 0x0001AC21
+	// Token: 0x06000D89 RID: 3465 RVA: 0x0001D722 File Offset: 0x0001B922
+	public void Server_SendErrorMessage(string content, ulong clientId)
+	{
+		this.Server_SendChatMessage(content, "#e74c3c", new ulong[]
+		{
+			clientId
+		});
+	}
+
+	// Token: 0x06000D8A RID: 3466 RVA: 0x0001D73C File Offset: 0x0001B93C
+	public void Server_SendChunkedChatMessage(List<string> lines, string color, ulong clientId)
+	{
+		int byteCount = Encoding.UTF8.GetByteCount(StringUtils.WrapInColor(string.Empty, color));
+		foreach (string content in StringUtils.ChunkLinesByByteBudget(lines, 509 - byteCount))
+		{
+			this.Server_SendChatMessage(content, color, new ulong[]
+			{
+				clientId
+			});
+		}
+	}
+
+	// Token: 0x06000D8B RID: 3467 RVA: 0x0001D7B8 File Offset: 0x0001B9B8
 	public void Server_BroadcastChatMessage(ChatMessage chatMessage)
 	{
+		if (!base.IsSpawned)
+		{
+			return;
+		}
 		this.Server_SendChatMessageRpc(chatMessage, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x06000533 RID: 1331 RVA: 0x0001CA3C File Offset: 0x0001AC3C
+	// Token: 0x06000D8C RID: 3468 RVA: 0x0001D7DC File Offset: 0x0001B9DC
 	public void Server_BroadcastChatMessage(string content, string color = null)
 	{
-		ChatMessage chatMessage = new ChatMessage
-		{
-			SteamID = null,
-			Username = null,
-			Team = null,
-			Content = ((color == null) ? content : StringUtils.WrapInColor(content, color)),
-			Timestamp = Utils.GetTimestamp(),
-			IsQuickChat = false,
-			IsTeamChat = false,
-			IsSystem = true
-		};
+		ChatMessage chatMessage = ChatMessage.CreateSystem((color == null) ? content : StringUtils.WrapInColor(content, color));
 		this.Server_BroadcastChatMessage(chatMessage);
 	}
 
-	// Token: 0x06000534 RID: 1332 RVA: 0x0001CAB4 File Offset: 0x0001ACB4
+	// Token: 0x06000D8D RID: 3469 RVA: 0x0001D804 File Offset: 0x0001BA04
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	private void Server_SendChatMessageRpc(ChatMessage chatMessage, RpcParams rpcParams = default(RpcParams))
 	{
@@ -319,13 +281,137 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 		this.AddChatMessage(chatMessage);
 	}
 
-	// Token: 0x06000538 RID: 1336 RVA: 0x0001CC40 File Offset: 0x0001AE40
+	// Token: 0x06000D8E RID: 3470 RVA: 0x0001D930 File Offset: 0x0001BB30
+	public override void Awake()
+	{
+		base.Awake();
+		ChatRegistry.Clear();
+		ChatRegistry.CloseQuickChat();
+		InputManager.QuickChat1Action.performed += this.OnQuickChatAction1Performed;
+		InputManager.QuickChat2Action.performed += this.OnQuickChatAction2Performed;
+		InputManager.QuickChat3Action.performed += this.OnQuickChatAction3Performed;
+		InputManager.QuickChat4Action.performed += this.OnQuickChatAction4Performed;
+		InputManager.QuickChat5Action.performed += this.OnQuickChatAction5Performed;
+		this.eventListener.Subscribe<ChatMessageSendRequested>(new Action<ChatMessageSendRequested>(this.OnChatMessageSendRequested));
+		this.eventListener.Subscribe<QuickChatCancelRequested>(new Action<QuickChatCancelRequested>(this.OnQuickChatCancelRequested));
+		this.eventListener.Subscribe<ClientStopped>(new Action<ClientStopped>(this.OnClientStopped));
+		this.eventListener.Subscribe<ChatMessageReceived>(new Action<ChatMessageReceived>(this.OnChatMessageReceived));
+		this.eventListener.Subscribe<PlayerAnnouncementReceived>(new Action<PlayerAnnouncementReceived>(this.OnPlayerAnnouncementReceived));
+		this.eventListener.Subscribe<ChatErrorMessageAddRequested>(new Action<ChatErrorMessageAddRequested>(this.OnChatErrorMessageAddRequested));
+	}
+
+	// Token: 0x06000D8F RID: 3471 RVA: 0x0001DA48 File Offset: 0x0001BC48
+	public override void OnDestroy()
+	{
+		InputManager.QuickChat1Action.performed -= this.OnQuickChatAction1Performed;
+		InputManager.QuickChat2Action.performed -= this.OnQuickChatAction2Performed;
+		InputManager.QuickChat3Action.performed -= this.OnQuickChatAction3Performed;
+		InputManager.QuickChat4Action.performed -= this.OnQuickChatAction4Performed;
+		InputManager.QuickChat5Action.performed -= this.OnQuickChatAction5Performed;
+		this.eventListener.Dispose();
+		base.OnDestroy();
+	}
+
+	// Token: 0x06000D90 RID: 3472 RVA: 0x0001DAD4 File Offset: 0x0001BCD4
+	private void OnQuickChatAction1Performed(InputAction.CallbackContext context)
+	{
+		this.Client_QuickChatAction(0);
+	}
+
+	// Token: 0x06000D91 RID: 3473 RVA: 0x0001DADD File Offset: 0x0001BCDD
+	private void OnQuickChatAction2Performed(InputAction.CallbackContext context)
+	{
+		this.Client_QuickChatAction(1);
+	}
+
+	// Token: 0x06000D92 RID: 3474 RVA: 0x0001DAE6 File Offset: 0x0001BCE6
+	private void OnQuickChatAction3Performed(InputAction.CallbackContext context)
+	{
+		this.Client_QuickChatAction(2);
+	}
+
+	// Token: 0x06000D93 RID: 3475 RVA: 0x0001DAEF File Offset: 0x0001BCEF
+	private void OnQuickChatAction4Performed(InputAction.CallbackContext context)
+	{
+		this.Client_QuickChatAction(3);
+	}
+
+	// Token: 0x06000D94 RID: 3476 RVA: 0x0001DAF8 File Offset: 0x0001BCF8
+	private void OnQuickChatAction5Performed(InputAction.CallbackContext context)
+	{
+		this.Client_QuickChatAction(4);
+	}
+
+	// Token: 0x06000D95 RID: 3477 RVA: 0x0001DB04 File Offset: 0x0001BD04
+	private void OnChatMessageSendRequested(ChatMessageSendRequested message)
+	{
+		bool isTeamChat = message.IsTeamChat;
+		this.Client_SendChatMessage(message.Content, false, isTeamChat);
+	}
+
+	// Token: 0x06000D96 RID: 3478 RVA: 0x0001DB28 File Offset: 0x0001BD28
+	private void OnQuickChatCancelRequested(QuickChatCancelRequested message)
+	{
+		this.CloseQuickChat();
+	}
+
+	// Token: 0x06000D97 RID: 3479 RVA: 0x0001DB30 File Offset: 0x0001BD30
+	private void OnClientStopped(ClientStopped message)
+	{
+		this.ClearChatMessages();
+		this.quickChatTimeout.Cancel();
+		this.CloseQuickChat();
+	}
+
+	// Token: 0x06000D98 RID: 3480 RVA: 0x0001DB4C File Offset: 0x0001BD4C
+	private void OnChatMessageReceived(ChatMessageReceived message)
+	{
+		ChatMessage chatMessage = message.ChatMessage;
+		if (!chatMessage.IsTeamChat)
+		{
+			this.Server_BroadcastChatMessage(chatMessage);
+			return;
+		}
+		if (chatMessage.Team == null)
+		{
+			return;
+		}
+		List<ulong> list = new List<ulong>();
+		if (chatMessage.Team.Value == PlayerTeam.Spectator || chatMessage.Team.Value == PlayerTeam.None)
+		{
+			list.AddRange(PlayerRegistry.GetPlayersByTeams(new PlayerTeam[]
+			{
+				PlayerTeam.None,
+				PlayerTeam.Spectator
+			}, false).ConvertAll<ulong>((Player player) => player.OwnerClientId));
+		}
+		else
+		{
+			list.AddRange(PlayerRegistry.GetPlayersByTeam(chatMessage.Team.Value, false).ConvertAll<ulong>((Player player) => player.OwnerClientId));
+		}
+		this.Server_SendChatMessage(chatMessage, list.ToArray());
+	}
+
+	// Token: 0x06000D99 RID: 3481 RVA: 0x0001DC28 File Offset: 0x0001BE28
+	private void OnPlayerAnnouncementReceived(PlayerAnnouncementReceived message)
+	{
+		ChatMessage chatMessage = ChatMessage.CreateSystem(message.Message.message);
+		this.AddChatMessage(chatMessage);
+	}
+
+	// Token: 0x06000D9A RID: 3482 RVA: 0x0001DC4E File Offset: 0x0001BE4E
+	private void OnChatErrorMessageAddRequested(ChatErrorMessageAddRequested message)
+	{
+		this.AddChatMessage(ChatMessage.CreateSystem(StringUtils.WrapInColor(message.Content, "#e74c3c")));
+	}
+
+	// Token: 0x06000D9D RID: 3485 RVA: 0x0001DCCC File Offset: 0x0001BECC
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000539 RID: 1337 RVA: 0x0001CC58 File Offset: 0x0001AE58
+	// Token: 0x06000D9E RID: 3486 RVA: 0x0001DCE4 File Offset: 0x0001BEE4
 	protected override void __initializeRpcs()
 	{
 		base.__registerRpc(3638797367U, new NetworkBehaviour.RpcReceiveHandler(ChatManager.__rpc_handler_3638797367), "Client_SendChatMessageRpc", RpcInvokePermission.Everyone);
@@ -333,7 +419,7 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x0600053A RID: 1338 RVA: 0x0001CCB0 File Offset: 0x0001AEB0
+	// Token: 0x06000D9F RID: 3487 RVA: 0x0001DD3C File Offset: 0x0001BF3C
 	private static void __rpc_handler_3638797367(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -358,7 +444,7 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x0600053B RID: 1339 RVA: 0x0001CD8C File Offset: 0x0001AF8C
+	// Token: 0x06000DA0 RID: 3488 RVA: 0x0001DE18 File Offset: 0x0001C018
 	private static void __rpc_handler_846499610(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -379,37 +465,32 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x0600053C RID: 1340 RVA: 0x0001CE34 File Offset: 0x0001B034
+	// Token: 0x06000DA1 RID: 3489 RVA: 0x0001DEC0 File Offset: 0x0001C0C0
 	protected internal override string __getTypeName()
 	{
 		return "ChatManager";
 	}
 
-	// Token: 0x04000335 RID: 821
+	// Token: 0x040004A4 RID: 1188
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x040004A5 RID: 1189
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("ChatManager");
 
-	// Token: 0x04000336 RID: 822
+	// Token: 0x040004A6 RID: 1190
 	[Header("Settings")]
 	[SerializeField]
 	private int maxChatMessageLength = 128;
 
-	// Token: 0x04000337 RID: 823
+	// Token: 0x040004A7 RID: 1191
 	[SerializeField]
 	private int maxChatMessages = 100;
 
-	// Token: 0x04000338 RID: 824
+	// Token: 0x040004A8 RID: 1192
 	[SerializeField]
 	private SerializedDictionary<QuickChatCategory, QuickChat[]> quickChats = new SerializedDictionary<QuickChatCategory, QuickChat[]>();
 
-	// Token: 0x04000339 RID: 825
-	private List<ChatMessage> chatMessages = new List<ChatMessage>();
-
-	// Token: 0x0400033A RID: 826
-	private bool isQuickChatEnabled;
-
-	// Token: 0x0400033B RID: 827
-	private QuickChatCategory? quickChatCategory;
-
-	// Token: 0x0400033C RID: 828
-	private Tween quickChatTimeoutTween;
+	// Token: 0x040004A9 RID: 1193
+	private readonly Debouncer quickChatTimeout = new Debouncer(5f);
 }

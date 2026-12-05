@@ -1,14 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Token: 0x0200003E RID: 62
+// Token: 0x0200035C RID: 860
 public class PlayerInput : NetworkBehaviour
 {
-	// Token: 0x17000022 RID: 34
-	// (get) Token: 0x06000182 RID: 386 RVA: 0x00008016 File Offset: 0x00006216
+	// Token: 0x170004CC RID: 1228
+	// (get) Token: 0x06001DA7 RID: 7591 RVA: 0x0004BA6E File Offset: 0x00049C6E
 	[HideInInspector]
 	public Vector2 MinimumStickRaycastOriginAngle
 	{
@@ -18,8 +17,8 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000023 RID: 35
-	// (get) Token: 0x06000183 RID: 387 RVA: 0x0000801E File Offset: 0x0000621E
+	// Token: 0x170004CD RID: 1229
+	// (get) Token: 0x06001DA8 RID: 7592 RVA: 0x0004BA76 File Offset: 0x00049C76
 	[HideInInspector]
 	public Vector2 MaximumStickRaycastOriginAngle
 	{
@@ -29,8 +28,8 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000024 RID: 36
-	// (get) Token: 0x06000184 RID: 388 RVA: 0x00008026 File Offset: 0x00006226
+	// Token: 0x170004CE RID: 1230
+	// (get) Token: 0x06001DA9 RID: 7593 RVA: 0x0004BA7E File Offset: 0x00049C7E
 	[HideInInspector]
 	public Vector2 MinimumLookAngle
 	{
@@ -40,8 +39,8 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000025 RID: 37
-	// (get) Token: 0x06000185 RID: 389 RVA: 0x0000802E File Offset: 0x0000622E
+	// Token: 0x170004CF RID: 1231
+	// (get) Token: 0x06001DAA RID: 7594 RVA: 0x0004BA86 File Offset: 0x00049C86
 	[HideInInspector]
 	public Vector2 MaximumLookAngle
 	{
@@ -51,8 +50,8 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000026 RID: 38
-	// (get) Token: 0x06000186 RID: 390 RVA: 0x00008036 File Offset: 0x00006236
+	// Token: 0x170004D0 RID: 1232
+	// (get) Token: 0x06001DAB RID: 7595 RVA: 0x0004BA8E File Offset: 0x00049C8E
 	[HideInInspector]
 	public int MinimumBladeAngle
 	{
@@ -62,8 +61,8 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000027 RID: 39
-	// (get) Token: 0x06000187 RID: 391 RVA: 0x0000803E File Offset: 0x0000623E
+	// Token: 0x170004D1 RID: 1233
+	// (get) Token: 0x06001DAC RID: 7596 RVA: 0x0004BA96 File Offset: 0x00049C96
 	[HideInInspector]
 	public int MaximumBladeAngle
 	{
@@ -73,9 +72,9 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000028 RID: 40
-	// (get) Token: 0x06000188 RID: 392 RVA: 0x00008046 File Offset: 0x00006246
-	// (set) Token: 0x06000189 RID: 393 RVA: 0x00008053 File Offset: 0x00006253
+	// Token: 0x170004D2 RID: 1234
+	// (get) Token: 0x06001DAD RID: 7597 RVA: 0x0004BA9E File Offset: 0x00049C9E
+	// (set) Token: 0x06001DAE RID: 7598 RVA: 0x0004BAAB File Offset: 0x00049CAB
 	[HideInInspector]
 	public float InitialLookAngle
 	{
@@ -89,24 +88,50 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x0600018A RID: 394 RVA: 0x0000806B File Offset: 0x0000626B
+	// Token: 0x06001DAF RID: 7599 RVA: 0x0004BAC3 File Offset: 0x00049CC3
 	private void Awake()
 	{
 		this.Player = base.GetComponent<Player>();
+		this.latencySimulator = new InputLatencySimulator(this.Player);
 	}
 
-	// Token: 0x0600018B RID: 395 RVA: 0x0000807C File Offset: 0x0000627C
+	// Token: 0x06001DB0 RID: 7600 RVA: 0x0004BAE4 File Offset: 0x00049CE4
 	public override void OnNetworkSpawn()
 	{
-		if (this.Player.IsReplay.Value)
+		this.eventListener.Subscribe<PlayerBodySpawned>(new Action<PlayerBodySpawned>(this.OnPlayerBodySpawned));
+		this.eventListener.Subscribe<PlayerHandednessChanged>(new Action<PlayerHandednessChanged>(this.OnPlayerHandednessChanged));
+		this.eventListener.Subscribe<ClientSceneSynchronizeComplete>(new Action<ClientSceneSynchronizeComplete>(this.OnClientSceneSynchronizeComplete));
+		this.eventListener.Subscribe<CameraAngleChanged>(new Action<CameraAngleChanged>(this.OnCameraAngleChanged));
+		if (this.Player.IsReplay)
 		{
 			this.shouldTickInputs = true;
-			return;
 		}
-		if (!base.IsOwner)
+		else if (base.IsOwner)
 		{
-			return;
+			this.BindInputActions();
+			this.shouldUpdateInputs = true;
+			this.shouldTickInputs = true;
 		}
+		base.OnNetworkSpawn();
+	}
+
+	// Token: 0x06001DB1 RID: 7601 RVA: 0x0004BB88 File Offset: 0x00049D88
+	public override void OnNetworkDespawn()
+	{
+		this.shouldUpdateInputs = false;
+		this.shouldTickInputs = false;
+		this.latencySimulator.Clear();
+		if (!this.Player.IsReplay && base.IsOwner)
+		{
+			this.UnbindInputActions();
+		}
+		this.eventListener.Dispose();
+		base.OnNetworkDespawn();
+	}
+
+	// Token: 0x06001DB2 RID: 7602 RVA: 0x0004BBDC File Offset: 0x00049DDC
+	private void BindInputActions()
+	{
 		InputManager.BladeAngleUpAction.performed += this.OnBladeAngleUpActionPerformed;
 		InputManager.BladeAngleDownAction.performed += this.OnBladeAngleDownActionPerformed;
 		InputManager.JumpAction.performed += this.OnJumpActionPerformed;
@@ -114,20 +139,11 @@ public class PlayerInput : NetworkBehaviour
 		InputManager.TwistRightAction.performed += this.OnTwistRightActionPerformed;
 		InputManager.DashLeftAction.performed += this.OnDashLeftActionPerformed;
 		InputManager.DashRightAction.performed += this.OnDashRightActionPerformed;
-		this.shouldUpdateInputs = true;
-		this.shouldTickInputs = true;
-		base.OnNetworkSpawn();
 	}
 
-	// Token: 0x0600018C RID: 396 RVA: 0x0000815C File Offset: 0x0000635C
-	public override void OnNetworkDespawn()
+	// Token: 0x06001DB3 RID: 7603 RVA: 0x0004BC84 File Offset: 0x00049E84
+	private void UnbindInputActions()
 	{
-		if (!base.IsOwner)
-		{
-			return;
-		}
-		this.shouldUpdateInputs = false;
-		this.shouldTickInputs = false;
 		InputManager.BladeAngleUpAction.performed -= this.OnBladeAngleUpActionPerformed;
 		InputManager.BladeAngleDownAction.performed -= this.OnBladeAngleDownActionPerformed;
 		InputManager.JumpAction.performed -= this.OnJumpActionPerformed;
@@ -135,19 +151,19 @@ public class PlayerInput : NetworkBehaviour
 		InputManager.TwistRightAction.performed -= this.OnTwistRightActionPerformed;
 		InputManager.DashLeftAction.performed -= this.OnDashLeftActionPerformed;
 		InputManager.DashRightAction.performed -= this.OnDashRightActionPerformed;
-		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x0600018D RID: 397 RVA: 0x00008220 File Offset: 0x00006420
+	// Token: 0x06001DB4 RID: 7604 RVA: 0x0004BD2C File Offset: 0x00049F2C
 	private void Update()
 	{
+		this.latencySimulator.SendDue();
 		if (this.shouldUpdateInputs)
 		{
 			this.UpdateInputs();
 		}
 		if (this.shouldTickInputs)
 		{
-			this.tickAccumulator += Time.deltaTime * (float)this.TickRate;
+			this.tickAccumulator += Time.deltaTime * (float)GlobalStateManager.Server.FrameRate;
 			if (this.tickAccumulator >= 1f)
 			{
 				while (this.tickAccumulator >= 1f)
@@ -159,55 +175,57 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x0600018E RID: 398 RVA: 0x00008294 File Offset: 0x00006494
+	// Token: 0x06001DB5 RID: 7605 RVA: 0x0004BDAC File Offset: 0x00049FAC
 	private void UpdateInputs()
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameInputBlocked)
 		{
+			this.ReleaseHeldInputs();
 			return;
 		}
-		this.MoveInput.ClientValue = new Vector2((float)((InputManager.TurnRightAction.IsInProgress() ? 1 : 0) + (InputManager.TurnLeftAction.IsInProgress() ? -1 : 0)), (float)((InputManager.MoveForwardAction.IsInProgress() ? 1 : 0) + (InputManager.MoveBackwardAction.IsInProgress() ? -1 : 0)));
-		if (!this.LookInput.ClientValue)
+		this.MoveInput.ClientValue = new Vector2((float)(((InputManager.TurnRightAction.IsInProgress() > false) ? 1 : 0) + (InputManager.TurnLeftAction.IsInProgress() ? -1 : 0)), (float)(((InputManager.MoveForwardAction.IsInProgress() > false) ? 1 : 0) + (InputManager.MoveBackwardAction.IsInProgress() ? -1 : 0)));
+		bool isGameMouseInputBlocked = GlobalStateManager.UIState.IsGameMouseInputBlocked;
+		if (!isGameMouseInputBlocked && !this.LookInput.ClientValue)
 		{
 			Vector2 vector = InputManager.StickAction.ReadValue<Vector2>();
-			Vector2 b = new Vector2(-vector.y * (SettingsManager.GlobalStickSensitivity / 2f) * SettingsManager.VerticalStickSensitivity, vector.x * (SettingsManager.GlobalStickSensitivity / 2f) * SettingsManager.HorizontalStickSensitivity);
-			this.StickRaycastOriginAngleInput.ClientValue = Utils.Vector2Clamp(this.StickRaycastOriginAngleInput.ClientValue + b, this.minimumStickRaycastOriginAngle, this.maximumStickRaycastOriginAngle);
+			Vector2 b = new Vector2(float.IsNaN(vector.y) ? 0f : (-vector.y * (SettingsManager.GlobalStickSensitivity / 2f) * SettingsManager.VerticalStickSensitivity), float.IsNaN(vector.x) ? 0f : (vector.x * (SettingsManager.GlobalStickSensitivity / 2f) * SettingsManager.HorizontalStickSensitivity));
+			this.StickRaycastOriginAngleInput.ClientValue = VectorMath.Vector2Clamp(this.StickRaycastOriginAngleInput.ClientValue + b, this.minimumStickRaycastOriginAngle, this.maximumStickRaycastOriginAngle);
 		}
 		this.SlideInput.ClientValue = InputManager.SlideAction.IsInProgress();
 		this.SprintInput.ClientValue = InputManager.SprintAction.IsInProgress();
-		this.TrackInput.ClientValue = InputManager.TrackAction.IsInProgress();
-		this.LookInput.ClientValue = InputManager.LookAction.IsInProgress();
+		this.TrackInput.ClientValue = (!isGameMouseInputBlocked && InputManager.TrackAction.IsInProgress() && !GlobalStateManager.UIState.IsClickClaimed);
+		this.LookInput.ClientValue = (!isGameMouseInputBlocked && InputManager.LookAction.IsInProgress());
 		this.ExtendLeftInput.ClientValue = InputManager.ExtendLeftAction.IsInProgress();
 		this.ExtendRightInput.ClientValue = InputManager.ExtendRightAction.IsInProgress();
 		this.TalkInput.ClientValue = InputManager.TalkAction.IsInProgress();
 		this.StopInput.ClientValue = InputManager.StopAction.IsInProgress();
 	}
 
-	// Token: 0x0600018F RID: 399 RVA: 0x0000842C File Offset: 0x0000662C
+	// Token: 0x06001DB6 RID: 7606 RVA: 0x0004BFA0 File Offset: 0x0004A1A0
 	public void UpdateLookAngle(float deltaTime)
 	{
 		if (this.TrackInput.ClientValue && !this.LookInput.ClientValue)
 		{
-			Puck puck = MonoBehaviourSingleton<PuckManager>.Instance.GetPlayerPuck(base.OwnerClientId);
+			Puck puck = PuckRegistry.GetPlayerPuck(base.OwnerClientId);
 			if (!puck)
 			{
-				puck = MonoBehaviourSingleton<PuckManager>.Instance.GetPuck(false);
+				puck = PuckRegistry.GetPuck(false);
 			}
 			PlayerCamera playerCamera = this.Player.PlayerCamera;
 			PlayerBody playerBody = this.Player.PlayerBody;
 			if (puck && playerCamera && playerBody)
 			{
 				Quaternion rhs = Quaternion.LookRotation(puck.transform.position - playerCamera.transform.position);
-				Vector3 vector = Utils.WrapEulerAngles((Quaternion.Inverse(playerBody.transform.rotation) * rhs).eulerAngles);
-				vector = Utils.Vector2Clamp(vector, this.minimumLookAngle, this.maximumLookAngle);
+				Vector3 vector = VectorMath.WrapEulerAngles((Quaternion.Inverse(playerBody.transform.rotation) * rhs).eulerAngles);
+				vector = VectorMath.Vector2Clamp(vector, this.minimumLookAngle, this.maximumLookAngle);
 				this.LookAngleInput.ClientValue = Vector3.LerpUnclamped(this.LookAngleInput.ClientValue, vector, deltaTime * 10f);
 			}
 		}
 		if (this.LookInput.ClientValue)
 		{
 			Vector2 vector2 = InputManager.StickAction.ReadValue<Vector2>();
-			Vector2 b = new Vector2(-vector2.y * (SettingsManager.LookSensitivity / 2f), vector2.x * (SettingsManager.LookSensitivity / 2f));
-			this.LookAngleInput.ClientValue = Utils.Vector2Clamp(this.LookAngleInput.ClientValue + b, this.minimumLookAngle, this.maximumLookAngle);
+			Vector2 b = new Vector2(float.IsNaN(vector2.y) ? 0f : (-vector2.y * (SettingsManager.LookSensitivity / 2f)), float.IsNaN(vector2.x) ? 0f : (vector2.x * (SettingsManager.LookSensitivity / 2f)));
+			this.LookAngleInput.ClientValue = VectorMath.Vector2Clamp(this.LookAngleInput.ClientValue + b, this.minimumLookAngle, this.maximumLookAngle);
 			return;
 		}
 		if (!this.TrackInput.ClientValue)
@@ -216,29 +234,42 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x06000190 RID: 400 RVA: 0x00008600 File Offset: 0x00006800
-	public void ResetInputs(PlayerHandedness handedness)
+	// Token: 0x06001DB7 RID: 7607 RVA: 0x0004C197 File Offset: 0x0004A397
+	private void ReleaseHeldInputs()
+	{
+		this.ReleasePlayInputs();
+		this.TalkInput.ClientValue = false;
+	}
+
+	// Token: 0x06001DB8 RID: 7608 RVA: 0x0004C1AC File Offset: 0x0004A3AC
+	private void ReleasePlayInputs()
 	{
 		this.MoveInput.ClientValue = Vector2.zero;
-		this.LookAngleInput.ClientValue = this.initialLookAngle;
-		this.StickRaycastOriginAngleInput.ClientValue = new Vector2(this.initialStickRaycastOriginAngle.x, (handedness == PlayerHandedness.Left) ? (-this.initialStickRaycastOriginAngle.y) : this.initialStickRaycastOriginAngle.y);
-		this.BladeAngleInput.ClientValue = 0;
 		this.SlideInput.ClientValue = false;
 		this.SprintInput.ClientValue = false;
 		this.TrackInput.ClientValue = false;
 		this.LookInput.ClientValue = false;
 		this.ExtendLeftInput.ClientValue = false;
 		this.ExtendRightInput.ClientValue = false;
+		this.StopInput.ClientValue = false;
+	}
+
+	// Token: 0x06001DB9 RID: 7609 RVA: 0x0004C220 File Offset: 0x0004A420
+	private void ResetInputs(PlayerHandedness handedness)
+	{
+		this.ReleasePlayInputs();
+		this.LookAngleInput.ClientValue = this.initialLookAngle;
+		this.StickRaycastOriginAngleInput.ClientValue = new Vector2(this.initialStickRaycastOriginAngle.x, (handedness == PlayerHandedness.Left) ? (-this.initialStickRaycastOriginAngle.y) : this.initialStickRaycastOriginAngle.y);
+		this.BladeAngleInput.ClientValue = 0;
 		this.LateralLeftInput.ClientValue = false;
 		this.LateralRightInput.ClientValue = false;
-		this.StopInput.ClientValue = false;
 		this.bladeAngleBuffer = (float)this.BladeAngleInput.ClientValue;
 	}
 
-	// Token: 0x06000191 RID: 401 RVA: 0x000086F8 File Offset: 0x000068F8
+	// Token: 0x06001DBA RID: 7610 RVA: 0x0004C2B8 File Offset: 0x0004A4B8
 	private void OnBladeAngleUpActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameMouseInputBlocked)
 		{
 			return;
 		}
@@ -251,10 +282,10 @@ public class PlayerInput : NetworkBehaviour
 		this.BladeAngleInput.ClientValue = (sbyte)this.bladeAngleBuffer;
 	}
 
-	// Token: 0x06000192 RID: 402 RVA: 0x0000876C File Offset: 0x0000696C
+	// Token: 0x06001DBB RID: 7611 RVA: 0x0004C330 File Offset: 0x0004A530
 	private void OnBladeAngleDownActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameMouseInputBlocked)
 		{
 			return;
 		}
@@ -267,10 +298,10 @@ public class PlayerInput : NetworkBehaviour
 		this.BladeAngleInput.ClientValue = (sbyte)this.bladeAngleBuffer;
 	}
 
-	// Token: 0x06000193 RID: 403 RVA: 0x000087DE File Offset: 0x000069DE
+	// Token: 0x06001DBC RID: 7612 RVA: 0x0004C3A8 File Offset: 0x0004A5A8
 	private void OnJumpActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameInputBlocked)
 		{
 			return;
 		}
@@ -278,10 +309,10 @@ public class PlayerInput : NetworkBehaviour
 		jumpInput.ClientValue += 1;
 	}
 
-	// Token: 0x06000194 RID: 404 RVA: 0x00008801 File Offset: 0x00006A01
+	// Token: 0x06001DBD RID: 7613 RVA: 0x0004C3DC File Offset: 0x0004A5DC
 	private void OnTwistLeftActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameInputBlocked)
 		{
 			return;
 		}
@@ -289,10 +320,10 @@ public class PlayerInput : NetworkBehaviour
 		twistLeftInput.ClientValue += 1;
 	}
 
-	// Token: 0x06000195 RID: 405 RVA: 0x00008824 File Offset: 0x00006A24
+	// Token: 0x06001DBE RID: 7614 RVA: 0x0004C410 File Offset: 0x0004A610
 	private void OnTwistRightActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameInputBlocked)
 		{
 			return;
 		}
@@ -300,10 +331,10 @@ public class PlayerInput : NetworkBehaviour
 		twistRightInput.ClientValue += 1;
 	}
 
-	// Token: 0x06000196 RID: 406 RVA: 0x00008847 File Offset: 0x00006A47
+	// Token: 0x06001DBF RID: 7615 RVA: 0x0004C444 File Offset: 0x0004A644
 	private void OnDashLeftActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameInputBlocked)
 		{
 			return;
 		}
@@ -311,10 +342,10 @@ public class PlayerInput : NetworkBehaviour
 		dashLeftInput.ClientValue += 1;
 	}
 
-	// Token: 0x06000197 RID: 407 RVA: 0x0000886A File Offset: 0x00006A6A
+	// Token: 0x06001DC0 RID: 7616 RVA: 0x0004C478 File Offset: 0x0004A678
 	private void OnDashRightActionPerformed(InputAction.CallbackContext context)
 	{
-		if (GlobalStateManager.UIState.IsMouseRequired)
+		if (GlobalStateManager.UIState.IsGameInputBlocked)
 		{
 			return;
 		}
@@ -322,107 +353,107 @@ public class PlayerInput : NetworkBehaviour
 		dashRightInput.ClientValue += 1;
 	}
 
-	// Token: 0x06000198 RID: 408 RVA: 0x00008890 File Offset: 0x00006A90
+	// Token: 0x06001DC1 RID: 7617 RVA: 0x0004C4AC File Offset: 0x0004A6AC
 	private void ClientTick()
 	{
 		if (this.MoveInput.HasChanged)
 		{
-			this.Client_MoveInputRpc(NetworkingUtils.CompressFloatToShort(this.MoveInput.ClientValue.x, -1f, 1f), NetworkingUtils.CompressFloatToShort(this.MoveInput.ClientValue.y, -1f, 1f), default(RpcParams));
+			this.latencySimulator.Send<short, short>(new Action<short, short, RpcParams>(this.Client_MoveInputRpc), NetworkUtils.CompressFloatToShort(this.MoveInput.ClientValue.x, -1f, 1f), NetworkUtils.CompressFloatToShort(this.MoveInput.ClientValue.y, -1f, 1f));
 			this.MoveInput.ClientTick();
 		}
 		if (this.StickRaycastOriginAngleInput.HasChanged)
 		{
-			this.Client_RaycastOriginAngleInputRpc(NetworkingUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ClientValue.x, this.minimumStickRaycastOriginAngle.x, this.maximumStickRaycastOriginAngle.x), NetworkingUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ClientValue.y, this.minimumStickRaycastOriginAngle.y, this.maximumStickRaycastOriginAngle.y), default(RpcParams));
+			this.latencySimulator.Send<short, short>(new Action<short, short, RpcParams>(this.Client_RaycastOriginAngleInputRpc), NetworkUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ClientValue.x, this.minimumStickRaycastOriginAngle.x, this.maximumStickRaycastOriginAngle.x), NetworkUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ClientValue.y, this.minimumStickRaycastOriginAngle.y, this.maximumStickRaycastOriginAngle.y));
 			this.StickRaycastOriginAngleInput.ClientTick();
 		}
 		if (this.LookAngleInput.HasChanged)
 		{
-			this.Client_LookAngleInputRpc(NetworkingUtils.CompressFloatToShort(this.LookAngleInput.ClientValue.x, this.minimumLookAngle.x, this.maximumLookAngle.x), NetworkingUtils.CompressFloatToShort(this.LookAngleInput.ClientValue.y, this.minimumLookAngle.y, this.maximumLookAngle.y), default(RpcParams));
+			this.latencySimulator.Send<short, short>(new Action<short, short, RpcParams>(this.Client_LookAngleInputRpc), NetworkUtils.CompressFloatToShort(this.LookAngleInput.ClientValue.x, this.minimumLookAngle.x, this.maximumLookAngle.x), NetworkUtils.CompressFloatToShort(this.LookAngleInput.ClientValue.y, this.minimumLookAngle.y, this.maximumLookAngle.y));
 			this.LookAngleInput.ClientTick();
 		}
 		if (this.BladeAngleInput.HasChanged)
 		{
-			this.Client_BladeAngleInputRpc(this.BladeAngleInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<sbyte>(new Action<sbyte, RpcParams>(this.Client_BladeAngleInputRpc), this.BladeAngleInput.ClientValue);
 			this.BladeAngleInput.ClientTick();
 		}
 		if (this.SlideInput.HasChanged)
 		{
-			this.Client_SlideInputRpc(this.SlideInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_SlideInputRpc), this.SlideInput.ClientValue);
 			this.SlideInput.ClientTick();
 		}
 		if (this.SprintInput.HasChanged)
 		{
-			this.Client_SprintInputRpc(this.SprintInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_SprintInputRpc), this.SprintInput.ClientValue);
 			this.SprintInput.ClientTick();
 		}
 		if (this.TrackInput.HasChanged)
 		{
-			this.Client_TrackInputRpc(this.TrackInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_TrackInputRpc), this.TrackInput.ClientValue);
 			this.TrackInput.ClientTick();
 		}
 		if (this.LookInput.HasChanged)
 		{
-			this.Client_LookInputRpc(this.LookInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_LookInputRpc), this.LookInput.ClientValue);
 			this.LookInput.ClientTick();
 		}
 		if (this.JumpInput.HasChanged)
 		{
-			this.Client_JumpInputRpc(default(RpcParams));
+			this.latencySimulator.Send(new Action<RpcParams>(this.Client_JumpInputRpc));
 			this.JumpInput.ClientTick();
 		}
 		if (this.StopInput.HasChanged)
 		{
-			this.Client_StopInputRpc(this.StopInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_StopInputRpc), this.StopInput.ClientValue);
 			this.StopInput.ClientTick();
 		}
 		if (this.TwistLeftInput.HasChanged)
 		{
-			this.Client_TwistLeftInputRpc(default(RpcParams));
+			this.latencySimulator.Send(new Action<RpcParams>(this.Client_TwistLeftInputRpc));
 			this.TwistLeftInput.ClientTick();
 		}
 		if (this.TwistRightInput.HasChanged)
 		{
-			this.Client_TwistRightInputRpc(default(RpcParams));
+			this.latencySimulator.Send(new Action<RpcParams>(this.Client_TwistRightInputRpc));
 			this.TwistRightInput.ClientTick();
 		}
 		if (this.DashLeftInput.HasChanged)
 		{
-			this.Client_DashLeftInputRpc(default(RpcParams));
+			this.latencySimulator.Send(new Action<RpcParams>(this.Client_DashLeftInputRpc));
 			this.DashLeftInput.ClientTick();
 		}
 		if (this.DashRightInput.HasChanged)
 		{
-			this.Client_DashRightInputRpc(default(RpcParams));
+			this.latencySimulator.Send(new Action<RpcParams>(this.Client_DashRightInputRpc));
 			this.DashRightInput.ClientTick();
 		}
 		if (this.ExtendLeftInput.HasChanged)
 		{
-			this.Client_ExtendLeftInputRpc(this.ExtendLeftInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_ExtendLeftInputRpc), this.ExtendLeftInput.ClientValue);
 			this.ExtendLeftInput.ClientTick();
 		}
 		if (this.ExtendRightInput.HasChanged)
 		{
-			this.Client_ExtendRightInputRpc(this.ExtendRightInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_ExtendRightInputRpc), this.ExtendRightInput.ClientValue);
 			this.ExtendRightInput.ClientTick();
 		}
 		if (this.LateralLeftInput.HasChanged)
 		{
-			this.Client_LateralLeftInputRpc(this.LateralLeftInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_LateralLeftInputRpc), this.LateralLeftInput.ClientValue);
 			this.LateralLeftInput.ClientTick();
 		}
 		if (this.LateralRightInput.HasChanged)
 		{
-			this.Client_LateralRightInputRpc(this.LateralRightInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_LateralRightInputRpc), this.LateralRightInput.ClientValue);
 			this.LateralRightInput.ClientTick();
 		}
 		if (this.TalkInput.HasChanged)
 		{
-			this.Client_TalkInputRpc(this.TalkInput.ClientValue, default(RpcParams));
+			this.latencySimulator.Send<bool>(new Action<bool, RpcParams>(this.Client_TalkInputRpc), this.TalkInput.ClientValue);
 			this.TalkInput.ClientTick();
 		}
 	}
 
-	// Token: 0x06000199 RID: 409 RVA: 0x00008CE8 File Offset: 0x00006EE8
+	// Token: 0x06001DC2 RID: 7618 RVA: 0x0004C99C File Offset: 0x0004AB9C
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_MoveInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
 	{
@@ -456,7 +487,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_MoveInputRpc(x, y, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x0600019A RID: 410 RVA: 0x00008E08 File Offset: 0x00007008
+	// Token: 0x06001DC3 RID: 7619 RVA: 0x0004CABC File Offset: 0x0004ACBC
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_MoveInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
 	{
@@ -484,12 +515,12 @@ public class PlayerInput : NetworkBehaviour
 			return;
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		Vector2 vector = new Vector2(NetworkingUtils.DecompressShortToFloat(x, -1f, 1f), NetworkingUtils.DecompressShortToFloat(y, -1f, 1f));
-		vector = Utils.Vector2Clamp(vector, -Vector2.one, Vector2.one);
+		Vector2 vector = new Vector2(NetworkUtils.DecompressShortToFloat(x, -1f, 1f), NetworkUtils.DecompressShortToFloat(y, -1f, 1f));
+		vector = VectorMath.Vector2Clamp(vector, -Vector2.one, Vector2.one);
 		this.MoveInput.ServerValue = vector;
 	}
 
-	// Token: 0x0600019B RID: 411 RVA: 0x00008F48 File Offset: 0x00007148
+	// Token: 0x06001DC4 RID: 7620 RVA: 0x0004CBF8 File Offset: 0x0004ADF8
 	[Rpc(SendTo.Server, DeferLocal = true, Delivery = RpcDelivery.Unreliable)]
 	public void Client_RaycastOriginAngleInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
 	{
@@ -524,7 +555,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_RaycastOriginAngleInputRpc(x, y, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x0600019C RID: 412 RVA: 0x00009074 File Offset: 0x00007274
+	// Token: 0x06001DC5 RID: 7621 RVA: 0x0004CD24 File Offset: 0x0004AF24
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true, Delivery = RpcDelivery.Unreliable)]
 	public void Server_RaycastOriginAngleInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
 	{
@@ -553,12 +584,12 @@ public class PlayerInput : NetworkBehaviour
 			return;
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		Vector2 vector = new Vector2(NetworkingUtils.DecompressShortToFloat(x, this.minimumStickRaycastOriginAngle.x, this.maximumStickRaycastOriginAngle.x), NetworkingUtils.DecompressShortToFloat(y, this.minimumStickRaycastOriginAngle.y, this.maximumStickRaycastOriginAngle.y));
-		vector = Utils.Vector2Clamp(vector, this.minimumStickRaycastOriginAngle, this.maximumStickRaycastOriginAngle);
+		Vector2 vector = new Vector2(NetworkUtils.DecompressShortToFloat(x, this.minimumStickRaycastOriginAngle.x, this.maximumStickRaycastOriginAngle.x), NetworkUtils.DecompressShortToFloat(y, this.minimumStickRaycastOriginAngle.y, this.maximumStickRaycastOriginAngle.y));
+		vector = VectorMath.Vector2Clamp(vector, this.minimumStickRaycastOriginAngle, this.maximumStickRaycastOriginAngle);
 		this.StickRaycastOriginAngleInput.ServerValue = vector;
 	}
 
-	// Token: 0x0600019D RID: 413 RVA: 0x000091D8 File Offset: 0x000073D8
+	// Token: 0x06001DC6 RID: 7622 RVA: 0x0004CE84 File Offset: 0x0004B084
 	[Rpc(SendTo.Server, DeferLocal = true, Delivery = RpcDelivery.Unreliable)]
 	public void Client_LookAngleInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
 	{
@@ -593,7 +624,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_LookAngleInputRpc(x, y, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x0600019E RID: 414 RVA: 0x00009304 File Offset: 0x00007504
+	// Token: 0x06001DC7 RID: 7623 RVA: 0x0004CFB0 File Offset: 0x0004B1B0
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true, Delivery = RpcDelivery.Unreliable)]
 	public void Server_LookAngleInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
 	{
@@ -622,12 +653,12 @@ public class PlayerInput : NetworkBehaviour
 			return;
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
-		Vector2 vector = new Vector2(NetworkingUtils.DecompressShortToFloat(x, this.minimumLookAngle.x, this.maximumLookAngle.x), NetworkingUtils.DecompressShortToFloat(y, this.minimumLookAngle.y, this.maximumLookAngle.y));
-		vector = Utils.Vector2Clamp(vector, this.minimumLookAngle, this.maximumLookAngle);
+		Vector2 vector = new Vector2(NetworkUtils.DecompressShortToFloat(x, this.minimumLookAngle.x, this.maximumLookAngle.x), NetworkUtils.DecompressShortToFloat(y, this.minimumLookAngle.y, this.maximumLookAngle.y));
+		vector = VectorMath.Vector2Clamp(vector, this.minimumLookAngle, this.maximumLookAngle);
 		this.LookAngleInput.ServerValue = vector;
 	}
 
-	// Token: 0x0600019F RID: 415 RVA: 0x00009468 File Offset: 0x00007668
+	// Token: 0x06001DC8 RID: 7624 RVA: 0x0004D110 File Offset: 0x0004B310
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_BladeAngleInputRpc(sbyte value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -660,7 +691,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_BladeAngleInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001A0 RID: 416 RVA: 0x00009588 File Offset: 0x00007788
+	// Token: 0x06001DC9 RID: 7625 RVA: 0x0004D230 File Offset: 0x0004B430
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_BladeAngleInputRpc(sbyte value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -690,7 +721,7 @@ public class PlayerInput : NetworkBehaviour
 		this.BladeAngleInput.ServerValue = (sbyte)Mathf.Clamp((int)value, this.minimumBladeAngle, this.maximumBladeAngle);
 	}
 
-	// Token: 0x060001A1 RID: 417 RVA: 0x0000969C File Offset: 0x0000789C
+	// Token: 0x06001DCA RID: 7626 RVA: 0x0004D344 File Offset: 0x0004B544
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_SlideInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -723,7 +754,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_SlideInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001A2 RID: 418 RVA: 0x000097BC File Offset: 0x000079BC
+	// Token: 0x06001DCB RID: 7627 RVA: 0x0004D464 File Offset: 0x0004B664
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_SlideInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -753,7 +784,7 @@ public class PlayerInput : NetworkBehaviour
 		this.SlideInput.ServerValue = value;
 	}
 
-	// Token: 0x060001A3 RID: 419 RVA: 0x000098BC File Offset: 0x00007ABC
+	// Token: 0x06001DCC RID: 7628 RVA: 0x0004D564 File Offset: 0x0004B764
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_SprintInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -786,7 +817,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_SprintInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001A4 RID: 420 RVA: 0x000099DC File Offset: 0x00007BDC
+	// Token: 0x06001DCD RID: 7629 RVA: 0x0004D684 File Offset: 0x0004B884
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_SprintInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -816,7 +847,7 @@ public class PlayerInput : NetworkBehaviour
 		this.SprintInput.ServerValue = value;
 	}
 
-	// Token: 0x060001A5 RID: 421 RVA: 0x00009ADC File Offset: 0x00007CDC
+	// Token: 0x06001DCE RID: 7630 RVA: 0x0004D784 File Offset: 0x0004B984
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_TrackInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -849,7 +880,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_TrackInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001A6 RID: 422 RVA: 0x00009BFC File Offset: 0x00007DFC
+	// Token: 0x06001DCF RID: 7631 RVA: 0x0004D8A4 File Offset: 0x0004BAA4
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_TrackInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -879,7 +910,7 @@ public class PlayerInput : NetworkBehaviour
 		this.TrackInput.ServerValue = value;
 	}
 
-	// Token: 0x060001A7 RID: 423 RVA: 0x00009CFC File Offset: 0x00007EFC
+	// Token: 0x06001DD0 RID: 7632 RVA: 0x0004D9A4 File Offset: 0x0004BBA4
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_LookInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -912,7 +943,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_LookInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001A8 RID: 424 RVA: 0x00009E1C File Offset: 0x0000801C
+	// Token: 0x06001DD1 RID: 7633 RVA: 0x0004DAC4 File Offset: 0x0004BCC4
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_LookInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -942,7 +973,7 @@ public class PlayerInput : NetworkBehaviour
 		this.LookInput.ServerValue = value;
 	}
 
-	// Token: 0x060001A9 RID: 425 RVA: 0x00009F1C File Offset: 0x0000811C
+	// Token: 0x06001DD2 RID: 7634 RVA: 0x0004DBC4 File Offset: 0x0004BDC4
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_JumpInputRpc(RpcParams rpcParams = default(RpcParams))
 	{
@@ -975,17 +1006,11 @@ public class PlayerInput : NetworkBehaviour
 		{
 			return;
 		}
-		EventManager.TriggerEvent("Event_Server_OnPlayerJumpInput", new Dictionary<string, object>
-		{
-			{
-				"player",
-				this.Player
-			}
-		});
+		EventManager.Trigger<PlayerJumpInput>(new PlayerJumpInput(this.Player));
 		this.JumpInput.ServerTick();
 	}
 
-	// Token: 0x060001AA RID: 426 RVA: 0x0000A040 File Offset: 0x00008240
+	// Token: 0x06001DD3 RID: 7635 RVA: 0x0004DCD8 File Offset: 0x0004BED8
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_StopInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1018,7 +1043,7 @@ public class PlayerInput : NetworkBehaviour
 		this.StopInput.ServerValue = value;
 	}
 
-	// Token: 0x060001AB RID: 427 RVA: 0x0000A154 File Offset: 0x00008354
+	// Token: 0x06001DD4 RID: 7636 RVA: 0x0004DDEC File Offset: 0x0004BFEC
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_DashLeftInputRpc(RpcParams rpcParams = default(RpcParams))
 	{
@@ -1051,17 +1076,11 @@ public class PlayerInput : NetworkBehaviour
 		{
 			return;
 		}
-		EventManager.TriggerEvent("Event_Server_OnPlayerDashLeftInput", new Dictionary<string, object>
-		{
-			{
-				"player",
-				this.Player
-			}
-		});
+		EventManager.Trigger<PlayerDashLeftInput>(new PlayerDashLeftInput(this.Player));
 		this.DashLeftInput.ServerTick();
 	}
 
-	// Token: 0x060001AC RID: 428 RVA: 0x0000A278 File Offset: 0x00008478
+	// Token: 0x06001DD5 RID: 7637 RVA: 0x0004DF00 File Offset: 0x0004C100
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_DashRightInputRpc(RpcParams rpcParams = default(RpcParams))
 	{
@@ -1094,17 +1113,11 @@ public class PlayerInput : NetworkBehaviour
 		{
 			return;
 		}
-		EventManager.TriggerEvent("Event_Server_OnPlayerDashRightInput", new Dictionary<string, object>
-		{
-			{
-				"player",
-				this.Player
-			}
-		});
+		EventManager.Trigger<PlayerDashRightInput>(new PlayerDashRightInput(this.Player));
 		this.DashRightInput.ServerTick();
 	}
 
-	// Token: 0x060001AD RID: 429 RVA: 0x0000A39C File Offset: 0x0000859C
+	// Token: 0x06001DD6 RID: 7638 RVA: 0x0004E014 File Offset: 0x0004C214
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_TwistLeftInputRpc(RpcParams rpcParams = default(RpcParams))
 	{
@@ -1137,17 +1150,11 @@ public class PlayerInput : NetworkBehaviour
 		{
 			return;
 		}
-		EventManager.TriggerEvent("Event_Server_OnPlayerTwistLeftInput", new Dictionary<string, object>
-		{
-			{
-				"player",
-				this.Player
-			}
-		});
+		EventManager.Trigger<PlayerTwistLeftInput>(new PlayerTwistLeftInput(this.Player));
 		this.TwistLeftInput.ServerTick();
 	}
 
-	// Token: 0x060001AE RID: 430 RVA: 0x0000A4C0 File Offset: 0x000086C0
+	// Token: 0x06001DD7 RID: 7639 RVA: 0x0004E128 File Offset: 0x0004C328
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_TwistRightInputRpc(RpcParams rpcParams = default(RpcParams))
 	{
@@ -1180,17 +1187,11 @@ public class PlayerInput : NetworkBehaviour
 		{
 			return;
 		}
-		EventManager.TriggerEvent("Event_Server_OnPlayerTwistRightInput", new Dictionary<string, object>
-		{
-			{
-				"player",
-				this.Player
-			}
-		});
+		EventManager.Trigger<PlayerTwistRightInput>(new PlayerTwistRightInput(this.Player));
 		this.TwistRightInput.ServerTick();
 	}
 
-	// Token: 0x060001AF RID: 431 RVA: 0x0000A5E4 File Offset: 0x000087E4
+	// Token: 0x06001DD8 RID: 7640 RVA: 0x0004E23C File Offset: 0x0004C43C
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_ExtendLeftInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1223,7 +1224,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_ExtendLeftInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001B0 RID: 432 RVA: 0x0000A704 File Offset: 0x00008904
+	// Token: 0x06001DD9 RID: 7641 RVA: 0x0004E35C File Offset: 0x0004C55C
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_ExtendLeftInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1253,7 +1254,7 @@ public class PlayerInput : NetworkBehaviour
 		this.ExtendLeftInput.ServerValue = value;
 	}
 
-	// Token: 0x060001B1 RID: 433 RVA: 0x0000A804 File Offset: 0x00008A04
+	// Token: 0x06001DDA RID: 7642 RVA: 0x0004E45C File Offset: 0x0004C65C
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_ExtendRightInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1286,7 +1287,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_ExtendRightInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001B2 RID: 434 RVA: 0x0000A924 File Offset: 0x00008B24
+	// Token: 0x06001DDB RID: 7643 RVA: 0x0004E57C File Offset: 0x0004C77C
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_ExtendRightInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1316,7 +1317,7 @@ public class PlayerInput : NetworkBehaviour
 		this.ExtendRightInput.ServerValue = value;
 	}
 
-	// Token: 0x060001B3 RID: 435 RVA: 0x0000AA24 File Offset: 0x00008C24
+	// Token: 0x06001DDC RID: 7644 RVA: 0x0004E67C File Offset: 0x0004C87C
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_LateralLeftInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1349,7 +1350,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_LateralLeftInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001B4 RID: 436 RVA: 0x0000AB44 File Offset: 0x00008D44
+	// Token: 0x06001DDD RID: 7645 RVA: 0x0004E79C File Offset: 0x0004C99C
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_LateralLeftInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1379,7 +1380,7 @@ public class PlayerInput : NetworkBehaviour
 		this.LateralLeftInput.ServerValue = value;
 	}
 
-	// Token: 0x060001B5 RID: 437 RVA: 0x0000AC44 File Offset: 0x00008E44
+	// Token: 0x06001DDE RID: 7646 RVA: 0x0004E89C File Offset: 0x0004CA9C
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_LateralRightInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1412,7 +1413,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_LateralRightInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001B6 RID: 438 RVA: 0x0000AD64 File Offset: 0x00008F64
+	// Token: 0x06001DDF RID: 7647 RVA: 0x0004E9BC File Offset: 0x0004CBBC
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_LateralRightInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1442,7 +1443,7 @@ public class PlayerInput : NetworkBehaviour
 		this.LateralRightInput.ServerValue = value;
 	}
 
-	// Token: 0x060001B7 RID: 439 RVA: 0x0000AE64 File Offset: 0x00009064
+	// Token: 0x06001DE0 RID: 7648 RVA: 0x0004EABC File Offset: 0x0004CCBC
 	[Rpc(SendTo.Server, DeferLocal = true)]
 	public void Client_TalkInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1475,7 +1476,7 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_TalkInputRpc(value, base.RpcTarget.Everyone);
 	}
 
-	// Token: 0x060001B8 RID: 440 RVA: 0x0000AF84 File Offset: 0x00009184
+	// Token: 0x06001DE1 RID: 7649 RVA: 0x0004EBDC File Offset: 0x0004CDDC
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
 	public void Server_TalkInputRpc(bool value, RpcParams rpcParams = default(RpcParams))
 	{
@@ -1503,29 +1504,19 @@ public class PlayerInput : NetworkBehaviour
 		}
 		this.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 		this.TalkInput.ServerValue = value;
-		EventManager.TriggerEvent("Event_Everyone_OnPlayerTalkInput", new Dictionary<string, object>
-		{
-			{
-				"player",
-				this.Player
-			},
-			{
-				"value",
-				value
-			}
-		});
+		EventManager.Trigger<PlayerTalkInput>(new PlayerTalkInput(this.Player, value));
 	}
 
-	// Token: 0x060001B9 RID: 441 RVA: 0x0000B0B4 File Offset: 0x000092B4
+	// Token: 0x06001DE2 RID: 7650 RVA: 0x0004ECEC File Offset: 0x0004CEEC
 	public void Server_ForceSynchronizeClientId(ulong clientId)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		this.Server_MoveInputRpc(NetworkingUtils.CompressFloatToShort(this.MoveInput.ServerValue.x, -1f, 1f), NetworkingUtils.CompressFloatToShort(this.MoveInput.ServerValue.y, -1f, 1f), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-		this.Server_RaycastOriginAngleInputRpc(NetworkingUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ServerValue.x, this.minimumStickRaycastOriginAngle.x, this.maximumStickRaycastOriginAngle.x), NetworkingUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ServerValue.y, this.minimumStickRaycastOriginAngle.y, this.maximumStickRaycastOriginAngle.y), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-		this.Server_LookAngleInputRpc(NetworkingUtils.CompressFloatToShort(this.LookAngleInput.ServerValue.x, this.minimumLookAngle.x, this.maximumLookAngle.x), NetworkingUtils.CompressFloatToShort(this.LookAngleInput.ServerValue.y, this.minimumLookAngle.y, this.maximumLookAngle.y), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
+		this.Server_MoveInputRpc(NetworkUtils.CompressFloatToShort(this.MoveInput.ServerValue.x, -1f, 1f), NetworkUtils.CompressFloatToShort(this.MoveInput.ServerValue.y, -1f, 1f), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
+		this.Server_RaycastOriginAngleInputRpc(NetworkUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ServerValue.x, this.minimumStickRaycastOriginAngle.x, this.maximumStickRaycastOriginAngle.x), NetworkUtils.CompressFloatToShort(this.StickRaycastOriginAngleInput.ServerValue.y, this.minimumStickRaycastOriginAngle.y, this.maximumStickRaycastOriginAngle.y), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
+		this.Server_LookAngleInputRpc(NetworkUtils.CompressFloatToShort(this.LookAngleInput.ServerValue.x, this.minimumLookAngle.x, this.maximumLookAngle.x), NetworkUtils.CompressFloatToShort(this.LookAngleInput.ServerValue.y, this.minimumLookAngle.y, this.maximumLookAngle.y), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 		this.Server_BladeAngleInputRpc(this.BladeAngleInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 		this.Server_SlideInputRpc(this.SlideInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 		this.Server_SprintInputRpc(this.SprintInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
@@ -1538,13 +1529,56 @@ public class PlayerInput : NetworkBehaviour
 		this.Server_TalkInputRpc(this.TalkInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 	}
 
-	// Token: 0x060001BB RID: 443 RVA: 0x0000B604 File Offset: 0x00009804
+	// Token: 0x06001DE3 RID: 7651 RVA: 0x0004EF96 File Offset: 0x0004D196
+	private void Start()
+	{
+		this.InitialLookAngle = SettingsManager.CameraAngle;
+	}
+
+	// Token: 0x06001DE4 RID: 7652 RVA: 0x0004EFA4 File Offset: 0x0004D1A4
+	private void OnPlayerBodySpawned(PlayerBodySpawned message)
+	{
+		PlayerBody playerBody = message.PlayerBody;
+		if (playerBody.Player.IsLocalPlayer)
+		{
+			this.ResetInputs(playerBody.Player.Handedness);
+		}
+	}
+
+	// Token: 0x06001DE5 RID: 7653 RVA: 0x0004EFD8 File Offset: 0x0004D1D8
+	private void OnPlayerHandednessChanged(PlayerHandednessChanged message)
+	{
+		Player player = message.Player;
+		if (player.IsLocalPlayer)
+		{
+			this.ResetInputs(player.Handedness);
+		}
+	}
+
+	// Token: 0x06001DE6 RID: 7654 RVA: 0x0004F004 File Offset: 0x0004D204
+	private void OnClientSceneSynchronizeComplete(ClientSceneSynchronizeComplete message)
+	{
+		ulong clientId = message.ClientId;
+		if (clientId == 0UL)
+		{
+			return;
+		}
+		this.Server_ForceSynchronizeClientId(clientId);
+	}
+
+	// Token: 0x06001DE7 RID: 7655 RVA: 0x0004F024 File Offset: 0x0004D224
+	private void OnCameraAngleChanged(CameraAngleChanged message)
+	{
+		this.InitialLookAngle = message.NewValue;
+	}
+
+	// Token: 0x06001DE9 RID: 7657 RVA: 0x0004F2D8 File Offset: 0x0004D4D8
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x060001BC RID: 444 RVA: 0x0000B61C File Offset: 0x0000981C
+	// Token: 0x06001DEA RID: 7658 RVA: 0x0004F2F0 File Offset: 0x0004D4F0
 	protected override void __initializeRpcs()
 	{
 		base.__registerRpc(2880114289U, new NetworkBehaviour.RpcReceiveHandler(global::PlayerInput.__rpc_handler_2880114289), "Client_MoveInputRpc", RpcInvokePermission.Everyone);
@@ -1582,7 +1616,7 @@ public class PlayerInput : NetworkBehaviour
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x060001BD RID: 445 RVA: 0x0000BA54 File Offset: 0x00009C54
+	// Token: 0x06001DEB RID: 7659 RVA: 0x0004F728 File Offset: 0x0004D928
 	private static void __rpc_handler_2880114289(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1600,7 +1634,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001BE RID: 446 RVA: 0x0000BAD8 File Offset: 0x00009CD8
+	// Token: 0x06001DEC RID: 7660 RVA: 0x0004F7AC File Offset: 0x0004D9AC
 	private static void __rpc_handler_2371540155(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1618,7 +1652,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001BF RID: 447 RVA: 0x0000BB5C File Offset: 0x00009D5C
+	// Token: 0x06001DED RID: 7661 RVA: 0x0004F830 File Offset: 0x0004DA30
 	private static void __rpc_handler_4145643342(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1636,7 +1670,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C0 RID: 448 RVA: 0x0000BBE0 File Offset: 0x00009DE0
+	// Token: 0x06001DEE RID: 7662 RVA: 0x0004F8B4 File Offset: 0x0004DAB4
 	private static void __rpc_handler_3031376689(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1654,7 +1688,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C1 RID: 449 RVA: 0x0000BC64 File Offset: 0x00009E64
+	// Token: 0x06001DEF RID: 7663 RVA: 0x0004F938 File Offset: 0x0004DB38
 	private static void __rpc_handler_2301322626(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1672,7 +1706,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C2 RID: 450 RVA: 0x0000BCE8 File Offset: 0x00009EE8
+	// Token: 0x06001DF0 RID: 7664 RVA: 0x0004F9BC File Offset: 0x0004DBBC
 	private static void __rpc_handler_1047632353(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1690,7 +1724,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C3 RID: 451 RVA: 0x0000BD6C File Offset: 0x00009F6C
+	// Token: 0x06001DF1 RID: 7665 RVA: 0x0004FA40 File Offset: 0x0004DC40
 	private static void __rpc_handler_4018011136(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1706,7 +1740,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C4 RID: 452 RVA: 0x0000BDEC File Offset: 0x00009FEC
+	// Token: 0x06001DF2 RID: 7666 RVA: 0x0004FAC0 File Offset: 0x0004DCC0
 	private static void __rpc_handler_817646686(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1722,7 +1756,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C5 RID: 453 RVA: 0x0000BE6C File Offset: 0x0000A06C
+	// Token: 0x06001DF3 RID: 7667 RVA: 0x0004FB40 File Offset: 0x0004DD40
 	private static void __rpc_handler_3775351339(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1738,7 +1772,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C6 RID: 454 RVA: 0x0000BEEC File Offset: 0x0000A0EC
+	// Token: 0x06001DF4 RID: 7668 RVA: 0x0004FBC0 File Offset: 0x0004DDC0
 	private static void __rpc_handler_4107840079(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1754,7 +1788,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C7 RID: 455 RVA: 0x0000BF6C File Offset: 0x0000A16C
+	// Token: 0x06001DF5 RID: 7669 RVA: 0x0004FC40 File Offset: 0x0004DE40
 	private static void __rpc_handler_3297803930(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1770,7 +1804,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C8 RID: 456 RVA: 0x0000BFEC File Offset: 0x0000A1EC
+	// Token: 0x06001DF6 RID: 7670 RVA: 0x0004FCC0 File Offset: 0x0004DEC0
 	private static void __rpc_handler_778340344(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1786,7 +1820,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001C9 RID: 457 RVA: 0x0000C06C File Offset: 0x0000A26C
+	// Token: 0x06001DF7 RID: 7671 RVA: 0x0004FD40 File Offset: 0x0004DF40
 	private static void __rpc_handler_3231418942(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1802,7 +1836,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001CA RID: 458 RVA: 0x0000C0EC File Offset: 0x0000A2EC
+	// Token: 0x06001DF8 RID: 7672 RVA: 0x0004FDC0 File Offset: 0x0004DFC0
 	private static void __rpc_handler_2722698928(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1818,7 +1852,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001CB RID: 459 RVA: 0x0000C16C File Offset: 0x0000A36C
+	// Token: 0x06001DF9 RID: 7673 RVA: 0x0004FE40 File Offset: 0x0004E040
 	private static void __rpc_handler_894150284(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1834,7 +1868,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001CC RID: 460 RVA: 0x0000C1EC File Offset: 0x0000A3EC
+	// Token: 0x06001DFA RID: 7674 RVA: 0x0004FEC0 File Offset: 0x0004E0C0
 	private static void __rpc_handler_3779091983(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1850,7 +1884,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001CD RID: 461 RVA: 0x0000C26C File Offset: 0x0000A46C
+	// Token: 0x06001DFB RID: 7675 RVA: 0x0004FF40 File Offset: 0x0004E140
 	private static void __rpc_handler_566720222(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1864,7 +1898,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001CE RID: 462 RVA: 0x0000C2CC File Offset: 0x0000A4CC
+	// Token: 0x06001DFC RID: 7676 RVA: 0x0004FFA0 File Offset: 0x0004E1A0
 	private static void __rpc_handler_212770831(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1880,7 +1914,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001CF RID: 463 RVA: 0x0000C34C File Offset: 0x0000A54C
+	// Token: 0x06001DFD RID: 7677 RVA: 0x00050020 File Offset: 0x0004E220
 	private static void __rpc_handler_1929006103(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1894,7 +1928,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D0 RID: 464 RVA: 0x0000C3AC File Offset: 0x0000A5AC
+	// Token: 0x06001DFE RID: 7678 RVA: 0x00050080 File Offset: 0x0004E280
 	private static void __rpc_handler_3135613427(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1908,7 +1942,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D1 RID: 465 RVA: 0x0000C40C File Offset: 0x0000A60C
+	// Token: 0x06001DFF RID: 7679 RVA: 0x000500E0 File Offset: 0x0004E2E0
 	private static void __rpc_handler_4104804754(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1922,7 +1956,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D2 RID: 466 RVA: 0x0000C46C File Offset: 0x0000A66C
+	// Token: 0x06001E00 RID: 7680 RVA: 0x00050140 File Offset: 0x0004E340
 	private static void __rpc_handler_2735818857(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1936,7 +1970,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D3 RID: 467 RVA: 0x0000C4CC File Offset: 0x0000A6CC
+	// Token: 0x06001E01 RID: 7681 RVA: 0x000501A0 File Offset: 0x0004E3A0
 	private static void __rpc_handler_537498773(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1952,7 +1986,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D4 RID: 468 RVA: 0x0000C54C File Offset: 0x0000A74C
+	// Token: 0x06001E02 RID: 7682 RVA: 0x00050220 File Offset: 0x0004E420
 	private static void __rpc_handler_3288109408(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1968,7 +2002,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D5 RID: 469 RVA: 0x0000C5CC File Offset: 0x0000A7CC
+	// Token: 0x06001E03 RID: 7683 RVA: 0x000502A0 File Offset: 0x0004E4A0
 	private static void __rpc_handler_4044541524(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -1984,7 +2018,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D6 RID: 470 RVA: 0x0000C64C File Offset: 0x0000A84C
+	// Token: 0x06001E04 RID: 7684 RVA: 0x00050320 File Offset: 0x0004E520
 	private static void __rpc_handler_152722375(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2000,7 +2034,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D7 RID: 471 RVA: 0x0000C6CC File Offset: 0x0000A8CC
+	// Token: 0x06001E05 RID: 7685 RVA: 0x000503A0 File Offset: 0x0004E5A0
 	private static void __rpc_handler_867760499(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2016,7 +2050,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D8 RID: 472 RVA: 0x0000C74C File Offset: 0x0000A94C
+	// Token: 0x06001E06 RID: 7686 RVA: 0x00050420 File Offset: 0x0004E620
 	private static void __rpc_handler_1623507309(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2032,7 +2066,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001D9 RID: 473 RVA: 0x0000C7CC File Offset: 0x0000A9CC
+	// Token: 0x06001E07 RID: 7687 RVA: 0x000504A0 File Offset: 0x0004E6A0
 	private static void __rpc_handler_2139362476(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2048,7 +2082,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001DA RID: 474 RVA: 0x0000C84C File Offset: 0x0000AA4C
+	// Token: 0x06001E08 RID: 7688 RVA: 0x00050520 File Offset: 0x0004E720
 	private static void __rpc_handler_3221925618(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2064,7 +2098,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001DB RID: 475 RVA: 0x0000C8CC File Offset: 0x0000AACC
+	// Token: 0x06001E09 RID: 7689 RVA: 0x000505A0 File Offset: 0x0004E7A0
 	private static void __rpc_handler_1563095812(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2080,7 +2114,7 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001DC RID: 476 RVA: 0x0000C94C File Offset: 0x0000AB4C
+	// Token: 0x06001E0A RID: 7690 RVA: 0x00050620 File Offset: 0x0004E820
 	private static void __rpc_handler_3713736028(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
@@ -2096,122 +2130,143 @@ public class PlayerInput : NetworkBehaviour
 		target.__rpc_exec_stage = NetworkBehaviour.__RpcExecStage.Send;
 	}
 
-	// Token: 0x060001DD RID: 477 RVA: 0x0000C9CA File Offset: 0x0000ABCA
+	// Token: 0x06001E0B RID: 7691 RVA: 0x0005069E File Offset: 0x0004E89E
 	protected internal override string __getTypeName()
 	{
 		return "PlayerInput";
 	}
 
-	// Token: 0x04000129 RID: 297
+	// Token: 0x04000B00 RID: 2816
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x04000B01 RID: 2817
 	[Header("Settings")]
 	[SerializeField]
 	private Vector3 initialLookAngle = new Vector3(30f, 0f, 0f);
 
-	// Token: 0x0400012A RID: 298
+	// Token: 0x04000B02 RID: 2818
 	[Space(20f)]
 	[SerializeField]
 	private Vector2 initialStickRaycastOriginAngle = new Vector2(40f, 80f);
 
-	// Token: 0x0400012B RID: 299
+	// Token: 0x04000B03 RID: 2819
 	[SerializeField]
 	private Vector2 minimumStickRaycastOriginAngle = new Vector2(-25f, -92.5f);
 
-	// Token: 0x0400012C RID: 300
+	// Token: 0x04000B04 RID: 2820
 	[SerializeField]
 	private Vector2 maximumStickRaycastOriginAngle = new Vector2(80f, 92.5f);
 
-	// Token: 0x0400012D RID: 301
+	// Token: 0x04000B05 RID: 2821
 	[Space(20f)]
 	[SerializeField]
 	private Vector2 minimumLookAngle = new Vector2(-25f, -135f);
 
-	// Token: 0x0400012E RID: 302
+	// Token: 0x04000B06 RID: 2822
 	[SerializeField]
 	private Vector2 maximumLookAngle = new Vector2(75f, 135f);
 
-	// Token: 0x0400012F RID: 303
+	// Token: 0x04000B07 RID: 2823
 	[Space(20f)]
 	[SerializeField]
 	private int minimumBladeAngle = -4;
 
-	// Token: 0x04000130 RID: 304
+	// Token: 0x04000B08 RID: 2824
 	[SerializeField]
 	private int maximumBladeAngle = 4;
 
-	// Token: 0x04000131 RID: 305
+	// Token: 0x04000B09 RID: 2825
+	[NonSerialized]
 	public NetworkedInput<Vector2> MoveInput = new NetworkedInput<Vector2>(default(Vector2), null, null);
 
-	// Token: 0x04000132 RID: 306
+	// Token: 0x04000B0A RID: 2826
+	[NonSerialized]
 	public NetworkedInput<Vector2> StickRaycastOriginAngleInput = new NetworkedInput<Vector2>(default(Vector2), (Vector2 lastSentValue, Vector2 clientValue) => Vector2.Distance(lastSentValue, clientValue) > 0.1f, null);
 
-	// Token: 0x04000133 RID: 307
+	// Token: 0x04000B0B RID: 2827
+	[NonSerialized]
 	public NetworkedInput<Vector2> LookAngleInput = new NetworkedInput<Vector2>(default(Vector2), (Vector2 lastSentValue, Vector2 clientValue) => Vector2.Distance(lastSentValue, clientValue) > 0.1f, null);
 
-	// Token: 0x04000134 RID: 308
+	// Token: 0x04000B0C RID: 2828
+	[NonSerialized]
 	public NetworkedInput<sbyte> BladeAngleInput = new NetworkedInput<sbyte>(0, null, null);
 
-	// Token: 0x04000135 RID: 309
+	// Token: 0x04000B0D RID: 2829
+	[NonSerialized]
 	public NetworkedInput<bool> SlideInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000136 RID: 310
+	// Token: 0x04000B0E RID: 2830
+	[NonSerialized]
 	public NetworkedInput<bool> SprintInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000137 RID: 311
+	// Token: 0x04000B0F RID: 2831
+	[NonSerialized]
 	public NetworkedInput<bool> TrackInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000138 RID: 312
+	// Token: 0x04000B10 RID: 2832
+	[NonSerialized]
 	public NetworkedInput<bool> LookInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000139 RID: 313
+	// Token: 0x04000B11 RID: 2833
+	[NonSerialized]
 	public NetworkedInput<byte> JumpInput = new NetworkedInput<byte>(0, null, (byte lastReceivedValue, double lastReceivedTime, byte serverValue) => Time.timeAsDouble - lastReceivedTime > 0.5);
 
-	// Token: 0x0400013A RID: 314
+	// Token: 0x04000B12 RID: 2834
+	[NonSerialized]
 	public NetworkedInput<bool> StopInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x0400013B RID: 315
+	// Token: 0x04000B13 RID: 2835
+	[NonSerialized]
 	public NetworkedInput<byte> TwistLeftInput = new NetworkedInput<byte>(0, null, (byte lastReceivedValue, double lastReceivedTime, byte serverValue) => Time.timeAsDouble - lastReceivedTime > 0.5);
 
-	// Token: 0x0400013C RID: 316
+	// Token: 0x04000B14 RID: 2836
+	[NonSerialized]
 	public NetworkedInput<byte> TwistRightInput = new NetworkedInput<byte>(0, null, (byte lastReceivedValue, double lastReceivedTime, byte serverValue) => Time.timeAsDouble - lastReceivedTime > 0.5);
 
-	// Token: 0x0400013D RID: 317
+	// Token: 0x04000B15 RID: 2837
+	[NonSerialized]
 	public NetworkedInput<byte> DashLeftInput = new NetworkedInput<byte>(0, null, (byte lastReceivedValue, double lastReceivedTime, byte serverValue) => Time.timeAsDouble - lastReceivedTime > 0.25);
 
-	// Token: 0x0400013E RID: 318
+	// Token: 0x04000B16 RID: 2838
+	[NonSerialized]
 	public NetworkedInput<byte> DashRightInput = new NetworkedInput<byte>(0, null, (byte lastReceivedValue, double lastReceivedTime, byte serverValue) => Time.timeAsDouble - lastReceivedTime > 0.25);
 
-	// Token: 0x0400013F RID: 319
+	// Token: 0x04000B17 RID: 2839
+	[NonSerialized]
 	public NetworkedInput<bool> ExtendLeftInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000140 RID: 320
+	// Token: 0x04000B18 RID: 2840
+	[NonSerialized]
 	public NetworkedInput<bool> ExtendRightInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000141 RID: 321
+	// Token: 0x04000B19 RID: 2841
+	[NonSerialized]
 	public NetworkedInput<bool> LateralLeftInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000142 RID: 322
+	// Token: 0x04000B1A RID: 2842
+	[NonSerialized]
 	public NetworkedInput<bool> LateralRightInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000143 RID: 323
+	// Token: 0x04000B1B RID: 2843
+	[NonSerialized]
 	public NetworkedInput<bool> TalkInput = new NetworkedInput<bool>(false, null, null);
 
-	// Token: 0x04000144 RID: 324
+	// Token: 0x04000B1C RID: 2844
 	[HideInInspector]
 	public Player Player;
 
-	// Token: 0x04000145 RID: 325
-	[HideInInspector]
-	public int TickRate = 200;
-
-	// Token: 0x04000146 RID: 326
+	// Token: 0x04000B1D RID: 2845
 	private float bladeAngleBuffer;
 
-	// Token: 0x04000147 RID: 327
+	// Token: 0x04000B1E RID: 2846
 	private bool shouldUpdateInputs;
 
-	// Token: 0x04000148 RID: 328
+	// Token: 0x04000B1F RID: 2847
 	private bool shouldTickInputs;
 
-	// Token: 0x04000149 RID: 329
+	// Token: 0x04000B20 RID: 2848
 	private float tickAccumulator;
+
+	// Token: 0x04000B21 RID: 2849
+	private InputLatencySimulator latencySimulator;
 }

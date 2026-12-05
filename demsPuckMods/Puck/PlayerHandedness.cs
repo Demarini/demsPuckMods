@@ -1,12 +1,12 @@
 ﻿using System;
 
-// Token: 0x02000046 RID: 70
+// Token: 0x02000319 RID: 793
 public enum PlayerHandedness
 {
-	// Token: 0x0400016B RID: 363
+	// Token: 0x04000A59 RID: 2649
 	None,
-	// Token: 0x0400016C RID: 364
+	// Token: 0x04000A5A RID: 2650
 	Left,
-	// Token: 0x0400016D RID: 365
+	// Token: 0x04000A5B RID: 2651
 	Right
 }

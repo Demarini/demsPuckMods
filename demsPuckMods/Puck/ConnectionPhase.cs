@@ -1,12 +1,16 @@
 ﻿using System;
 
-// Token: 0x020000AD RID: 173
+// Token: 0x020001F1 RID: 497
 public enum ConnectionPhase
 {
-	// Token: 0x04000369 RID: 873
+	// Token: 0x04000525 RID: 1317
 	Disconnected,
-	// Token: 0x0400036A RID: 874
+	// Token: 0x04000526 RID: 1318
+	RequestingTicket,
+	// Token: 0x04000527 RID: 1319
 	Connecting,
-	// Token: 0x0400036B RID: 875
+	// Token: 0x04000528 RID: 1320
+	Synchronizing,
+	// Token: 0x04000529 RID: 1321
 	Connected
 }

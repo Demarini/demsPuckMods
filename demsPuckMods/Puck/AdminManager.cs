@@ -1,123 +1,67 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
+using Unity.Scripting.LifecycleManagement;
 
-// Token: 0x02000119 RID: 281
+// Token: 0x02000419 RID: 1049
 public class AdminManager : MonoBehaviourSingleton<AdminManager>
 {
-	// Token: 0x060007C0 RID: 1984 RVA: 0x000261C8 File Offset: 0x000243C8
+	// Token: 0x06002428 RID: 9256 RVA: 0x00064134 File Offset: 0x00062334
 	public override void Awake()
 	{
 		base.Awake();
-		this.adminSteamIdsFilePath = (Utils.GetCommandLineArgument("--adminSteamIdsPath", null) ?? "./admin_steam_ids.json");
-		this.adminSteamIdsFilePath = Path.GetFullPath(this.adminSteamIdsFilePath);
+		this.eventListener.Subscribe<ServerStarted>(new Action<ServerStarted>(this.OnServerStarted));
+		this.eventListener.Subscribe<ServerStopped>(new Action<ServerStopped>(this.OnServerStopped));
+		this.adminSteamIds = new ModerationListFile(AdminManager.Logger, "admin Steam IDs", "--adminSteamIdsPath", "./admin_steam_ids.json");
+		this.adminSteamIds.Reloaded += this.OnAdminSteamIdsReloaded;
 	}
 
-	// Token: 0x060007C1 RID: 1985 RVA: 0x000261FB File Offset: 0x000243FB
-	public void Dispose()
+	// Token: 0x06002429 RID: 9257 RVA: 0x000641AB File Offset: 0x000623AB
+	private void UnloadLists()
 	{
-		this.adminSteamIds.Clear();
-		if (this.adminSteamIdsWatcher != null)
+		this.adminSteamIds.Unload();
+	}
+
+	// Token: 0x0600242A RID: 9258 RVA: 0x000641B8 File Offset: 0x000623B8
+	public bool IsServerAdmin(ulong clientId, string steamId)
+	{
+		return clientId == 0UL || this.adminSteamIds.Contains(steamId);
+	}
+
+	// Token: 0x0600242B RID: 9259 RVA: 0x000641CB File Offset: 0x000623CB
+	private void OnDestroy()
+	{
+		this.eventListener.Dispose();
+	}
+
+	// Token: 0x0600242C RID: 9260 RVA: 0x000641D8 File Offset: 0x000623D8
+	private void OnServerStarted(ServerStarted message)
+	{
+		this.adminSteamIds.Load();
+	}
+
+	// Token: 0x0600242D RID: 9261 RVA: 0x000641E5 File Offset: 0x000623E5
+	private void OnServerStopped(ServerStopped message)
+	{
+		this.UnloadLists();
+	}
+
+	// Token: 0x0600242E RID: 9262 RVA: 0x000641F0 File Offset: 0x000623F0
+	private void OnAdminSteamIdsReloaded()
+	{
+		IReadOnlyList<Player> players = PlayerRegistry.GetPlayers(false);
+		for (int i = 0; i < players.Count; i++)
 		{
-			this.adminSteamIdsWatcher.Dispose();
-			this.adminSteamIdsWatcher = null;
+			players[i].Server_SetIsServerAdmin(this.IsServerAdmin(players[i].OwnerClientId, players[i].SteamId));
 		}
 	}
 
-	// Token: 0x060007C2 RID: 1986 RVA: 0x00026224 File Offset: 0x00024424
-	public void LoadAdminSteamIds()
-	{
-		if (!File.Exists(this.adminSteamIdsFilePath))
-		{
-			AdminManager.Logger.Warning("Admin steam ids file not found at " + this.adminSteamIdsFilePath + ", creating default...");
-			File.AppendAllText(this.adminSteamIdsFilePath, JsonSerializer.Serialize<List<string>>(new List<string>(), new JsonSerializerOptions
-			{
-				WriteIndented = true
-			}));
-		}
-		this.ReadAdminSteamIds();
-		this.WatchAdminSteamIds(this.adminSteamIdsFilePath);
-	}
-
-	// Token: 0x060007C3 RID: 1987 RVA: 0x00026290 File Offset: 0x00024490
-	public void SaveAdminSteamIds()
-	{
-		File.WriteAllText(this.adminSteamIdsFilePath, JsonSerializer.Serialize<List<string>>(this.adminSteamIds, new JsonSerializerOptions
-		{
-			WriteIndented = true
-		}));
-	}
-
-	// Token: 0x060007C4 RID: 1988 RVA: 0x000262B4 File Offset: 0x000244B4
-	public void ReadAdminSteamIds()
-	{
-		string json = File.ReadAllText(this.adminSteamIdsFilePath);
-		this.adminSteamIds = JsonSerializer.Deserialize<List<string>>(json, null);
-	}
-
-	// Token: 0x060007C5 RID: 1989 RVA: 0x000262DC File Offset: 0x000244DC
-	public void WatchAdminSteamIds(string adminSteamIdsFilePath)
-	{
-		if (this.adminSteamIdsWatcher != null)
-		{
-			return;
-		}
-		string fileName = Path.GetFileName(adminSteamIdsFilePath);
-		string path = adminSteamIdsFilePath.Replace(fileName, string.Empty);
-		this.adminSteamIdsWatcher = new FileSystemWatcher(path);
-		this.adminSteamIdsWatcher.NotifyFilter = NotifyFilters.LastWrite;
-		this.adminSteamIdsWatcher.Filter = fileName;
-		this.adminSteamIdsWatcher.EnableRaisingEvents = true;
-		this.adminSteamIdsWatcher.Changed += this.OnAdminSteamIdsFileChanged;
-		AdminManager.Logger.Info("Watching admin Steam IDs file " + fileName);
-	}
-
-	// Token: 0x060007C6 RID: 1990 RVA: 0x00026364 File Offset: 0x00024564
-	private void OnAdminSteamIdsFileChanged(object sender, FileSystemEventArgs e)
-	{
-		AdminManager.Logger.Info("Admin Steam IDs file changed: " + e.FullPath);
-		string json = File.ReadAllText(e.FullPath);
-		this.adminSteamIds = JsonSerializer.Deserialize<List<string>>(json, null);
-	}
-
-	// Token: 0x060007C7 RID: 1991 RVA: 0x000263A4 File Offset: 0x000245A4
-	public void AddAdminSteamId(string steamId)
-	{
-		if (this.adminSteamIds.Contains(steamId))
-		{
-			return;
-		}
-		this.adminSteamIds.Add(steamId);
-		this.SaveAdminSteamIds();
-	}
-
-	// Token: 0x060007C8 RID: 1992 RVA: 0x000263C7 File Offset: 0x000245C7
-	public void RemoveAdminSteamId(string steamId)
-	{
-		if (!this.adminSteamIds.Contains(steamId))
-		{
-			return;
-		}
-		this.adminSteamIds.Remove(steamId);
-		this.SaveAdminSteamIds();
-	}
-
-	// Token: 0x060007C9 RID: 1993 RVA: 0x000263EB File Offset: 0x000245EB
-	public bool IsSteamIdAdmin(string steamId)
-	{
-		return this.adminSteamIds.Contains(steamId);
-	}
-
-	// Token: 0x040004BC RID: 1212
+	// Token: 0x04000F0C RID: 3852
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("AdminManager");
 
-	// Token: 0x040004BD RID: 1213
-	private List<string> adminSteamIds = new List<string>();
+	// Token: 0x04000F0D RID: 3853
+	private readonly EventListener eventListener = new EventListener();
 
-	// Token: 0x040004BE RID: 1214
-	private string adminSteamIdsFilePath;
-
-	// Token: 0x040004BF RID: 1215
-	private FileSystemWatcher adminSteamIdsWatcher;
+	// Token: 0x04000F0E RID: 3854
+	private ModerationListFile adminSteamIds;
 }

@@ -1,13 +1,13 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000029 RID: 41
+// Token: 0x0200003F RID: 63
 [Serializable]
 public class Mustache
 {
-	// Token: 0x04000094 RID: 148
+	// Token: 0x040000ED RID: 237
 	public int ID;
 
-	// Token: 0x04000095 RID: 149
+	// Token: 0x040000EE RID: 238
 	public GameObject GameObject;
 }

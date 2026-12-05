@@ -1,49 +1,57 @@
 ﻿using System;
 
-// Token: 0x0200007C RID: 124
-public class PublicGameMode<TConfig> : StandardGameMode<TConfig> where TConfig : PublicGameModeConfig, new()
+// Token: 0x0200022D RID: 557
+public class PublicGameMode<TConfig> : StandardGameMode<!0> where TConfig : PublicGameModeConfig, new()
 {
-	// Token: 0x06000439 RID: 1081 RVA: 0x00016EBC File Offset: 0x000150BC
+	// Token: 0x0600114C RID: 4428 RVA: 0x00027ADB File Offset: 0x00025CDB
 	public PublicGameMode(string defaultConfigFilePath, string configFilePathCliArgument = null, string configCliArgument = null, string configEnvVariable = null) : base(defaultConfigFilePath, configFilePathCliArgument, configCliArgument, configEnvVariable)
 	{
 	}
 
-	// Token: 0x0600043A RID: 1082 RVA: 0x00016ECC File Offset: 0x000150CC
-	protected override void OnWarmupTimedOut()
+	// Token: 0x0600114D RID: 4429 RVA: 0x00027AE8 File Offset: 0x00025CE8
+	protected override void HandleWarmupTimedOut()
 	{
-		if (this.PlayerManager.GetPlayersByTeam(PlayerTeam.Blue, false).Count == 0 || this.PlayerManager.GetPlayersByTeam(PlayerTeam.Red, false).Count == 0)
+		if (this.CanLeaveWarmup && (PlayerRegistry.CountPlayersByTeam(PlayerTeam.Blue) == 0 || PlayerRegistry.CountPlayersByTeam(PlayerTeam.Red) == 0))
 		{
 			this.GameManager.Server_SetGameState(new GamePhase?(GamePhase.Warmup), new int?(base.Config.phaseDurationMap[GamePhase.Warmup]), null, null, null, null);
 			this.ChatManager.Server_BroadcastChatMessage("Not enough players to start the game. Extending warmup...", "#ffe97f");
 			return;
 		}
-		base.OnWarmupTimedOut();
+		base.HandleWarmupTimedOut();
 	}
 
-	// Token: 0x0600043B RID: 1083 RVA: 0x00016F70 File Offset: 0x00015170
-	protected override void OnPlayerJoined(Player player)
+	// Token: 0x0600114E RID: 4430 RVA: 0x00027B7C File Offset: 0x00025D7C
+	protected override void HandlePlayerJoined(Player player)
 	{
-		base.OnPlayerJoined(player);
-		if (base.CanPlayerEnterPhase(player, PlayerPhase.TeamSelect))
+		base.HandlePlayerJoined(player);
+		if (this.AllowTeamAndPositionChanges && base.CanPlayerEnterPhase(player, PlayerPhase.TeamSelect))
 		{
 			player.Server_SetGameState(new PlayerPhase?(PlayerPhase.TeamSelect), null, null, null);
 		}
 	}
 
-	// Token: 0x0600043C RID: 1084 RVA: 0x00016FB8 File Offset: 0x000151B8
-	protected override void OnPlayerRequestTeamSelect(Player player)
+	// Token: 0x0600114F RID: 4431 RVA: 0x00027BCC File Offset: 0x00025DCC
+	protected override void HandlePlayerTeamSelectRequested(Player player)
 	{
-		base.OnPlayerRequestTeamSelect(player);
+		base.HandlePlayerTeamSelectRequested(player);
+		if (!this.AllowTeamAndPositionChanges)
+		{
+			return;
+		}
 		if (base.CanPlayerEnterPhase(player, PlayerPhase.TeamSelect))
 		{
 			player.Server_SetGameState(new PlayerPhase?(PlayerPhase.TeamSelect), new PlayerTeam?(PlayerTeam.None), null, null);
 		}
 	}
 
-	// Token: 0x0600043D RID: 1085 RVA: 0x00016FFC File Offset: 0x000151FC
-	protected override void OnPlayerRequestTeam(Player player, PlayerTeam team)
+	// Token: 0x06001150 RID: 4432 RVA: 0x00027C18 File Offset: 0x00025E18
+	protected override void HandlePlayerTeamChangeRequested(Player player, PlayerTeam team)
 	{
-		base.OnPlayerRequestTeam(player, team);
+		base.HandlePlayerTeamChangeRequested(player, team);
+		if (!this.AllowTeamAndPositionChanges)
+		{
+			return;
+		}
 		if (team - PlayerTeam.Blue > 1)
 		{
 			if (team != PlayerTeam.Spectator)
@@ -73,88 +81,51 @@ public class PublicGameMode<TConfig> : StandardGameMode<TConfig> where TConfig :
 		}
 	}
 
-	// Token: 0x0600043E RID: 1086 RVA: 0x000170D8 File Offset: 0x000152D8
-	protected override void OnVoteRemoved(Vote vote)
+	// Token: 0x06001151 RID: 4433 RVA: 0x00027CFC File Offset: 0x00025EFC
+	private void CastOrStartMatchVote(Player player, string name, string title, string description, string question, Action enact)
 	{
-		base.OnVoteRemoved(vote);
-		if (!vote.Passed)
+		base.CastOrStartVote(player, new VoteProposal(name, title, description, question, new PlayerTeam[]
 		{
-			return;
-		}
-		string name = vote.Name;
-		if (name == "start")
-		{
-			this.StartGame(GamePhase.PreGame);
-			return;
-		}
-		if (!(name == "warmup"))
-		{
-			return;
-		}
-		this.StartGame(GamePhase.Warmup);
+			PlayerTeam.Blue,
+			PlayerTeam.Red
+		}, enact, ""));
 	}
 
-	// Token: 0x0600043F RID: 1087 RVA: 0x00017128 File Offset: 0x00015328
-	protected override void OnChatCommand(Player player, string command, string[] args)
+	// Token: 0x06001152 RID: 4434 RVA: 0x00027D30 File Offset: 0x00025F30
+	protected override void RegisterChatCommands()
 	{
-		if (!(command == "/vs") && !(command == "/votestart"))
+		base.RegisterChatCommands();
+		if (!this.CanLeaveWarmup)
 		{
-			if (!(command == "/vw") && !(command == "/votewarmup"))
-			{
-				base.OnChatCommand(player, command, args);
-				return;
-			}
-			if (player.Team != PlayerTeam.Blue && player.Team != PlayerTeam.Red)
-			{
-				this.ChatManager.Server_SendChatMessage("You must be on a team to start this vote", "#e74c3c", new ulong[]
-				{
-					player.OwnerClientId
-				});
-				return;
-			}
-			Vote vote = this.VoteManager.Server_GetTeamVoteByName("warmup", player.Team);
-			if (vote != null)
-			{
-				vote.CastVote(player.SteamId.Value.ToString(), true);
-				return;
-			}
-			this.VoteManager.Server_AddVote("warmup", "Warmup", "use /vw or /votewarmup", new PlayerTeam[]
-			{
-				PlayerTeam.Blue,
-				PlayerTeam.Red
-			}, 30f, player.SteamId.Value.ToString(), Utils.GetVoteMajority(this.PlayerManager.GetPlayersByTeams(new PlayerTeam[]
-			{
-				PlayerTeam.Blue,
-				PlayerTeam.Red
-			}, false).Count), null);
 			return;
 		}
-		else
+		base.ChatCommands.Add(new ChatCommand(new string[]
 		{
-			if (player.Team != PlayerTeam.Blue && player.Team != PlayerTeam.Red)
-			{
-				this.ChatManager.Server_SendChatMessage("You must be on a team to start this vote", "#e74c3c", new ulong[]
-				{
-					player.OwnerClientId
-				});
-				return;
-			}
-			Vote vote2 = this.VoteManager.Server_GetTeamVoteByName("start", player.Team);
-			if (vote2 != null)
-			{
-				vote2.CastVote(player.SteamId.Value.ToString(), true);
-				return;
-			}
-			this.VoteManager.Server_AddVote("start", "Start", "use /vs or /votestart", new PlayerTeam[]
-			{
-				PlayerTeam.Blue,
-				PlayerTeam.Red
-			}, 30f, player.SteamId.Value.ToString(), Utils.GetVoteMajority(this.PlayerManager.GetPlayersByTeams(new PlayerTeam[]
-			{
-				PlayerTeam.Blue,
-				PlayerTeam.Red
-			}, false).Count), null);
-			return;
-		}
+			"/vs",
+			"/votestart"
+		}, "", "Start a vote to start the game", new Action<Player, string[]>(this.RunVoteStartCommand), PlayerPermission.Everyone, 0));
+		base.ChatCommands.Add(new ChatCommand(new string[]
+		{
+			"/vw",
+			"/votewarmup"
+		}, "", "Start a vote to return to warmup", new Action<Player, string[]>(this.RunVoteWarmupCommand), PlayerPermission.Everyone, 0));
+	}
+
+	// Token: 0x06001153 RID: 4435 RVA: 0x00027DC8 File Offset: 0x00025FC8
+	private void RunVoteStartCommand(Player player, string[] args)
+	{
+		this.CastOrStartMatchVote(player, "start", "Start", "use /vs or /votestart", "Start the game?", delegate
+		{
+			this.StartGame(GamePhase.PreGame);
+		});
+	}
+
+	// Token: 0x06001154 RID: 4436 RVA: 0x00027DF1 File Offset: 0x00025FF1
+	private void RunVoteWarmupCommand(Player player, string[] args)
+	{
+		this.CastOrStartMatchVote(player, "warmup", "Warmup", "use /vw or /votewarmup", "Return to warmup?", delegate
+		{
+			this.StartGame(GamePhase.Warmup);
+		});
 	}
 }

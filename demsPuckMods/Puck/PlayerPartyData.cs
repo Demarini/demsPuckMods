@@ -1,25 +1,25 @@
 ﻿using System;
 
-// Token: 0x02000228 RID: 552
+// Token: 0x02000072 RID: 114
 public class PlayerPartyData
 {
-	// Token: 0x1700014E RID: 334
-	// (get) Token: 0x06000FD4 RID: 4052 RVA: 0x00047BF4 File Offset: 0x00045DF4
-	// (set) Token: 0x06000FD5 RID: 4053 RVA: 0x00047BFC File Offset: 0x00045DFC
+	// Token: 0x170000A7 RID: 167
+	// (get) Token: 0x060003AF RID: 943 RVA: 0x0000BC10 File Offset: 0x00009E10
+	// (set) Token: 0x060003B0 RID: 944 RVA: 0x0000BC18 File Offset: 0x00009E18
 	public string id { get; set; }
 
-	// Token: 0x1700014F RID: 335
-	// (get) Token: 0x06000FD6 RID: 4054 RVA: 0x00047C05 File Offset: 0x00045E05
-	// (set) Token: 0x06000FD7 RID: 4055 RVA: 0x00047C0D File Offset: 0x00045E0D
+	// Token: 0x170000A8 RID: 168
+	// (get) Token: 0x060003B1 RID: 945 RVA: 0x0000BC21 File Offset: 0x00009E21
+	// (set) Token: 0x060003B2 RID: 946 RVA: 0x0000BC29 File Offset: 0x00009E29
 	public string steamLobbyId { get; set; }
 
-	// Token: 0x17000150 RID: 336
-	// (get) Token: 0x06000FD8 RID: 4056 RVA: 0x00047C16 File Offset: 0x00045E16
-	// (set) Token: 0x06000FD9 RID: 4057 RVA: 0x00047C1E File Offset: 0x00045E1E
+	// Token: 0x170000A9 RID: 169
+	// (get) Token: 0x060003B3 RID: 947 RVA: 0x0000BC32 File Offset: 0x00009E32
+	// (set) Token: 0x060003B4 RID: 948 RVA: 0x0000BC3A File Offset: 0x00009E3A
 	public string ownerSteamId { get; set; }
 
-	// Token: 0x17000151 RID: 337
-	// (get) Token: 0x06000FDA RID: 4058 RVA: 0x00047C27 File Offset: 0x00045E27
-	// (set) Token: 0x06000FDB RID: 4059 RVA: 0x00047C2F File Offset: 0x00045E2F
+	// Token: 0x170000AA RID: 170
+	// (get) Token: 0x060003B5 RID: 949 RVA: 0x0000BC43 File Offset: 0x00009E43
+	// (set) Token: 0x060003B6 RID: 950 RVA: 0x0000BC4B File Offset: 0x00009E4B
 	public string[] memberSteamIds { get; set; }
 }

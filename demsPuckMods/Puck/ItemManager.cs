@@ -1,45 +1,80 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-// Token: 0x020000C2 RID: 194
+// Token: 0x0200003A RID: 58
 public static class ItemManager
 {
-	// Token: 0x170000A0 RID: 160
-	// (get) Token: 0x06000606 RID: 1542 RVA: 0x0002057B File Offset: 0x0001E77B
-	// (set) Token: 0x06000607 RID: 1543 RVA: 0x00020582 File Offset: 0x0001E782
-	public static List<Item> Items { get; private set; } = new List<Item>();
+	// Token: 0x1700005B RID: 91
+	// (get) Token: 0x060001AE RID: 430 RVA: 0x00005A16 File Offset: 0x00003C16
+	public static IReadOnlyList<Item> Items
+	{
+		get
+		{
+			return ItemManager.items;
+		}
+	}
 
-	// Token: 0x06000608 RID: 1544 RVA: 0x0002058A File Offset: 0x0001E78A
-	static ItemManager()
+	// Token: 0x060001AF RID: 431 RVA: 0x00005A1D File Offset: 0x00003C1D
+	public static void Initialize()
 	{
 		ItemManager.LoadItems();
 	}
 
-	// Token: 0x06000609 RID: 1545 RVA: 0x000205AA File Offset: 0x0001E7AA
-	public static void Initialize()
-	{
-		ItemManagerController.Initialize();
-	}
-
-	// Token: 0x0600060A RID: 1546 RVA: 0x000205B1 File Offset: 0x0001E7B1
+	// Token: 0x060001B0 RID: 432 RVA: 0x00005A24 File Offset: 0x00003C24
 	public static void Dispose()
 	{
-		ItemManagerController.Dispose();
 	}
 
-	// Token: 0x0600060B RID: 1547 RVA: 0x000205B8 File Offset: 0x0001E7B8
+	// Token: 0x060001B1 RID: 433 RVA: 0x00005A28 File Offset: 0x00003C28
 	public static Item GetItemById(int id)
 	{
-		return ItemManager.Items.Find((Item item) => item.id == id);
+		Item result;
+		if (!ItemManager.itemsById.TryGetValue(id, out result))
+		{
+			return null;
+		}
+		return result;
 	}
 
-	// Token: 0x0600060C RID: 1548 RVA: 0x000205E8 File Offset: 0x0001E7E8
+	// Token: 0x060001B2 RID: 434 RVA: 0x00005A48 File Offset: 0x00003C48
+	private static bool IsItemOwned(int itemId, PlayerData playerData)
+	{
+		Item itemById = ItemManager.GetItemById(itemId);
+		return itemById == null || itemById.price == 0 || (((playerData != null) ? playerData.items : null) != null && playerData.items.Any((PlayerItem ownedItem) => ownedItem.itemId == itemId));
+	}
+
+	// Token: 0x060001B3 RID: 435 RVA: 0x00005AA4 File Offset: 0x00003CA4
+	public static int ValidateEquippedItem(int itemId, int defaultItemId, Func<Item, bool> isValidForSlot, PlayerData playerData)
+	{
+		bool flag = defaultItemId == -1;
+		if (itemId == -1)
+		{
+			if (flag)
+			{
+				return -1;
+			}
+		}
+		else
+		{
+			Item itemById = ItemManager.GetItemById(itemId);
+			if (itemById != null && isValidForSlot(itemById) && ItemManager.IsItemOwned(itemId, playerData))
+			{
+				return itemId;
+			}
+		}
+		ItemManager.Logger.Warning(string.Format("Player {0} equipped invalid or unowned item {1}, resetting to default {2}", (playerData != null) ? playerData.steamId : null, itemId, defaultItemId));
+		return defaultItemId;
+	}
+
+	// Token: 0x060001B4 RID: 436 RVA: 0x00005B0C File Offset: 0x00003D0C
 	public static List<Item> GetItemsByCategories(string[] categories)
 	{
 		Predicate<string> <>9__1;
-		return ItemManager.Items.FindAll(delegate(Item item)
+		return ItemManager.items.FindAll(delegate(Item item)
 		{
 			string[] categories2 = item.categories;
 			Predicate<string> match;
@@ -51,13 +86,20 @@ public static class ItemManager
 		});
 	}
 
-	// Token: 0x0600060D RID: 1549 RVA: 0x00020618 File Offset: 0x0001E818
+	// Token: 0x060001B5 RID: 437 RVA: 0x00005B3C File Offset: 0x00003D3C
 	private static void LoadItems()
 	{
 		try
 		{
-			ItemManager.Items = JsonSerializer.Deserialize<List<Item>>(Resources.Load<TextAsset>("items").text, null);
-			ItemManager.Logger.Info(string.Format("Loaded {0} items", ItemManager.Items.Count));
+			List<Item> collection = JsonSerializer.Deserialize<List<Item>>(Resources.Load<TextAsset>("items").text, null);
+			ItemManager.items.Clear();
+			ItemManager.items.AddRange(collection);
+			ItemManager.itemsById.Clear();
+			foreach (Item item in ItemManager.items)
+			{
+				ItemManager.itemsById[item.id] = item;
+			}
+			ItemManager.Logger.Info(string.Format("Loaded {0} items", ItemManager.items.Count));
 		}
 		catch (Exception ex)
 		{
@@ -65,6 +107,15 @@ public static class ItemManager
 		}
 	}
 
-	// Token: 0x040003CF RID: 975
+	// Token: 0x040000E0 RID: 224
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("ItemManager");
+
+	// Token: 0x040000E1 RID: 225
+	[NoAutoStaticsCleanup]
+	private static readonly List<Item> items = new List<Item>();
+
+	// Token: 0x040000E2 RID: 226
+	[NoAutoStaticsCleanup]
+	private static readonly Dictionary<int, Item> itemsById = new Dictionary<int, Item>();
 }

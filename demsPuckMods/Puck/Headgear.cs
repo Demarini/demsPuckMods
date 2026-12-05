@@ -1,12 +1,12 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x02000028 RID: 40
+// Token: 0x02000038 RID: 56
 [Serializable]
 public class Headgear
 {
-	// Token: 0x17000012 RID: 18
-	// (get) Token: 0x060000DA RID: 218 RVA: 0x00004B63 File Offset: 0x00002D63
+	// Token: 0x17000045 RID: 69
+	// (get) Token: 0x0600018E RID: 398 RVA: 0x000057C0 File Offset: 0x000039C0
 	public MeshRendererTexturer FlagMeshRendererTexturer
 	{
 		get
@@ -19,7 +19,7 @@ public class Headgear
 		}
 	}
 
-	// Token: 0x060000DB RID: 219 RVA: 0x00004B80 File Offset: 0x00002D80
+	// Token: 0x0600018F RID: 399 RVA: 0x000057DC File Offset: 0x000039DC
 	public bool IsForRole(PlayerRole role)
 	{
 		bool result;
@@ -41,15 +41,15 @@ public class Headgear
 		return result;
 	}
 
-	// Token: 0x04000090 RID: 144
+	// Token: 0x040000D6 RID: 214
 	public int ID;
 
-	// Token: 0x04000091 RID: 145
+	// Token: 0x040000D7 RID: 215
 	public GameObject GameObject;
 
-	// Token: 0x04000092 RID: 146
+	// Token: 0x040000D8 RID: 216
 	public GameObject FlagGameObject;
 
-	// Token: 0x04000093 RID: 147
+	// Token: 0x040000D9 RID: 217
 	public HeadgearRole Role;
 }

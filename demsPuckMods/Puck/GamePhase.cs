@@ -1,28 +1,28 @@
 ﻿using System;
 
-// Token: 0x020000A5 RID: 165
+// Token: 0x02000239 RID: 569
 public enum GamePhase
 {
-	// Token: 0x04000344 RID: 836
+	// Token: 0x0400066F RID: 1647
 	None,
-	// Token: 0x04000345 RID: 837
+	// Token: 0x04000670 RID: 1648
 	Warmup,
-	// Token: 0x04000346 RID: 838
+	// Token: 0x04000671 RID: 1649
 	PreGame,
-	// Token: 0x04000347 RID: 839
+	// Token: 0x04000672 RID: 1650
 	FaceOff,
-	// Token: 0x04000348 RID: 840
+	// Token: 0x04000673 RID: 1651
 	Play,
-	// Token: 0x04000349 RID: 841
+	// Token: 0x04000674 RID: 1652
 	BlueScore,
-	// Token: 0x0400034A RID: 842
+	// Token: 0x04000675 RID: 1653
 	RedScore,
-	// Token: 0x0400034B RID: 843
+	// Token: 0x04000676 RID: 1654
 	Replay,
-	// Token: 0x0400034C RID: 844
+	// Token: 0x04000677 RID: 1655
 	Intermission,
-	// Token: 0x0400034D RID: 845
+	// Token: 0x04000678 RID: 1656
 	GameOver,
-	// Token: 0x0400034E RID: 846
+	// Token: 0x04000679 RID: 1657
 	PostGame
 }

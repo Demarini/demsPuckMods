@@ -1,60 +1,65 @@
 ﻿using System;
 
-// Token: 0x02000227 RID: 551
+// Token: 0x02000071 RID: 113
 public class PlayerData
 {
-	// Token: 0x17000143 RID: 323
-	// (get) Token: 0x06000FBD RID: 4029 RVA: 0x00047B39 File Offset: 0x00045D39
-	// (set) Token: 0x06000FBE RID: 4030 RVA: 0x00047B41 File Offset: 0x00045D41
+	// Token: 0x1700009B RID: 155
+	// (get) Token: 0x06000396 RID: 918 RVA: 0x0000BB44 File Offset: 0x00009D44
+	// (set) Token: 0x06000397 RID: 919 RVA: 0x0000BB4C File Offset: 0x00009D4C
 	public string steamId { get; set; }
 
-	// Token: 0x17000144 RID: 324
-	// (get) Token: 0x06000FBF RID: 4031 RVA: 0x00047B4A File Offset: 0x00045D4A
-	// (set) Token: 0x06000FC0 RID: 4032 RVA: 0x00047B52 File Offset: 0x00045D52
+	// Token: 0x1700009C RID: 156
+	// (get) Token: 0x06000398 RID: 920 RVA: 0x0000BB55 File Offset: 0x00009D55
+	// (set) Token: 0x06000399 RID: 921 RVA: 0x0000BB5D File Offset: 0x00009D5D
 	public string username { get; set; }
 
-	// Token: 0x17000145 RID: 325
-	// (get) Token: 0x06000FC1 RID: 4033 RVA: 0x00047B5B File Offset: 0x00045D5B
-	// (set) Token: 0x06000FC2 RID: 4034 RVA: 0x00047B63 File Offset: 0x00045D63
+	// Token: 0x1700009D RID: 157
+	// (get) Token: 0x0600039A RID: 922 RVA: 0x0000BB66 File Offset: 0x00009D66
+	// (set) Token: 0x0600039B RID: 923 RVA: 0x0000BB6E File Offset: 0x00009D6E
 	public int number { get; set; }
 
-	// Token: 0x17000146 RID: 326
-	// (get) Token: 0x06000FC3 RID: 4035 RVA: 0x00047B6C File Offset: 0x00045D6C
-	// (set) Token: 0x06000FC4 RID: 4036 RVA: 0x00047B74 File Offset: 0x00045D74
+	// Token: 0x1700009E RID: 158
+	// (get) Token: 0x0600039C RID: 924 RVA: 0x0000BB77 File Offset: 0x00009D77
+	// (set) Token: 0x0600039D RID: 925 RVA: 0x0000BB7F File Offset: 0x00009D7F
 	public double? usernameChangedAt { get; set; }
 
-	// Token: 0x17000147 RID: 327
-	// (get) Token: 0x06000FC5 RID: 4037 RVA: 0x00047B7D File Offset: 0x00045D7D
-	// (set) Token: 0x06000FC6 RID: 4038 RVA: 0x00047B85 File Offset: 0x00045D85
+	// Token: 0x1700009F RID: 159
+	// (get) Token: 0x0600039E RID: 926 RVA: 0x0000BB88 File Offset: 0x00009D88
+	// (set) Token: 0x0600039F RID: 927 RVA: 0x0000BB90 File Offset: 0x00009D90
+	public double? usernameLockedUntil { get; set; }
+
+	// Token: 0x170000A0 RID: 160
+	// (get) Token: 0x060003A0 RID: 928 RVA: 0x0000BB99 File Offset: 0x00009D99
+	// (set) Token: 0x060003A1 RID: 929 RVA: 0x0000BBA1 File Offset: 0x00009DA1
 	public int patreonLevel { get; set; }
 
-	// Token: 0x17000148 RID: 328
-	// (get) Token: 0x06000FC7 RID: 4039 RVA: 0x00047B8E File Offset: 0x00045D8E
-	// (set) Token: 0x06000FC8 RID: 4040 RVA: 0x00047B96 File Offset: 0x00045D96
+	// Token: 0x170000A1 RID: 161
+	// (get) Token: 0x060003A2 RID: 930 RVA: 0x0000BBAA File Offset: 0x00009DAA
+	// (set) Token: 0x060003A3 RID: 931 RVA: 0x0000BBB2 File Offset: 0x00009DB2
 	public int mmr { get; set; }
 
-	// Token: 0x17000149 RID: 329
-	// (get) Token: 0x06000FC9 RID: 4041 RVA: 0x00047B9F File Offset: 0x00045D9F
-	// (set) Token: 0x06000FCA RID: 4042 RVA: 0x00047BA7 File Offset: 0x00045DA7
+	// Token: 0x170000A2 RID: 162
+	// (get) Token: 0x060003A4 RID: 932 RVA: 0x0000BBBB File Offset: 0x00009DBB
+	// (set) Token: 0x060003A5 RID: 933 RVA: 0x0000BBC3 File Offset: 0x00009DC3
 	public int adminLevel { get; set; }
 
-	// Token: 0x1700014A RID: 330
-	// (get) Token: 0x06000FCB RID: 4043 RVA: 0x00047BB0 File Offset: 0x00045DB0
-	// (set) Token: 0x06000FCC RID: 4044 RVA: 0x00047BB8 File Offset: 0x00045DB8
+	// Token: 0x170000A3 RID: 163
+	// (get) Token: 0x060003A6 RID: 934 RVA: 0x0000BBCC File Offset: 0x00009DCC
+	// (set) Token: 0x060003A7 RID: 935 RVA: 0x0000BBD4 File Offset: 0x00009DD4
 	public PlayerItem[] items { get; set; }
 
-	// Token: 0x1700014B RID: 331
-	// (get) Token: 0x06000FCD RID: 4045 RVA: 0x00047BC1 File Offset: 0x00045DC1
-	// (set) Token: 0x06000FCE RID: 4046 RVA: 0x00047BC9 File Offset: 0x00045DC9
+	// Token: 0x170000A4 RID: 164
+	// (get) Token: 0x060003A8 RID: 936 RVA: 0x0000BBDD File Offset: 0x00009DDD
+	// (set) Token: 0x060003A9 RID: 937 RVA: 0x0000BBE5 File Offset: 0x00009DE5
 	public PlayerMute[] mutes { get; set; }
 
-	// Token: 0x1700014C RID: 332
-	// (get) Token: 0x06000FCF RID: 4047 RVA: 0x00047BD2 File Offset: 0x00045DD2
-	// (set) Token: 0x06000FD0 RID: 4048 RVA: 0x00047BDA File Offset: 0x00045DDA
+	// Token: 0x170000A5 RID: 165
+	// (get) Token: 0x060003AA RID: 938 RVA: 0x0000BBEE File Offset: 0x00009DEE
+	// (set) Token: 0x060003AB RID: 939 RVA: 0x0000BBF6 File Offset: 0x00009DF6
 	public PlayerBan[] bans { get; set; }
 
-	// Token: 0x1700014D RID: 333
-	// (get) Token: 0x06000FD1 RID: 4049 RVA: 0x00047BE3 File Offset: 0x00045DE3
-	// (set) Token: 0x06000FD2 RID: 4050 RVA: 0x00047BEB File Offset: 0x00045DEB
+	// Token: 0x170000A6 RID: 166
+	// (get) Token: 0x060003AC RID: 940 RVA: 0x0000BBFF File Offset: 0x00009DFF
+	// (set) Token: 0x060003AD RID: 941 RVA: 0x0000BC07 File Offset: 0x00009E07
 	public PlayerCooldown[] cooldowns { get; set; }
 }

@@ -1,13 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using Unity.Netcode;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-// Token: 0x0200001F RID: 31
+// Token: 0x02000361 RID: 865
 public class PlayerPosition : NetworkBehaviour
 {
-	// Token: 0x17000007 RID: 7
-	// (get) Token: 0x060000A9 RID: 169 RVA: 0x00003E8A File Offset: 0x0000208A
+	// Token: 0x170004D8 RID: 1240
+	// (get) Token: 0x06001E36 RID: 7734 RVA: 0x00050BA1 File Offset: 0x0004EDA1
 	[HideInInspector]
 	public bool IsClaimed
 	{
@@ -17,31 +17,18 @@ public class PlayerPosition : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060000AA RID: 170 RVA: 0x00003E98 File Offset: 0x00002098
-	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
+	// Token: 0x06001E37 RID: 7735 RVA: 0x00050BAF File Offset: 0x0004EDAF
+	private void Awake()
 	{
-		this.InitializeNetworkVariables(default(NetworkObjectReference));
-		base.OnNetworkPreSpawn(ref networkManager);
+		NetworkVariable<NetworkObjectReference> networkVariable = this.claimedByPlayerReference;
+		networkVariable.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Combine(networkVariable.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnClaimedByPlayerReferenceValueChanged));
 	}
 
-	// Token: 0x060000AB RID: 171 RVA: 0x00003EBB File Offset: 0x000020BB
-	public override void OnNetworkSpawn()
-	{
-		NetworkVariable<NetworkObjectReference> claimedByPlayerReference = this.ClaimedByPlayerReference;
-		claimedByPlayerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Combine(claimedByPlayerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnClaimedByReferenceChanged));
-		base.OnNetworkSpawn();
-	}
-
-	// Token: 0x060000AC RID: 172 RVA: 0x00003EEC File Offset: 0x000020EC
+	// Token: 0x06001E38 RID: 7736 RVA: 0x00050BD8 File Offset: 0x0004EDD8
 	protected override void OnNetworkPostSpawn()
 	{
-		EventManager.TriggerEvent("Event_Everyone_OnPlayerPositionSpawned", new Dictionary<string, object>
-		{
-			{
-				"playerPosition",
-				this
-			}
-		});
+		PlayerRegistry.AddPosition(this);
+		EventManager.Trigger<PlayerPositionSpawned>(new PlayerPositionSpawned(this));
 		if (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsConnectedClient)
 		{
 			this.ProcessInitialNetworkVariableValues();
@@ -49,129 +36,97 @@ public class PlayerPosition : NetworkBehaviour
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x060000AD RID: 173 RVA: 0x00003F38 File Offset: 0x00002138
+	// Token: 0x06001E39 RID: 7737 RVA: 0x00050C0F File Offset: 0x0004EE0F
 	protected override void OnNetworkSessionSynchronized()
 	{
-		this.ProcessInitialNetworkVariableValues();
+		if (!NetworkManager.Singleton.IsServer)
+		{
+			this.ProcessInitialNetworkVariableValues();
+		}
 		base.OnNetworkSessionSynchronized();
 	}
 
-	// Token: 0x060000AE RID: 174 RVA: 0x00003F48 File Offset: 0x00002148
+	// Token: 0x06001E3A RID: 7738 RVA: 0x00050C29 File Offset: 0x0004EE29
 	public override void OnNetworkDespawn()
 	{
-		EventManager.TriggerEvent("Event_Everyone_OnPlayerPositionDespawned", new Dictionary<string, object>
-		{
-			{
-				"playerPosition",
-				this
-			}
-		});
-		NetworkVariable<NetworkObjectReference> claimedByPlayerReference = this.ClaimedByPlayerReference;
-		claimedByPlayerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Remove(claimedByPlayerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnClaimedByReferenceChanged));
+		PlayerRegistry.RemovePosition(this);
+		EventManager.Trigger<PlayerPositionDespawned>(new PlayerPositionDespawned(this));
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x060000AF RID: 175 RVA: 0x00003F9D File Offset: 0x0000219D
-	public void InitializeNetworkVariables(NetworkObjectReference claimedByPlayerReference = default(NetworkObjectReference))
-	{
-		if (this.isNetworkVariablesInitialized)
-		{
-			return;
-		}
-		this.isNetworkVariablesInitialized = true;
-		this.ClaimedByPlayerReference = new NetworkVariable<NetworkObjectReference>(claimedByPlayerReference, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-	}
-
-	// Token: 0x060000B0 RID: 176 RVA: 0x00003FC0 File Offset: 0x000021C0
+	// Token: 0x06001E3B RID: 7739 RVA: 0x00050C44 File Offset: 0x0004EE44
 	private void ProcessInitialNetworkVariableValues()
 	{
-		this.OnClaimedByReferenceChanged(default(NetworkObjectReference), this.ClaimedByPlayerReference.Value);
+		this.OnClaimedByPlayerReferenceValueChanged(default(NetworkObjectReference), this.claimedByPlayerReference.Value);
 	}
 
-	// Token: 0x060000B1 RID: 177 RVA: 0x00003FE8 File Offset: 0x000021E8
-	private void OnClaimedByReferenceChanged(NetworkObjectReference oldClaimedByReferece, NetworkObjectReference newClaimedByReferece)
+	// Token: 0x06001E3C RID: 7740 RVA: 0x00050C6C File Offset: 0x0004EE6C
+	private void OnClaimedByPlayerReferenceValueChanged(NetworkObjectReference oldClaimedByReference, NetworkObjectReference newClaimedByReference)
 	{
-		Player playerFromNetworkObjectReference = NetworkingUtils.GetPlayerFromNetworkObjectReference(oldClaimedByReferece);
-		Player playerFromNetworkObjectReference2 = NetworkingUtils.GetPlayerFromNetworkObjectReference(newClaimedByReferece);
-		this.ClaimedByPlayer = playerFromNetworkObjectReference2;
-		EventManager.TriggerEvent("Event_Everyone_OnPlayerPositionClaimedByPlayerChanged", new Dictionary<string, object>
-		{
-			{
-				"playerPosition",
-				this
-			},
-			{
-				"oldClaimedByPlayer",
-				playerFromNetworkObjectReference
-			},
-			{
-				"newClaimedByPlayer",
-				playerFromNetworkObjectReference2
-			}
-		});
+		Player componentFromNetworkObjectReference = NetworkUtils.GetComponentFromNetworkObjectReference<Player>(oldClaimedByReference);
+		Player componentFromNetworkObjectReference2 = NetworkUtils.GetComponentFromNetworkObjectReference<Player>(newClaimedByReference);
+		this.ClaimedByPlayer = componentFromNetworkObjectReference2;
+		EventManager.Trigger<PlayerPositionClaimedByPlayerChanged>(new PlayerPositionClaimedByPlayerChanged(this, componentFromNetworkObjectReference, componentFromNetworkObjectReference2));
 	}
 
-	// Token: 0x060000B2 RID: 178 RVA: 0x0000403D File Offset: 0x0000223D
+	// Token: 0x06001E3D RID: 7741 RVA: 0x00050C9B File Offset: 0x0004EE9B
 	public void Server_Claim(Player player)
 	{
 		PlayerPosition.Logger.Info(string.Format("Position {0} claimed by {1}", this.Name, player.OwnerClientId));
-		this.ClaimedByPlayerReference.Value = new NetworkObjectReference(player.NetworkObject);
+		this.claimedByPlayerReference.Value = new NetworkObjectReference(player.NetworkObject);
 	}
 
-	// Token: 0x060000B3 RID: 179 RVA: 0x0000407C File Offset: 0x0000227C
+	// Token: 0x06001E3E RID: 7742 RVA: 0x00050CD8 File Offset: 0x0004EED8
 	public void Server_Unclaim()
 	{
 		PlayerPosition.Logger.Info("Position " + this.Name + " unclaimed");
-		this.ClaimedByPlayerReference.Value = default(NetworkObjectReference);
+		this.claimedByPlayerReference.Value = default(NetworkObjectReference);
 	}
 
-	// Token: 0x060000B6 RID: 182 RVA: 0x000040D0 File Offset: 0x000022D0
+	// Token: 0x06001E41 RID: 7745 RVA: 0x00050D54 File Offset: 0x0004EF54
 	protected override void __initializeVariables()
 	{
-		bool flag = this.ClaimedByPlayerReference == null;
+		bool flag = this.claimedByPlayerReference == null;
 		if (flag)
 		{
-			throw new Exception("PlayerPosition.ClaimedByPlayerReference cannot be null. All NetworkVariableBase instances must be initialized.");
+			throw new Exception("PlayerPosition.claimedByPlayerReference cannot be null. All NetworkVariableBase instances must be initialized.");
 		}
-		this.ClaimedByPlayerReference.Initialize(this);
-		base.__nameNetworkVariable(this.ClaimedByPlayerReference, "ClaimedByPlayerReference");
-		this.NetworkVariableFields.Add(this.ClaimedByPlayerReference);
+		this.claimedByPlayerReference.Initialize(this);
+		base.__nameNetworkVariable(this.claimedByPlayerReference, "claimedByPlayerReference");
+		this.NetworkVariableFields.Add(this.claimedByPlayerReference);
 		base.__initializeVariables();
 	}
 
-	// Token: 0x060000B7 RID: 183 RVA: 0x000021FA File Offset: 0x000003FA
+	// Token: 0x06001E42 RID: 7746 RVA: 0x00006A46 File Offset: 0x00004C46
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x060000B8 RID: 184 RVA: 0x00004133 File Offset: 0x00002333
+	// Token: 0x06001E43 RID: 7747 RVA: 0x00050DB7 File Offset: 0x0004EFB7
 	protected internal override string __getTypeName()
 	{
 		return "PlayerPosition";
 	}
 
-	// Token: 0x0400004C RID: 76
+	// Token: 0x04000B34 RID: 2868
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("PlayerPosition");
 
-	// Token: 0x0400004D RID: 77
+	// Token: 0x04000B35 RID: 2869
 	[Header("Settings")]
 	public string Name;
 
-	// Token: 0x0400004E RID: 78
+	// Token: 0x04000B36 RID: 2870
 	public PlayerTeam Team;
 
-	// Token: 0x0400004F RID: 79
+	// Token: 0x04000B37 RID: 2871
 	public PlayerRole Role;
 
-	// Token: 0x04000050 RID: 80
-	[HideInInspector]
-	public NetworkVariable<NetworkObjectReference> ClaimedByPlayerReference;
+	// Token: 0x04000B38 RID: 2872
+	private readonly NetworkVariable<NetworkObjectReference> claimedByPlayerReference = new NetworkVariable<NetworkObjectReference>(default(NetworkObjectReference), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-	// Token: 0x04000051 RID: 81
+	// Token: 0x04000B39 RID: 2873
 	[HideInInspector]
 	public Player ClaimedByPlayer;
-
-	// Token: 0x04000052 RID: 82
-	private bool isNetworkVariablesInitialized;
 }

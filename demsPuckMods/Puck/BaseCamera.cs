@@ -1,52 +1,37 @@
 ﻿using System;
-using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000005 RID: 5
+// Token: 0x020001AB RID: 427
 public class BaseCamera : NetworkBehaviour
 {
-	// Token: 0x06000005 RID: 5 RVA: 0x0000208E File Offset: 0x0000028E
+	// Token: 0x06000C52 RID: 3154 RVA: 0x0001AC50 File Offset: 0x00018E50
 	public virtual void Awake()
 	{
 		this.UnityCamera = base.GetComponent<Camera>();
 		this.AudioListener = base.GetComponent<AudioListener>();
 		this.UnityCamera.enabled = this.IsEnabled;
 		this.AudioListener.enabled = this.IsEnabled;
+		this.eventListener.Subscribe<FovChanged>(new Action<FovChanged>(this.OnFovChanged));
 	}
 
-	// Token: 0x06000006 RID: 6 RVA: 0x000020CA File Offset: 0x000002CA
+	// Token: 0x06000C53 RID: 3155 RVA: 0x0001ACAE File Offset: 0x00018EAE
 	public virtual void Start()
 	{
-		EventManager.TriggerEvent("Event_OnBaseCameraStarted", new Dictionary<string, object>
-		{
-			{
-				"baseCamera",
-				this
-			}
-		});
+		this.SetFieldOfView(SettingsManager.Fov);
+		EventManager.Trigger<BaseCameraStarted>(new BaseCameraStarted(this));
 	}
 
-	// Token: 0x06000007 RID: 7 RVA: 0x000020E7 File Offset: 0x000002E7
+	// Token: 0x06000C54 RID: 3156 RVA: 0x0001ACC6 File Offset: 0x00018EC6
 	public override void OnDestroy()
 	{
 		this.Disable();
-		EventManager.TriggerEvent("Event_OnBaseCameraDestroyed", new Dictionary<string, object>
-		{
-			{
-				"baseCamera",
-				this
-			}
-		});
+		EventManager.Trigger<BaseCameraDestroyed>(new BaseCameraDestroyed(this));
+		this.eventListener.Dispose();
 		base.OnDestroy();
 	}
 
-	// Token: 0x06000008 RID: 8 RVA: 0x00002111 File Offset: 0x00000311
-	public virtual void OnTick(float deltaTime)
-	{
-	}
-
-	// Token: 0x06000009 RID: 9 RVA: 0x00002114 File Offset: 0x00000314
+	// Token: 0x06000C55 RID: 3157 RVA: 0x0001ACEC File Offset: 0x00018EEC
 	public virtual bool Enable()
 	{
 		if (this.IsEnabled)
@@ -56,17 +41,12 @@ public class BaseCamera : NetworkBehaviour
 		this.IsEnabled = true;
 		this.UnityCamera.enabled = this.IsEnabled;
 		this.AudioListener.enabled = this.IsEnabled;
-		EventManager.TriggerEvent("Event_OnBaseCameraEnabled", new Dictionary<string, object>
-		{
-			{
-				"baseCamera",
-				this
-			}
-		});
+		this.SetFieldOfView(SettingsManager.Fov);
+		EventManager.Trigger<BaseCameraEnabled>(new BaseCameraEnabled(this));
 		return true;
 	}
 
-	// Token: 0x0600000A RID: 10 RVA: 0x00002170 File Offset: 0x00000370
+	// Token: 0x06000C56 RID: 3158 RVA: 0x0001AD44 File Offset: 0x00018F44
 	public virtual bool Disable()
 	{
 		if (!this.IsEnabled)
@@ -76,53 +56,56 @@ public class BaseCamera : NetworkBehaviour
 		this.IsEnabled = false;
 		this.UnityCamera.enabled = this.IsEnabled;
 		this.AudioListener.enabled = this.IsEnabled;
-		EventManager.TriggerEvent("Event_OnBaseCameraDisabled", new Dictionary<string, object>
-		{
-			{
-				"baseCamera",
-				this
-			}
-		});
+		EventManager.Trigger<BaseCameraDisabled>(new BaseCameraDisabled(this));
 		return true;
 	}
 
-	// Token: 0x0600000B RID: 11 RVA: 0x000021CC File Offset: 0x000003CC
+	// Token: 0x06000C57 RID: 3159 RVA: 0x0001AD90 File Offset: 0x00018F90
 	public virtual void SetFieldOfView(float fieldOfView)
 	{
 		this.UnityCamera.fieldOfView = fieldOfView;
 	}
 
-	// Token: 0x0600000D RID: 13 RVA: 0x000021E4 File Offset: 0x000003E4
+	// Token: 0x06000C58 RID: 3160 RVA: 0x0001AD9E File Offset: 0x00018F9E
+	private void OnFovChanged(FovChanged message)
+	{
+		this.SetFieldOfView(message.NewValue);
+	}
+
+	// Token: 0x06000C5A RID: 3162 RVA: 0x0001ADC0 File Offset: 0x00018FC0
 	protected override void __initializeVariables()
 	{
 		base.__initializeVariables();
 	}
 
-	// Token: 0x0600000E RID: 14 RVA: 0x000021FA File Offset: 0x000003FA
+	// Token: 0x06000C5B RID: 3163 RVA: 0x00006A46 File Offset: 0x00004C46
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x0600000F RID: 15 RVA: 0x00002204 File Offset: 0x00000404
+	// Token: 0x06000C5C RID: 3164 RVA: 0x0001ADD6 File Offset: 0x00018FD6
 	protected internal override string __getTypeName()
 	{
 		return "BaseCamera";
 	}
 
-	// Token: 0x04000003 RID: 3
-	[Header("Settings")]
-	public global::CameraType Type;
+	// Token: 0x04000453 RID: 1107
+	private readonly EventListener eventListener = new EventListener();
 
-	// Token: 0x04000004 RID: 4
+	// Token: 0x04000454 RID: 1108
+	[Header("Settings")]
+	public GameCameraType Type;
+
+	// Token: 0x04000455 RID: 1109
 	[HideInInspector]
 	public Camera UnityCamera;
 
-	// Token: 0x04000005 RID: 5
+	// Token: 0x04000456 RID: 1110
 	[HideInInspector]
 	public AudioListener AudioListener;
 
-	// Token: 0x04000006 RID: 6
+	// Token: 0x04000457 RID: 1111
 	[HideInInspector]
 	public bool IsEnabled;
 }

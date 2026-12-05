@@ -1,14 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using DG.Tweening;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000053 RID: 83
+// Token: 0x0200036A RID: 874
 public class Stick : NetworkBehaviour
 {
-	// Token: 0x17000049 RID: 73
-	// (get) Token: 0x0600029A RID: 666 RVA: 0x00010D35 File Offset: 0x0000EF35
+	// Token: 0x170004DA RID: 1242
+	// (get) Token: 0x06001EA2 RID: 7842 RVA: 0x00051E11 File Offset: 0x00050011
 	[HideInInspector]
 	public PlayerBody PlayerBody
 	{
@@ -22,8 +21,8 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700004A RID: 74
-	// (get) Token: 0x0600029B RID: 667 RVA: 0x00010D52 File Offset: 0x0000EF52
+	// Token: 0x170004DB RID: 1243
+	// (get) Token: 0x06001EA3 RID: 7843 RVA: 0x00051E2E File Offset: 0x0005002E
 	[HideInInspector]
 	public StickPositioner StickPositioner
 	{
@@ -37,8 +36,19 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700004B RID: 75
-	// (get) Token: 0x0600029C RID: 668 RVA: 0x00010D6F File Offset: 0x0000EF6F
+	// Token: 0x170004DC RID: 1244
+	// (get) Token: 0x06001EA4 RID: 7844 RVA: 0x00051E4B File Offset: 0x0005004B
+	[HideInInspector]
+	public Puck LastTouchedPuck
+	{
+		get
+		{
+			return NetworkUtils.GetComponentFromNetworkObjectReference<Puck>(this.lastTouchedPuckReference.Value);
+		}
+	}
+
+	// Token: 0x170004DD RID: 1245
+	// (get) Token: 0x06001EA5 RID: 7845 RVA: 0x00051E5D File Offset: 0x0005005D
 	[HideInInspector]
 	public StickMesh StickMesh
 	{
@@ -48,8 +58,8 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700004C RID: 76
-	// (get) Token: 0x0600029D RID: 669 RVA: 0x00010D77 File Offset: 0x0000EF77
+	// Token: 0x170004DE RID: 1246
+	// (get) Token: 0x06001EA6 RID: 7846 RVA: 0x00051E65 File Offset: 0x00050065
 	[HideInInspector]
 	public Vector3 ShaftHandleLocalPosition
 	{
@@ -59,8 +69,8 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700004D RID: 77
-	// (get) Token: 0x0600029E RID: 670 RVA: 0x00010D89 File Offset: 0x0000EF89
+	// Token: 0x170004DF RID: 1247
+	// (get) Token: 0x06001EA7 RID: 7847 RVA: 0x00051E77 File Offset: 0x00050077
 	[HideInInspector]
 	public Vector3 BladeHandleLocalPosition
 	{
@@ -70,8 +80,8 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700004E RID: 78
-	// (get) Token: 0x0600029F RID: 671 RVA: 0x00010D9B File Offset: 0x0000EF9B
+	// Token: 0x170004E0 RID: 1248
+	// (get) Token: 0x06001EA8 RID: 7848 RVA: 0x00051E89 File Offset: 0x00050089
 	[HideInInspector]
 	public Vector3 ShaftHandlePosition
 	{
@@ -81,8 +91,8 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x1700004F RID: 79
-	// (get) Token: 0x060002A0 RID: 672 RVA: 0x00010DAD File Offset: 0x0000EFAD
+	// Token: 0x170004E1 RID: 1249
+	// (get) Token: 0x06001EA9 RID: 7849 RVA: 0x00051E9B File Offset: 0x0005009B
 	[HideInInspector]
 	public Vector3 BladeHandlePosition
 	{
@@ -92,77 +102,104 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060002A1 RID: 673 RVA: 0x00010DBF File Offset: 0x0000EFBF
+	// Token: 0x170004E2 RID: 1250
+	// (get) Token: 0x06001EAA RID: 7850 RVA: 0x00051EAD File Offset: 0x000500AD
+	[HideInInspector]
+	public Quaternion BladeHandleRotation
+	{
+		get
+		{
+			return this.bladeHandle.transform.rotation;
+		}
+	}
+
+	// Token: 0x170004E3 RID: 1251
+	// (get) Token: 0x06001EAB RID: 7851 RVA: 0x00051EBF File Offset: 0x000500BF
+	[HideInInspector]
+	public float BladeAngle
+	{
+		get
+		{
+			if (!(this.Player == null))
+			{
+				return (float)this.Player.PlayerInput.BladeAngleInput.ServerValue * this.bladeAngleStep;
+			}
+			return 0f;
+		}
+	}
+
+	// Token: 0x06001EAC RID: 7852 RVA: 0x00051EF2 File Offset: 0x000500F2
+	public void Server_Initialize(Player player)
+	{
+		this.playerReference.Reset(new NetworkObjectReference(player.NetworkObject));
+	}
+
+	// Token: 0x06001EAD RID: 7853 RVA: 0x00051F0C File Offset: 0x0005010C
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
-		this.NetworkObjectCollisionRecorder = base.GetComponent<NetworkObjectCollisionRecorder>();
+		this.SynchronizedObject = base.GetComponent<SynchronizedObject>();
+		this.CollisionReporter = base.GetComponent<CollisionReporter>();
+		this.CollisionReporter.ContactStarted += this.OnContactStarted;
 		this.Length = Vector3.Distance(this.ShaftHandlePosition, this.BladeHandlePosition);
 	}
 
-	// Token: 0x060002A2 RID: 674 RVA: 0x00010DF0 File Offset: 0x0000EFF0
-	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
-	{
-		this.InitializeNetworkVariables(default(NetworkObjectReference));
-		base.OnNetworkPreSpawn(ref networkManager);
-	}
-
-	// Token: 0x060002A3 RID: 675 RVA: 0x00010E13 File Offset: 0x0000F013
+	// Token: 0x06001EAE RID: 7854 RVA: 0x00051F6B File Offset: 0x0005016B
 	public override void OnNetworkSpawn()
 	{
-		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
-		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Combine(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
+		this.eventListener.Subscribe<PlayerGameStateChanged>(new Action<PlayerGameStateChanged>(this.OnPlayerGameStateChanged));
+		this.eventListener.Subscribe<PlayerCustomizationStateChanged>(new Action<PlayerCustomizationStateChanged>(this.OnPlayerCustomizationStateChanged));
 		base.OnNetworkSpawn();
 	}
 
-	// Token: 0x060002A4 RID: 676 RVA: 0x00010E44 File Offset: 0x0000F044
+	// Token: 0x06001EAF RID: 7855 RVA: 0x00051FA1 File Offset: 0x000501A1
 	protected override void OnNetworkPostSpawn()
 	{
-		NetworkObjectReference value = this.PlayerReference.Value;
-		this.HandlePlayerReference(default(NetworkObjectReference), value);
-		EventManager.TriggerEvent("Event_Everyone_OnStickSpawned", new Dictionary<string, object>
-		{
-			{
-				"stick",
-				this
-			}
-		});
+		this.AttachToPlayer();
+		PlayerRegistry.AddStick(this);
+		EventManager.Trigger<StickSpawned>(new StickSpawned(this));
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x060002A5 RID: 677 RVA: 0x00010E90 File Offset: 0x0000F090
+	// Token: 0x06001EB0 RID: 7856 RVA: 0x00051FC0 File Offset: 0x000501C0
 	public override void OnNetworkDespawn()
 	{
-		EventManager.TriggerEvent("Event_Everyone_OnStickDespawned", new Dictionary<string, object>
-		{
-			{
-				"stick",
-				this
-			}
-		});
-		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
-		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Remove(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
+		PlayerRegistry.RemoveStick(this);
+		EventManager.Trigger<StickDespawned>(new StickDespawned(this));
+		this.DetachFromPlayer();
+		this.eventListener.Dispose();
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x060002A6 RID: 678 RVA: 0x00010EE5 File Offset: 0x0000F0E5
+	// Token: 0x06001EB1 RID: 7857 RVA: 0x00051FEA File Offset: 0x000501EA
 	public override void OnDestroy()
 	{
+		this.CollisionReporter.ContactStarted -= this.OnContactStarted;
 		base.transform.DOKill(false);
+		base.OnDestroy();
 	}
 
-	// Token: 0x060002A7 RID: 679 RVA: 0x00010EF4 File Offset: 0x0000F0F4
-	public void InitializeNetworkVariables(NetworkObjectReference playerReference = default(NetworkObjectReference))
+	// Token: 0x06001EB2 RID: 7858 RVA: 0x00052018 File Offset: 0x00050218
+	private void OnContactStarted(GameObject other)
 	{
-		if (this.isNetworkVariablesInitialized)
+		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		this.isNetworkVariablesInitialized = true;
-		this.PlayerReference = new NetworkVariable<NetworkObjectReference>(playerReference, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+		Puck puck;
+		if (other.TryGetComponent<Puck>(out puck))
+		{
+			this.Server_SetLastTouchedPuck(puck);
+		}
 	}
 
-	// Token: 0x060002A8 RID: 680 RVA: 0x00010F14 File Offset: 0x0000F114
+	// Token: 0x06001EB3 RID: 7859 RVA: 0x00052043 File Offset: 0x00050243
+	private void Server_SetLastTouchedPuck(Puck puck)
+	{
+		this.lastTouchedPuckReference.Value = new NetworkObjectReference(puck.NetworkObject);
+	}
+
+	// Token: 0x06001EB4 RID: 7860 RVA: 0x0005205C File Offset: 0x0005025C
 	private void FixedUpdate()
 	{
 		this.Server_FixedUpdate();
@@ -174,105 +211,73 @@ public class Stick : NetworkBehaviour
 		this.rotationContainer.transform.localRotation = Quaternion.AngleAxis(angle, Vector3.forward);
 	}
 
-	// Token: 0x060002A9 RID: 681 RVA: 0x00010F70 File Offset: 0x0000F170
+	// Token: 0x06001EB5 RID: 7861 RVA: 0x000520B8 File Offset: 0x000502B8
 	public void ApplyCustomizations()
 	{
 		if (this.Player.Team == PlayerTeam.None || this.Player.Role == PlayerRole.None)
 		{
 			return;
 		}
-		this.SetSkinID(this.Player.GetPlayerStickSkinID(), this.Player.Team);
-		this.SetShaftTapeID(this.Player.GetPlayerStickShaftTapeID());
-		this.SetBladeTapeID(this.Player.GetPlayerStickBladeTapeID());
+		PlayerLoadout loadout = this.Player.Loadout;
+		this.SetSkinID(loadout.StickSkinID, this.Player.Team);
+		this.SetShaftTapeID(loadout.StickShaftTapeID);
+		this.SetBladeTapeID(loadout.StickBladeTapeID);
 	}
 
-	// Token: 0x060002AA RID: 682 RVA: 0x00010FD6 File Offset: 0x0000F1D6
+	// Token: 0x06001EB6 RID: 7862 RVA: 0x0005211E File Offset: 0x0005031E
 	public void SetSkinID(int skinID, PlayerTeam team)
 	{
 		this.stickMesh.SetSkinID(skinID, team);
 	}
 
-	// Token: 0x060002AB RID: 683 RVA: 0x00010FE5 File Offset: 0x0000F1E5
+	// Token: 0x06001EB7 RID: 7863 RVA: 0x0005212D File Offset: 0x0005032D
 	public void SetShaftTapeID(int shaftTapeID)
 	{
 		this.stickMesh.SetShaftTapeID(shaftTapeID);
 	}
 
-	// Token: 0x060002AC RID: 684 RVA: 0x00010FF3 File Offset: 0x0000F1F3
+	// Token: 0x06001EB8 RID: 7864 RVA: 0x0005213B File Offset: 0x0005033B
 	public void SetBladeTapeID(int bladeTapeID)
 	{
 		this.stickMesh.SetBladeTapeID(bladeTapeID);
 	}
 
-	// Token: 0x060002AD RID: 685 RVA: 0x00011001 File Offset: 0x0000F201
+	// Token: 0x06001EB9 RID: 7865 RVA: 0x00052149 File Offset: 0x00050349
 	private void OnCollisionStay(Collision collision)
 	{
 		this.Server_OnCollisionStay(collision);
 	}
 
-	// Token: 0x060002AE RID: 686 RVA: 0x0001100C File Offset: 0x0000F20C
-	private void HandlePlayerReference(NetworkObjectReference oldPlayerReference = default(NetworkObjectReference), NetworkObjectReference newPlayerReference = default(NetworkObjectReference))
+	// Token: 0x06001EBA RID: 7866 RVA: 0x00052152 File Offset: 0x00050352
+	private void AttachToPlayer()
 	{
-		NetworkObject networkObject;
-		Player player = oldPlayerReference.TryGet(out networkObject, null) ? networkObject.GetComponent<Player>() : null;
-		NetworkObject networkObject2;
-		Player player2 = newPlayerReference.TryGet(out networkObject2, null) ? networkObject2.GetComponent<Player>() : null;
-		if (player)
-		{
-			player.Stick = null;
-		}
-		if (player2)
-		{
-			this.Player = player2;
-			this.Player.Stick = this;
-		}
-		else
-		{
-			this.Player = null;
-		}
-		if (this.Player)
-		{
-			this.ApplyCustomizations();
-			if (this.Player.IsReplay.Value)
-			{
-				this.Rigidbody.constraints = RigidbodyConstraints.FreezeAll;
-				this.Rigidbody.interpolation = RigidbodyInterpolation.None;
-				return;
-			}
-			this.Rigidbody.constraints = RigidbodyConstraints.None;
-			this.Rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
-		}
-	}
-
-	// Token: 0x060002AF RID: 687 RVA: 0x000110D0 File Offset: 0x0000F2D0
-	private void OnPlayerReferenceChanged(NetworkObjectReference oldPlayerReference, NetworkObjectReference newPlayerReference)
-	{
-		this.HandlePlayerReference(oldPlayerReference, newPlayerReference);
-		EventManager.TriggerEvent("Event_Everyone_OnStickPlayerReferenceChanged", new Dictionary<string, object>
-		{
-			{
-				"stick",
-				this
-			},
-			{
-				"oldPlayerReference",
-				oldPlayerReference
-			},
-			{
-				"newPlayerReference",
-				newPlayerReference
-			}
-		});
-	}
-
-	// Token: 0x060002B0 RID: 688 RVA: 0x00011124 File Offset: 0x0000F324
-	private void Server_FixedUpdate()
-	{
-		if (!NetworkManager.Singleton.IsServer)
+		this.Player = NetworkUtils.GetComponentFromNetworkObjectReference<Player>(this.playerReference.Value);
+		if (!this.Player)
 		{
 			return;
 		}
-		if (!this.Player || this.Player.IsReplay.Value)
+		this.Player.Stick = this;
+		this.ApplyCustomizations();
+	}
+
+	// Token: 0x06001EBB RID: 7867 RVA: 0x0005218A File Offset: 0x0005038A
+	private void DetachFromPlayer()
+	{
+		if (this.Player && this.Player.Stick == this)
+		{
+			this.Player.Stick = null;
+		}
+		this.Player = null;
+	}
+
+	// Token: 0x06001EBC RID: 7868 RVA: 0x000521C0 File Offset: 0x000503C0
+	private void Server_FixedUpdate()
+	{
+		if (!base.IsServer)
+		{
+			return;
+		}
+		if (!this.Player || this.SynchronizedObject.IsDrivenExternally)
 		{
 			return;
 		}
@@ -284,10 +289,10 @@ public class Stick : NetworkBehaviour
 		this.bladeHandleProportionalGainMultiplier = 1f;
 	}
 
-	// Token: 0x060002B1 RID: 689 RVA: 0x0001118C File Offset: 0x0000F38C
+	// Token: 0x06001EBD RID: 7869 RVA: 0x00052220 File Offset: 0x00050420
 	private void Server_UpdatePidControllers(float deltaTime)
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (!base.IsServer)
 		{
 			return;
 		}
@@ -309,10 +314,10 @@ public class Stick : NetworkBehaviour
 		this.bladeHandleForce = this.bladeHandlePIDController.Update(deltaTime, this.BladeHandlePosition, this.StickPositioner.BladeTargetPosition);
 	}
 
-	// Token: 0x060002B2 RID: 690 RVA: 0x000112B4 File Offset: 0x0000F4B4
+	// Token: 0x06001EBE RID: 7870 RVA: 0x00052344 File Offset: 0x00050544
 	private void Server_ApplyForces()
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (!base.IsServer)
 		{
 			return;
 		}
@@ -326,10 +331,10 @@ public class Stick : NetworkBehaviour
 		this.Rigidbody.AddForceAtPosition(this.bladeHandleForce * Time.fixedDeltaTime, this.BladeHandlePosition, ForceMode.VelocityChange);
 	}
 
-	// Token: 0x060002B3 RID: 691 RVA: 0x000113C4 File Offset: 0x0000F5C4
+	// Token: 0x06001EBF RID: 7871 RVA: 0x00052450 File Offset: 0x00050650
 	private void Server_ClearRollVelocity()
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (!base.IsServer)
 		{
 			return;
 		}
@@ -338,22 +343,22 @@ public class Stick : NetworkBehaviour
 		this.Rigidbody.angularVelocity = base.transform.TransformDirection(direction);
 	}
 
-	// Token: 0x060002B4 RID: 692 RVA: 0x00011418 File Offset: 0x0000F618
+	// Token: 0x06001EC0 RID: 7872 RVA: 0x000524A0 File Offset: 0x000506A0
 	private void Server_ResetRoll()
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (!base.IsServer)
 		{
 			return;
 		}
-		Vector3 vector = Utils.WrapEulerAngles(base.transform.eulerAngles);
+		Vector3 vector = VectorMath.WrapEulerAngles(base.transform.eulerAngles);
 		Quaternion rotation = Quaternion.Euler(new Vector3(vector.x, vector.y, 0f));
 		this.Rigidbody.MoveRotation(rotation);
 	}
 
-	// Token: 0x060002B5 RID: 693 RVA: 0x0001146C File Offset: 0x0000F66C
+	// Token: 0x06001EC1 RID: 7873 RVA: 0x000524F0 File Offset: 0x000506F0
 	private void Server_ApplyFeedbackForces()
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (!base.IsServer)
 		{
 			return;
 		}
@@ -368,218 +373,219 @@ public class Stick : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060002B6 RID: 694 RVA: 0x000114E4 File Offset: 0x0000F6E4
-	public void Server_Teleport(Vector3 position, Quaternion rotation)
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		this.Rigidbody.position = position;
-		this.Rigidbody.rotation = rotation;
-		this.Rigidbody.linearVelocity = Vector3.zero;
-		this.Rigidbody.angularVelocity = Vector3.zero;
-		this.shaftHandlePIDController.Reset();
-		this.bladeHandlePIDController.Reset();
-	}
-
-	// Token: 0x060002B7 RID: 695 RVA: 0x0001154C File Offset: 0x0000F74C
-	public void Server_Freeze(RigidbodyConstraints contstraints = RigidbodyConstraints.FreezeAll)
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		this.Rigidbody.constraints = contstraints;
-	}
-
-	// Token: 0x060002B8 RID: 696 RVA: 0x00011567 File Offset: 0x0000F767
-	public void Server_Unfreeze()
-	{
-		if (!NetworkManager.Singleton.IsServer)
-		{
-			return;
-		}
-		this.Rigidbody.constraints = RigidbodyConstraints.None;
-	}
-
-	// Token: 0x060002B9 RID: 697 RVA: 0x00011584 File Offset: 0x0000F784
+	// Token: 0x06001EC2 RID: 7874 RVA: 0x00052564 File Offset: 0x00050764
 	private void Server_OnCollisionStay(Collision collision)
 	{
-		if (!NetworkManager.Singleton.IsServer)
+		if (!base.IsServer)
 		{
 			return;
 		}
-		Stick component = collision.gameObject.GetComponent<Stick>();
-		if (!component)
+		Stick stick;
+		if (!collision.gameObject.TryGetComponent<Stick>(out stick))
 		{
 			return;
 		}
-		if (collision.contacts.Length == 0)
+		if (collision.contactCount == 0)
 		{
 			return;
 		}
-		ContactPoint contactPoint = collision.contacts[0];
-		Component thisCollider = contactPoint.thisCollider;
-		Collider otherCollider = contactPoint.otherCollider;
-		if (thisCollider.tag != "Stick Blade" || otherCollider.tag != "Stick Shaft")
+		ContactPoint contact = collision.GetContact(0);
+		Component thisCollider = contact.thisCollider;
+		Collider otherCollider = contact.otherCollider;
+		if (!thisCollider.CompareTag("Stick Blade") || !otherCollider.CompareTag("Stick Shaft"))
 		{
 			return;
 		}
-		Vector3 point = contactPoint.point;
-		float num = Mathf.Clamp(Vector3.Distance(component.ShaftHandlePosition, point) / this.Length, this.minShaftHandleProportionalGainMultiplier, 1f);
+		Vector3 point = contact.point;
+		float num = Mathf.Clamp(Vector3.Distance(stick.ShaftHandlePosition, point) / this.Length, this.minShaftHandleProportionalGainMultiplier, 1f);
 		this.bladeHandleProportionalGainMultiplier = num;
 	}
 
-	// Token: 0x060002BC RID: 700 RVA: 0x00011730 File Offset: 0x0000F930
+	// Token: 0x06001EC3 RID: 7875 RVA: 0x000525FC File Offset: 0x000507FC
+	private void OnPlayerGameStateChanged(PlayerGameStateChanged message)
+	{
+		PlayerGameState oldGameState = message.OldGameState;
+		PlayerGameState newGameState = message.NewGameState;
+		if (base.OwnerClientId != message.Player.OwnerClientId)
+		{
+			return;
+		}
+		if (oldGameState.Team == newGameState.Team && oldGameState.Role == newGameState.Role)
+		{
+			return;
+		}
+		this.ApplyCustomizations();
+	}
+
+	// Token: 0x06001EC4 RID: 7876 RVA: 0x00052651 File Offset: 0x00050851
+	private void OnPlayerCustomizationStateChanged(PlayerCustomizationStateChanged message)
+	{
+		if (base.OwnerClientId == message.Player.OwnerClientId)
+		{
+			this.ApplyCustomizations();
+		}
+	}
+
+	// Token: 0x06001EC6 RID: 7878 RVA: 0x00052790 File Offset: 0x00050990
 	protected override void __initializeVariables()
 	{
-		bool flag = this.PlayerReference == null;
+		bool flag = this.playerReference == null;
 		if (flag)
 		{
-			throw new Exception("Stick.PlayerReference cannot be null. All NetworkVariableBase instances must be initialized.");
+			throw new Exception("Stick.playerReference cannot be null. All NetworkVariableBase instances must be initialized.");
 		}
-		this.PlayerReference.Initialize(this);
-		base.__nameNetworkVariable(this.PlayerReference, "PlayerReference");
-		this.NetworkVariableFields.Add(this.PlayerReference);
+		this.playerReference.Initialize(this);
+		base.__nameNetworkVariable(this.playerReference, "playerReference");
+		this.NetworkVariableFields.Add(this.playerReference);
+		flag = (this.lastTouchedPuckReference == null);
+		if (flag)
+		{
+			throw new Exception("Stick.lastTouchedPuckReference cannot be null. All NetworkVariableBase instances must be initialized.");
+		}
+		this.lastTouchedPuckReference.Initialize(this);
+		base.__nameNetworkVariable(this.lastTouchedPuckReference, "lastTouchedPuckReference");
+		this.NetworkVariableFields.Add(this.lastTouchedPuckReference);
 		base.__initializeVariables();
 	}
 
-	// Token: 0x060002BD RID: 701 RVA: 0x000021FA File Offset: 0x000003FA
+	// Token: 0x06001EC7 RID: 7879 RVA: 0x00006A46 File Offset: 0x00004C46
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x060002BE RID: 702 RVA: 0x00011793 File Offset: 0x0000F993
+	// Token: 0x06001EC8 RID: 7880 RVA: 0x00052840 File Offset: 0x00050A40
 	protected internal override string __getTypeName()
 	{
 		return "Stick";
 	}
 
-	// Token: 0x040001C8 RID: 456
-	private static readonly global::Logger Logger = new global::Logger("Stick");
+	// Token: 0x04000B5F RID: 2911
+	private readonly EventListener eventListener = new EventListener();
 
-	// Token: 0x040001C9 RID: 457
+	// Token: 0x04000B60 RID: 2912
 	[Header("Settings")]
 	[SerializeField]
 	private float bladeAngleStep = 12.5f;
 
-	// Token: 0x040001CA RID: 458
+	// Token: 0x04000B61 RID: 2913
 	[Space(20f)]
 	[SerializeField]
 	private bool transferAngularVelocity = true;
 
-	// Token: 0x040001CB RID: 459
+	// Token: 0x04000B62 RID: 2914
 	[SerializeField]
 	private float angularVelocityTransferMultiplier = 0.25f;
 
-	// Token: 0x040001CC RID: 460
+	// Token: 0x04000B63 RID: 2915
 	[Space(20f)]
 	[SerializeField]
 	private float shaftHandleProportionalGain = 500f;
 
-	// Token: 0x040001CD RID: 461
+	// Token: 0x04000B64 RID: 2916
 	[SerializeField]
 	private float shaftHandleIntegralGain;
 
-	// Token: 0x040001CE RID: 462
+	// Token: 0x04000B65 RID: 2917
 	[SerializeField]
 	private float shaftHandleIntegralSaturation;
 
-	// Token: 0x040001CF RID: 463
+	// Token: 0x04000B66 RID: 2918
 	[SerializeField]
 	private float shaftHandleDerivativeGain = 20f;
 
-	// Token: 0x040001D0 RID: 464
+	// Token: 0x04000B67 RID: 2919
 	[SerializeField]
 	private float shaftHandleDerivativeSmoothing = 0.1f;
 
-	// Token: 0x040001D1 RID: 465
+	// Token: 0x04000B68 RID: 2920
 	[SerializeField]
 	private float minShaftHandleProportionalGainMultiplier = 0.25f;
 
-	// Token: 0x040001D2 RID: 466
+	// Token: 0x04000B69 RID: 2921
 	[Space(20f)]
 	[SerializeField]
 	private float bladeHandleProportionalGain = 500f;
 
-	// Token: 0x040001D3 RID: 467
+	// Token: 0x04000B6A RID: 2922
 	[SerializeField]
 	private float bladeHandleIntegralGain;
 
-	// Token: 0x040001D4 RID: 468
+	// Token: 0x04000B6B RID: 2923
 	[SerializeField]
 	private float bladeHandleIntegralSaturation;
 
-	// Token: 0x040001D5 RID: 469
+	// Token: 0x04000B6C RID: 2924
 	[SerializeField]
 	private float bladeHandleDerivativeGain = 20f;
 
-	// Token: 0x040001D6 RID: 470
+	// Token: 0x04000B6D RID: 2925
 	[SerializeField]
 	private float bladeHandleDerivativeSmoothing = 0.1f;
 
-	// Token: 0x040001D7 RID: 471
+	// Token: 0x04000B6E RID: 2926
 	[Space(20f)]
 	[SerializeField]
 	private float linearVelocityTransferMultiplier = 0.25f;
 
-	// Token: 0x040001D8 RID: 472
+	// Token: 0x04000B6F RID: 2927
 	[Header("References")]
 	[SerializeField]
 	private GameObject shaftHandle;
 
-	// Token: 0x040001D9 RID: 473
+	// Token: 0x04000B70 RID: 2928
 	[SerializeField]
 	private GameObject bladeHandle;
 
-	// Token: 0x040001DA RID: 474
+	// Token: 0x04000B71 RID: 2929
 	[SerializeField]
 	private GameObject rotationContainer;
 
-	// Token: 0x040001DB RID: 475
+	// Token: 0x04000B72 RID: 2930
 	[SerializeField]
 	private StickMesh stickMesh;
 
-	// Token: 0x040001DC RID: 476
-	[HideInInspector]
-	public NetworkVariable<NetworkObjectReference> PlayerReference;
+	// Token: 0x04000B73 RID: 2931
+	private readonly NetworkVariable<NetworkObjectReference> playerReference = new NetworkVariable<NetworkObjectReference>(default(NetworkObjectReference), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-	// Token: 0x040001DD RID: 477
+	// Token: 0x04000B74 RID: 2932
+	private readonly NetworkVariable<NetworkObjectReference> lastTouchedPuckReference = new NetworkVariable<NetworkObjectReference>(default(NetworkObjectReference), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+	// Token: 0x04000B75 RID: 2933
 	[HideInInspector]
 	public Player Player;
 
-	// Token: 0x040001DE RID: 478
+	// Token: 0x04000B76 RID: 2934
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x040001DF RID: 479
+	// Token: 0x04000B77 RID: 2935
 	[HideInInspector]
-	public NetworkObjectCollisionRecorder NetworkObjectCollisionRecorder;
+	public SynchronizedObject SynchronizedObject;
 
-	// Token: 0x040001E0 RID: 480
+	// Token: 0x04000B78 RID: 2936
+	[HideInInspector]
+	public CollisionReporter CollisionReporter;
+
+	// Token: 0x04000B79 RID: 2937
 	[HideInInspector]
 	public float Length;
 
-	// Token: 0x040001E1 RID: 481
-	private bool isNetworkVariablesInitialized;
-
-	// Token: 0x040001E2 RID: 482
+	// Token: 0x04000B7A RID: 2938
 	private Vector3PIDController shaftHandlePIDController = new Vector3PIDController(0f, 0f, 0f);
 
-	// Token: 0x040001E3 RID: 483
+	// Token: 0x04000B7B RID: 2939
 	private Vector3PIDController bladeHandlePIDController = new Vector3PIDController(0f, 0f, 0f);
 
-	// Token: 0x040001E4 RID: 484
+	// Token: 0x04000B7C RID: 2940
 	private float shaftHandleProportionalGainMultiplier = 1f;
 
-	// Token: 0x040001E5 RID: 485
+	// Token: 0x04000B7D RID: 2941
 	private float bladeHandleProportionalGainMultiplier = 1f;
 
-	// Token: 0x040001E6 RID: 486
+	// Token: 0x04000B7E RID: 2942
 	private Vector3 shaftHandleForce = Vector3.zero;
 
-	// Token: 0x040001E7 RID: 487
+	// Token: 0x04000B7F RID: 2943
 	private Vector3 bladeHandleForce = Vector3.zero;
 }

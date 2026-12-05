@@ -1,159 +1,61 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
+using Unity.Scripting.LifecycleManagement;
 
-// Token: 0x02000131 RID: 305
+// Token: 0x0200041E RID: 1054
 public class WhitelistManager : MonoBehaviourSingleton<WhitelistManager>
 {
-	// Token: 0x0600089E RID: 2206 RVA: 0x000291A2 File Offset: 0x000273A2
+	// Token: 0x06002454 RID: 9300 RVA: 0x00064844 File Offset: 0x00062A44
 	public override void Awake()
 	{
 		base.Awake();
-		this.whitelistedSteamIdsFilePath = (Utils.GetCommandLineArgument("--whitelistedSteamIdsPath", null) ?? "./whitelisted_steam_ids.json");
-		this.whitelistedSteamIdsFilePath = Path.GetFullPath(this.whitelistedSteamIdsFilePath);
+		this.eventListener.Subscribe<ServerStarted>(new Action<ServerStarted>(this.OnServerStarted));
+		this.eventListener.Subscribe<ServerStopped>(new Action<ServerStopped>(this.OnServerStopped));
+		this.whitelistedSteamIds = new ModerationListFile(WhitelistManager.Logger, "whitelisted Steam IDs", "--whitelistedSteamIdsPath", "./whitelisted_steam_ids.json");
 	}
 
-	// Token: 0x0600089F RID: 2207 RVA: 0x000291D5 File Offset: 0x000273D5
-	public void Dispose()
+	// Token: 0x06002455 RID: 9301 RVA: 0x000648A4 File Offset: 0x00062AA4
+	private void UnloadLists()
 	{
-		this.whitelistedSteamIds.Clear();
-		if (this.whitelistedSteamIdsWatcher != null)
-		{
-			this.whitelistedSteamIdsWatcher.Dispose();
-			this.whitelistedSteamIdsWatcher = null;
-		}
+		this.whitelistedSteamIds.Unload();
 	}
 
-	// Token: 0x060008A0 RID: 2208 RVA: 0x000291FC File Offset: 0x000273FC
-	public void LoadWhitelistedSteamIds()
-	{
-		if (!File.Exists(this.whitelistedSteamIdsFilePath))
-		{
-			WhitelistManager.Logger.Warning("Whitelisted Steam IDs file not found at " + this.whitelistedSteamIdsFilePath + ", creating default...");
-			File.AppendAllText(this.whitelistedSteamIdsFilePath, JsonSerializer.Serialize<List<string>>(new List<string>(), new JsonSerializerOptions
-			{
-				WriteIndented = true
-			}));
-		}
-		this.ReadWhitelistedSteamIds();
-		this.WatchWhitelistedSteamIds(this.whitelistedSteamIdsFilePath);
-	}
-
-	// Token: 0x060008A1 RID: 2209 RVA: 0x00029268 File Offset: 0x00027468
-	public void SaveWhitelistedSteamIds()
-	{
-		File.WriteAllText(this.whitelistedSteamIdsFilePath, JsonSerializer.Serialize<List<string>>(this.whitelistedSteamIds, new JsonSerializerOptions
-		{
-			WriteIndented = true
-		}));
-	}
-
-	// Token: 0x060008A2 RID: 2210 RVA: 0x0002928C File Offset: 0x0002748C
-	public void ReadWhitelistedSteamIds()
-	{
-		string json = File.ReadAllText(this.whitelistedSteamIdsFilePath);
-		this.whitelistedSteamIds = JsonSerializer.Deserialize<List<string>>(json, null);
-	}
-
-	// Token: 0x060008A3 RID: 2211 RVA: 0x000292B4 File Offset: 0x000274B4
-	public void WatchWhitelistedSteamIds(string whitelistedSteamIdsFilePath)
-	{
-		if (this.whitelistedSteamIdsWatcher != null)
-		{
-			return;
-		}
-		string fileName = Path.GetFileName(whitelistedSteamIdsFilePath);
-		string path = whitelistedSteamIdsFilePath.Replace(fileName, string.Empty);
-		this.whitelistedSteamIdsWatcher = new FileSystemWatcher(path);
-		this.whitelistedSteamIdsWatcher.NotifyFilter = NotifyFilters.LastWrite;
-		this.whitelistedSteamIdsWatcher.Filter = fileName;
-		this.whitelistedSteamIdsWatcher.EnableRaisingEvents = true;
-		this.whitelistedSteamIdsWatcher.Changed += this.OnWhitelistedSteamIdsFileChanged;
-		WhitelistManager.Logger.Info("Watching whitelisted Steam IDs file " + fileName);
-	}
-
-	// Token: 0x060008A4 RID: 2212 RVA: 0x0002933B File Offset: 0x0002753B
-	public void AddWhitelistedSteamId(string steamId)
-	{
-		if (this.whitelistedSteamIds.Contains(steamId))
-		{
-			return;
-		}
-		this.whitelistedSteamIds.Add(steamId);
-		this.SaveWhitelistedSteamIds();
-	}
-
-	// Token: 0x060008A5 RID: 2213 RVA: 0x00029360 File Offset: 0x00027560
+	// Token: 0x06002456 RID: 9302 RVA: 0x000648B1 File Offset: 0x00062AB1
 	public void AddWhitelistedSteamIds(params string[] steamIds)
 	{
-		bool flag = false;
-		foreach (string item in steamIds)
-		{
-			if (!this.whitelistedSteamIds.Contains(item))
-			{
-				this.whitelistedSteamIds.Add(item);
-				flag = true;
-			}
-		}
-		if (flag)
-		{
-			this.SaveWhitelistedSteamIds();
-		}
+		this.whitelistedSteamIds.Add(steamIds);
 	}
 
-	// Token: 0x060008A6 RID: 2214 RVA: 0x000293A8 File Offset: 0x000275A8
-	public void RemoveWhitelistedSteamId(string steamId)
-	{
-		if (!this.whitelistedSteamIds.Contains(steamId))
-		{
-			return;
-		}
-		this.whitelistedSteamIds.Remove(steamId);
-		this.SaveWhitelistedSteamIds();
-	}
-
-	// Token: 0x060008A7 RID: 2215 RVA: 0x000293CC File Offset: 0x000275CC
-	public void RemoveWhitelistedSteamIds(params string[] steamIds)
-	{
-		bool flag = false;
-		foreach (string item in steamIds)
-		{
-			if (this.whitelistedSteamIds.Contains(item))
-			{
-				this.whitelistedSteamIds.Remove(item);
-				flag = true;
-			}
-		}
-		if (flag)
-		{
-			this.SaveWhitelistedSteamIds();
-		}
-	}
-
-	// Token: 0x060008A8 RID: 2216 RVA: 0x00029415 File Offset: 0x00027615
+	// Token: 0x06002457 RID: 9303 RVA: 0x000648BF File Offset: 0x00062ABF
 	public bool IsSteamIdWhitelisted(string steamId)
 	{
 		return this.whitelistedSteamIds.Contains(steamId);
 	}
 
-	// Token: 0x060008A9 RID: 2217 RVA: 0x00029424 File Offset: 0x00027624
-	private void OnWhitelistedSteamIdsFileChanged(object sender, FileSystemEventArgs e)
+	// Token: 0x06002458 RID: 9304 RVA: 0x000648CD File Offset: 0x00062ACD
+	private void OnDestroy()
 	{
-		WhitelistManager.Logger.Info("Whitelisted Steam IDs file changed: " + e.FullPath);
-		string json = File.ReadAllText(e.FullPath);
-		this.whitelistedSteamIds = JsonSerializer.Deserialize<List<string>>(json, null);
+		this.eventListener.Dispose();
 	}
 
-	// Token: 0x0400051F RID: 1311
+	// Token: 0x06002459 RID: 9305 RVA: 0x000648DA File Offset: 0x00062ADA
+	private void OnServerStarted(ServerStarted message)
+	{
+		this.whitelistedSteamIds.Load();
+	}
+
+	// Token: 0x0600245A RID: 9306 RVA: 0x000648E7 File Offset: 0x00062AE7
+	private void OnServerStopped(ServerStopped message)
+	{
+		this.UnloadLists();
+	}
+
+	// Token: 0x04000F1F RID: 3871
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("WhitelistManager");
 
-	// Token: 0x04000520 RID: 1312
-	private List<string> whitelistedSteamIds = new List<string>();
+	// Token: 0x04000F20 RID: 3872
+	private readonly EventListener eventListener = new EventListener();
 
-	// Token: 0x04000521 RID: 1313
-	private string whitelistedSteamIdsFilePath;
-
-	// Token: 0x04000522 RID: 1314
-	private FileSystemWatcher whitelistedSteamIdsWatcher;
+	// Token: 0x04000F21 RID: 3873
+	private ModerationListFile whitelistedSteamIds;
 }

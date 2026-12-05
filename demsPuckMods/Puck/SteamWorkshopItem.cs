@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 
-// Token: 0x02000140 RID: 320
+// Token: 0x020004F0 RID: 1264
 public class SteamWorkshopItem
 {
-	// Token: 0x170000EF RID: 239
-	// (get) Token: 0x0600097E RID: 2430 RVA: 0x0002D7AC File Offset: 0x0002B9AC
-	// (set) Token: 0x0600097F RID: 2431 RVA: 0x0002D7B4 File Offset: 0x0002B9B4
+	// Token: 0x170006FC RID: 1788
+	// (get) Token: 0x06002E2E RID: 11822 RVA: 0x00077D61 File Offset: 0x00075F61
+	// (set) Token: 0x06002E2F RID: 11823 RVA: 0x00077D6C File Offset: 0x00075F6C
 	public SteamWorkshopItemState State
 	{
 		get
@@ -25,8 +25,8 @@ public class SteamWorkshopItem
 		}
 	}
 
-	// Token: 0x170000F0 RID: 240
-	// (get) Token: 0x06000980 RID: 2432 RVA: 0x0002D7EB File Offset: 0x0002B9EB
+	// Token: 0x170006FD RID: 1789
+	// (get) Token: 0x06002E30 RID: 11824 RVA: 0x00077DA3 File Offset: 0x00075FA3
 	public string Path
 	{
 		get
@@ -35,8 +35,8 @@ public class SteamWorkshopItem
 		}
 	}
 
-	// Token: 0x170000F1 RID: 241
-	// (get) Token: 0x06000981 RID: 2433 RVA: 0x0002D7F8 File Offset: 0x0002B9F8
+	// Token: 0x170006FE RID: 1790
+	// (get) Token: 0x06002E31 RID: 11825 RVA: 0x00077DB0 File Offset: 0x00075FB0
 	public SteamWorkshopItemDetails Details
 	{
 		get
@@ -45,8 +45,8 @@ public class SteamWorkshopItem
 		}
 	}
 
-	// Token: 0x170000F2 RID: 242
-	// (get) Token: 0x06000982 RID: 2434 RVA: 0x0002D805 File Offset: 0x0002BA05
+	// Token: 0x170006FF RID: 1791
+	// (get) Token: 0x06002E32 RID: 11826 RVA: 0x00077DBD File Offset: 0x00075FBD
 	public SteamWorkshopItemPhase Phase
 	{
 		get
@@ -55,7 +55,7 @@ public class SteamWorkshopItem
 		}
 	}
 
-	// Token: 0x06000983 RID: 2435 RVA: 0x0002D812 File Offset: 0x0002BA12
+	// Token: 0x06002E33 RID: 11827 RVA: 0x00077DCA File Offset: 0x00075FCA
 	public SteamWorkshopItem(string id, string path = null)
 	{
 		this.Id = id;
@@ -65,29 +65,29 @@ public class SteamWorkshopItem
 		};
 	}
 
-	// Token: 0x06000984 RID: 2436 RVA: 0x0002D833 File Offset: 0x0002BA33
+	// Token: 0x06002E34 RID: 11828 RVA: 0x00077DF6 File Offset: 0x00075FF6
 	public virtual void Initialize()
 	{
-		EventManager.AddEventListener("Event_OnSteamWorkshopItemDetails", new Action<Dictionary<string, object>>(this.Event_OnSteamWorkshopItemDetails));
+		this.eventListener.Subscribe<SteamWorkshopItemDetailsReceived>(new Action<SteamWorkshopItemDetailsReceived>(this.OnSteamWorkshopItemDetailsReceived));
 		SteamWorkshopManager.GetItemDetails(new string[]
 		{
 			this.Id
 		});
 	}
 
-	// Token: 0x06000985 RID: 2437 RVA: 0x0002D860 File Offset: 0x0002BA60
+	// Token: 0x06002E35 RID: 11829 RVA: 0x00077E23 File Offset: 0x00076023
 	public virtual void Dispose()
 	{
-		EventManager.RemoveEventListener("Event_OnSteamWorkshopItemDetails", new Action<Dictionary<string, object>>(this.Event_OnSteamWorkshopItemDetails));
 		if (this.State.Details != null)
 		{
 			this.State.Details.Dispose();
 		}
 		this.StateChanged = null;
 		this.DetailsStateChanged = null;
+		this.eventListener.Dispose();
 	}
 
-	// Token: 0x06000986 RID: 2438 RVA: 0x0002D8B0 File Offset: 0x0002BAB0
+	// Token: 0x06002E36 RID: 11830 RVA: 0x00077E5C File Offset: 0x0007605C
 	public void SetState(Dictionary<string, object> updates)
 	{
 		SteamWorkshopItemState steamWorkshopItemState = new SteamWorkshopItemState
@@ -99,24 +99,23 @@ public class SteamWorkshopItem
 		this.State = steamWorkshopItemState;
 	}
 
-	// Token: 0x06000987 RID: 2439 RVA: 0x0002D95C File Offset: 0x0002BB5C
-	private void Event_OnSteamWorkshopItemDetails(Dictionary<string, object> message)
+	// Token: 0x06002E37 RID: 11831 RVA: 0x00077F08 File Offset: 0x00076108
+	private void OnSteamWorkshopItemDetailsReceived(SteamWorkshopItemDetailsReceived message)
 	{
-		string b = (string)message["id"];
-		string text = (string)message["title"];
-		string text2 = (string)message["description"];
-		string text3 = (string)message["previewUrl"];
-		int num = (int)message["subscriptions"];
-		int num2 = (int)message["upvotes"];
-		int num3 = (int)message["downvotes"];
-		string text4 = (string)message["metadata"];
-		if (this.Id != b)
+		string title = message.Title;
+		string description = message.Description;
+		string previewUrl = message.PreviewUrl;
+		int subscriptions = message.Subscriptions;
+		int upvotes = message.Upvotes;
+		int downvotes = message.Downvotes;
+		string metadata = message.Metadata;
+		if (this.Id != message.Id)
 		{
 			return;
 		}
 		if (this.state.Details == null)
 		{
-			SteamWorkshopItemDetails steamWorkshopItemDetails = new SteamWorkshopItemDetails(text, text2, text3, num, num2, num3, text4);
+			SteamWorkshopItemDetails steamWorkshopItemDetails = new SteamWorkshopItemDetails(title, description, previewUrl, subscriptions, upvotes, downvotes, metadata);
 			this.SetState(new Dictionary<string, object>
 			{
 				{
@@ -133,36 +132,36 @@ public class SteamWorkshopItem
 		{
 			{
 				"title",
-				text
+				title
 			},
 			{
 				"description",
-				text2
+				description
 			},
 			{
 				"previewUrl",
-				text3
+				previewUrl
 			},
 			{
 				"subscriptions",
-				num
+				subscriptions
 			},
 			{
 				"upvotes",
-				num2
+				upvotes
 			},
 			{
 				"downvotes",
-				num3
+				downvotes
 			},
 			{
 				"metadata",
-				text4
+				metadata
 			}
 		});
 	}
 
-	// Token: 0x06000988 RID: 2440 RVA: 0x0002DADD File Offset: 0x0002BCDD
+	// Token: 0x06002E38 RID: 11832 RVA: 0x0007803C File Offset: 0x0007623C
 	private void OnStateChanged(SteamWorkshopItemState oldState, SteamWorkshopItemState newState)
 	{
 		Action<SteamWorkshopItemState, SteamWorkshopItemState> stateChanged = this.StateChanged;
@@ -173,7 +172,7 @@ public class SteamWorkshopItem
 		stateChanged(oldState, newState);
 	}
 
-	// Token: 0x06000989 RID: 2441 RVA: 0x0002DAF1 File Offset: 0x0002BCF1
+	// Token: 0x06002E39 RID: 11833 RVA: 0x00078050 File Offset: 0x00076250
 	private void OnDetailsStateChanged(SteamWorkshopItemDetailsState oldDetailsState, SteamWorkshopItemDetailsState newDetailsState)
 	{
 		Action<SteamWorkshopItemDetailsState, SteamWorkshopItemDetailsState> detailsStateChanged = this.DetailsStateChanged;
@@ -184,15 +183,18 @@ public class SteamWorkshopItem
 		detailsStateChanged(oldDetailsState, newDetailsState);
 	}
 
-	// Token: 0x04000594 RID: 1428
+	// Token: 0x04001186 RID: 4486
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x04001187 RID: 4487
 	public readonly string Id;
 
-	// Token: 0x04000595 RID: 1429
+	// Token: 0x04001188 RID: 4488
 	private SteamWorkshopItemState state;
 
-	// Token: 0x04000596 RID: 1430
+	// Token: 0x04001189 RID: 4489
 	public Action<SteamWorkshopItemState, SteamWorkshopItemState> StateChanged;
 
-	// Token: 0x04000597 RID: 1431
+	// Token: 0x0400118A RID: 4490
 	public Action<SteamWorkshopItemDetailsState, SteamWorkshopItemDetailsState> DetailsStateChanged;
 }

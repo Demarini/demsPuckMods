@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x02000214 RID: 532
+// Token: 0x0200011A RID: 282
 public class PlayerFinalizeTransactionResponse : EmptyResponse
 {
 }

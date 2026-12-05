@@ -1,34 +1,34 @@
 ﻿using System;
 
-// Token: 0x0200020D RID: 525
+// Token: 0x02000211 RID: 529
 public class TCPServerPreviewResponse : TCPServerMessage
 {
-	// Token: 0x17000133 RID: 307
-	// (get) Token: 0x06000F7D RID: 3965 RVA: 0x00047933 File Offset: 0x00045B33
-	// (set) Token: 0x06000F7E RID: 3966 RVA: 0x0004793B File Offset: 0x00045B3B
+	// Token: 0x170002B4 RID: 692
+	// (get) Token: 0x06000FB0 RID: 4016 RVA: 0x000232C0 File Offset: 0x000214C0
+	// (set) Token: 0x06000FB1 RID: 4017 RVA: 0x000232C8 File Offset: 0x000214C8
 	public string name { get; set; }
 
-	// Token: 0x17000134 RID: 308
-	// (get) Token: 0x06000F7F RID: 3967 RVA: 0x00047944 File Offset: 0x00045B44
-	// (set) Token: 0x06000F80 RID: 3968 RVA: 0x0004794C File Offset: 0x00045B4C
+	// Token: 0x170002B5 RID: 693
+	// (get) Token: 0x06000FB2 RID: 4018 RVA: 0x000232D1 File Offset: 0x000214D1
+	// (set) Token: 0x06000FB3 RID: 4019 RVA: 0x000232D9 File Offset: 0x000214D9
 	public int players { get; set; }
 
-	// Token: 0x17000135 RID: 309
-	// (get) Token: 0x06000F81 RID: 3969 RVA: 0x00047955 File Offset: 0x00045B55
-	// (set) Token: 0x06000F82 RID: 3970 RVA: 0x0004795D File Offset: 0x00045B5D
+	// Token: 0x170002B6 RID: 694
+	// (get) Token: 0x06000FB4 RID: 4020 RVA: 0x000232E2 File Offset: 0x000214E2
+	// (set) Token: 0x06000FB5 RID: 4021 RVA: 0x000232EA File Offset: 0x000214EA
 	public int maxPlayers { get; set; }
 
-	// Token: 0x17000136 RID: 310
-	// (get) Token: 0x06000F83 RID: 3971 RVA: 0x00047966 File Offset: 0x00045B66
-	// (set) Token: 0x06000F84 RID: 3972 RVA: 0x0004796E File Offset: 0x00045B6E
+	// Token: 0x170002B7 RID: 695
+	// (get) Token: 0x06000FB6 RID: 4022 RVA: 0x000232F3 File Offset: 0x000214F3
+	// (set) Token: 0x06000FB7 RID: 4023 RVA: 0x000232FB File Offset: 0x000214FB
 	public bool isPasswordProtected { get; set; }
 
-	// Token: 0x17000137 RID: 311
-	// (get) Token: 0x06000F85 RID: 3973 RVA: 0x00047977 File Offset: 0x00045B77
-	// (set) Token: 0x06000F86 RID: 3974 RVA: 0x0004797F File Offset: 0x00045B7F
+	// Token: 0x170002B8 RID: 696
+	// (get) Token: 0x06000FB8 RID: 4024 RVA: 0x00023304 File Offset: 0x00021504
+	// (set) Token: 0x06000FB9 RID: 4025 RVA: 0x0002330C File Offset: 0x0002150C
 	public string[] clientRequiredModIds { get; set; }
 
-	// Token: 0x06000F87 RID: 3975 RVA: 0x00047988 File Offset: 0x00045B88
+	// Token: 0x06000FBA RID: 4026 RVA: 0x00023315 File Offset: 0x00021515
 	public TCPServerPreviewResponse()
 	{
 		base.type = TCPServerMessageType.PreviewResponse;

@@ -5,17 +5,27 @@ using UnityEngine;
 
 namespace __GEN
 {
-	// Token: 0x02000262 RID: 610
+	// Token: 0x02000548 RID: 1352
 	internal class NetworkVariableSerializationHelper
 	{
-		// Token: 0x06001112 RID: 4370 RVA: 0x00049E40 File Offset: 0x00048040
+		// Token: 0x0600307C RID: 12412 RVA: 0x0007E860 File Offset: 0x0007CA60
 		[RuntimeInitializeOnLoadMethod]
 		internal static void InitializeSerialization()
 		{
-			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<NetworkObjectCollision>();
-			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<NetworkObjectCollision>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<MusicState>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<MusicState>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<AudioLevel>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<AudioLevel>();
 			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<NetworkObjectReference>();
 			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<NetworkObjectReference>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<GameState>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<GameState>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<GameModeClientConfig>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<GameModeClientConfig>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<VoteState>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<VoteState>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<VoteVoter>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<VoteVoter>();
 			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedByMemcpy<byte>();
 			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<byte>();
 			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedByMemcpy<bool>();
@@ -28,8 +38,12 @@ namespace __GEN
 			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedValueEquals<PlayerHandedness>();
 			NetworkVariableSerializationTypedInitializers.InitializeSerializer_FixedString<FixedString32Bytes>();
 			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<FixedString32Bytes>();
-			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<GameState>();
-			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<GameState>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<PuckShooterSettings>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<PuckShooterSettings>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<PuckShooterShot>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<PuckShooterShot>();
+			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<PropSweepState>();
+			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<PropSweepState>();
 			NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<Server>();
 			NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<Server>();
 		}

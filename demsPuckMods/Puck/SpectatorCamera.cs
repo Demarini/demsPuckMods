@@ -1,27 +1,17 @@
 ﻿using System;
-using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000069 RID: 105
+// Token: 0x020001BC RID: 444
 public class SpectatorCamera : BaseCamera
 {
-	// Token: 0x0600036E RID: 878 RVA: 0x00014260 File Offset: 0x00012460
-	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
+	// Token: 0x06000CFC RID: 3324 RVA: 0x0001BEE4 File Offset: 0x0001A0E4
+	public void Server_Initialize(Player player)
 	{
-		this.InitializeNetworkVariables(default(NetworkObjectReference));
-		base.OnNetworkPreSpawn(ref networkManager);
+		this.playerReference.Reset(new NetworkObjectReference(player.NetworkObject));
 	}
 
-	// Token: 0x0600036F RID: 879 RVA: 0x00014283 File Offset: 0x00012483
-	public override void OnNetworkSpawn()
-	{
-		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
-		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Combine(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
-		base.OnNetworkSpawn();
-	}
-
-	// Token: 0x06000370 RID: 880 RVA: 0x000142B4 File Offset: 0x000124B4
+	// Token: 0x06000CFD RID: 3325 RVA: 0x0001BEFC File Offset: 0x0001A0FC
 	protected override void OnNetworkPostSpawn()
 	{
 		this.position = base.transform.position;
@@ -29,50 +19,32 @@ public class SpectatorCamera : BaseCamera
 		this.yaw = base.transform.eulerAngles.y;
 		this.targetPitch = this.pitch;
 		this.targetYaw = this.yaw;
-		NetworkObjectReference value = this.PlayerReference.Value;
-		this.HandlePlayerReference(default(NetworkObjectReference), value);
-		EventManager.TriggerEvent("Event_Everyone_OnSpectatorCameraSpawned", new Dictionary<string, object>
-		{
-			{
-				"spectatorCamera",
-				this
-			}
-		});
+		this.AttachToPlayer();
+		EventManager.Trigger<SpectatorCameraSpawned>(new SpectatorCameraSpawned(this));
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x06000371 RID: 881 RVA: 0x00014353 File Offset: 0x00012553
+	// Token: 0x06000CFE RID: 3326 RVA: 0x0001BF75 File Offset: 0x0001A175
 	public override void OnNetworkDespawn()
 	{
-		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
-		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Remove(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
+		this.DetachFromPlayer();
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x06000372 RID: 882 RVA: 0x00014382 File Offset: 0x00012582
-	public void InitializeNetworkVariables(NetworkObjectReference playerReference = default(NetworkObjectReference))
+	// Token: 0x06000CFF RID: 3327 RVA: 0x0001BF84 File Offset: 0x0001A184
+	private void Update()
 	{
-		if (this.isNetworkVariablesInitialized)
-		{
-			return;
-		}
-		this.isNetworkVariablesInitialized = true;
-		this.PlayerReference = new NetworkVariable<NetworkObjectReference>(playerReference, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-	}
-
-	// Token: 0x06000373 RID: 883 RVA: 0x000143A4 File Offset: 0x000125A4
-	public override void OnTick(float deltaTime)
-	{
-		base.OnTick(deltaTime);
 		if (!base.IsOwner)
 		{
 			return;
 		}
-		float d = (float)((InputManager.TurnRightAction.IsPressed() ? 1 : 0) + (InputManager.TurnLeftAction.IsPressed() ? -1 : 0));
+		float deltaTime = Time.deltaTime;
+		float d = (float)(((InputManager.TurnRightAction.IsPressed() > false) ? 1 : 0) + (InputManager.TurnLeftAction.IsPressed() ? -1 : 0));
 		float d2 = (float)(InputManager.JumpAction.IsPressed() ? 1 : (InputManager.SlideAction.IsPressed() ? -1 : 0));
-		float d3 = (float)((InputManager.MoveForwardAction.IsPressed() ? 1 : 0) + (InputManager.MoveBackwardAction.IsPressed() ? -1 : 0));
+		float d3 = (float)(((InputManager.MoveForwardAction.IsPressed() > false) ? 1 : 0) + (InputManager.MoveBackwardAction.IsPressed() ? -1 : 0));
 		bool flag = InputManager.SprintAction.IsPressed();
 		Vector2 vector = InputManager.StickAction.ReadValue<Vector2>();
+		vector = new Vector2(float.IsNaN(vector.x) ? 0f : (vector.x * SettingsManager.LookSensitivity), float.IsNaN(vector.y) ? 0f : (vector.y * SettingsManager.LookSensitivity));
 		if (GlobalStateManager.UIState.IsMouseRequired)
 		{
 			d = 0f;
@@ -86,113 +58,102 @@ public class SpectatorCamera : BaseCamera
 		this.position += base.transform.up * d2 * d4 * deltaTime;
 		this.position += base.transform.forward * d3 * d4 * deltaTime;
 		base.transform.position = Vector3.SmoothDamp(base.transform.position, this.position, ref this.positionVelocity, this.positionSmoothTime, float.PositiveInfinity, deltaTime);
-		this.targetPitch -= vector.y * SettingsManager.LookSensitivity;
-		this.targetYaw += vector.x * SettingsManager.LookSensitivity;
-		this.targetPitch = Mathf.Clamp(this.targetPitch, this.pitchMin, this.pitchMax);
+		this.targetPitch = Mathf.Clamp(this.targetPitch - vector.y, this.pitchMin, this.pitchMax);
+		this.targetYaw += vector.x;
 		this.pitch = Mathf.Lerp(this.pitch, this.targetPitch, this.lookSmoothing * deltaTime);
 		this.yaw = Mathf.Lerp(this.yaw, this.targetYaw, this.lookSmoothing * deltaTime);
 		base.transform.rotation = Quaternion.Euler(this.pitch, this.yaw, 0f);
 	}
 
-	// Token: 0x06000374 RID: 884 RVA: 0x000145F0 File Offset: 0x000127F0
-	private void HandlePlayerReference(NetworkObjectReference oldPlayerReference = default(NetworkObjectReference), NetworkObjectReference newPlayerReference = default(NetworkObjectReference))
+	// Token: 0x06000D00 RID: 3328 RVA: 0x0001C202 File Offset: 0x0001A402
+	private void AttachToPlayer()
 	{
-		NetworkObject networkObject;
-		Player player = oldPlayerReference.TryGet(out networkObject, null) ? networkObject.GetComponent<Player>() : null;
-		NetworkObject networkObject2;
-		Player player2 = newPlayerReference.TryGet(out networkObject2, null) ? networkObject2.GetComponent<Player>() : null;
-		if (player)
+		this.Player = NetworkUtils.GetComponentFromNetworkObjectReference<Player>(this.playerReference.Value);
+		if (this.Player)
 		{
-			player.SpectatorCamera = null;
-		}
-		if (player2)
-		{
-			this.Player = player2;
 			this.Player.SpectatorCamera = this;
-			return;
+		}
+	}
+
+	// Token: 0x06000D01 RID: 3329 RVA: 0x0001C233 File Offset: 0x0001A433
+	private void DetachFromPlayer()
+	{
+		if (this.Player && this.Player.SpectatorCamera == this)
+		{
+			this.Player.SpectatorCamera = null;
 		}
 		this.Player = null;
 	}
 
-	// Token: 0x06000375 RID: 885 RVA: 0x0001465B File Offset: 0x0001285B
-	private void OnPlayerReferenceChanged(NetworkObjectReference oldPlayerReference, NetworkObjectReference newPlayerReference)
-	{
-		this.HandlePlayerReference(oldPlayerReference, newPlayerReference);
-	}
-
-	// Token: 0x06000377 RID: 887 RVA: 0x000146C8 File Offset: 0x000128C8
+	// Token: 0x06000D03 RID: 3331 RVA: 0x0001C2E0 File Offset: 0x0001A4E0
 	protected override void __initializeVariables()
 	{
-		bool flag = this.PlayerReference == null;
+		bool flag = this.playerReference == null;
 		if (flag)
 		{
-			throw new Exception("SpectatorCamera.PlayerReference cannot be null. All NetworkVariableBase instances must be initialized.");
+			throw new Exception("SpectatorCamera.playerReference cannot be null. All NetworkVariableBase instances must be initialized.");
 		}
-		this.PlayerReference.Initialize(this);
-		base.__nameNetworkVariable(this.PlayerReference, "PlayerReference");
-		this.NetworkVariableFields.Add(this.PlayerReference);
+		this.playerReference.Initialize(this);
+		base.__nameNetworkVariable(this.playerReference, "playerReference");
+		this.NetworkVariableFields.Add(this.playerReference);
 		base.__initializeVariables();
 	}
 
-	// Token: 0x06000378 RID: 888 RVA: 0x00002DE2 File Offset: 0x00000FE2
+	// Token: 0x06000D04 RID: 3332 RVA: 0x0001BCEF File Offset: 0x00019EEF
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x06000379 RID: 889 RVA: 0x0001472B File Offset: 0x0001292B
+	// Token: 0x06000D05 RID: 3333 RVA: 0x0001C343 File Offset: 0x0001A543
 	protected internal override string __getTypeName()
 	{
 		return "SpectatorCamera";
 	}
 
-	// Token: 0x0400026E RID: 622
+	// Token: 0x0400047C RID: 1148
 	[Header("Movement Settings")]
 	[SerializeField]
 	private float movementSpeed = 5f;
 
-	// Token: 0x0400026F RID: 623
+	// Token: 0x0400047D RID: 1149
 	[SerializeField]
 	private float positionSmoothTime = 0.25f;
 
-	// Token: 0x04000270 RID: 624
+	// Token: 0x0400047E RID: 1150
 	[SerializeField]
 	private float lookSmoothing = 10f;
 
-	// Token: 0x04000271 RID: 625
+	// Token: 0x0400047F RID: 1151
 	[SerializeField]
 	private float pitchMin = -89f;
 
-	// Token: 0x04000272 RID: 626
+	// Token: 0x04000480 RID: 1152
 	[SerializeField]
 	private float pitchMax = 89f;
 
-	// Token: 0x04000273 RID: 627
-	[HideInInspector]
-	public NetworkVariable<NetworkObjectReference> PlayerReference;
+	// Token: 0x04000481 RID: 1153
+	private readonly NetworkVariable<NetworkObjectReference> playerReference = new NetworkVariable<NetworkObjectReference>(default(NetworkObjectReference), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-	// Token: 0x04000274 RID: 628
+	// Token: 0x04000482 RID: 1154
 	[HideInInspector]
 	public Player Player;
 
-	// Token: 0x04000275 RID: 629
+	// Token: 0x04000483 RID: 1155
 	private Vector3 position = Vector3.zero;
 
-	// Token: 0x04000276 RID: 630
+	// Token: 0x04000484 RID: 1156
 	private Vector3 positionVelocity = Vector3.zero;
 
-	// Token: 0x04000277 RID: 631
+	// Token: 0x04000485 RID: 1157
 	private float pitch;
 
-	// Token: 0x04000278 RID: 632
+	// Token: 0x04000486 RID: 1158
 	private float yaw;
 
-	// Token: 0x04000279 RID: 633
+	// Token: 0x04000487 RID: 1159
 	private float targetPitch;
 
-	// Token: 0x0400027A RID: 634
+	// Token: 0x04000488 RID: 1160
 	private float targetYaw;
-
-	// Token: 0x0400027B RID: 635
-	private bool isNetworkVariablesInitialized;
 }

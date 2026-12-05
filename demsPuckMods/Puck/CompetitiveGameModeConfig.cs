@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 
-// Token: 0x02000076 RID: 118
+// Token: 0x0200021C RID: 540
 public class CompetitiveGameModeConfig : StandardGameModeConfig
 {
-	// Token: 0x17000067 RID: 103
-	// (get) Token: 0x06000415 RID: 1045 RVA: 0x00016767 File Offset: 0x00014967
-	// (set) Token: 0x06000416 RID: 1046 RVA: 0x0001676F File Offset: 0x0001496F
+	// Token: 0x170002CC RID: 716
+	// (get) Token: 0x060010B3 RID: 4275 RVA: 0x000264C6 File Offset: 0x000246C6
+	// (set) Token: 0x060010B4 RID: 4276 RVA: 0x000264CE File Offset: 0x000246CE
 	public Dictionary<PlayerTeam, string[]> teamAssignments { get; set; } = new Dictionary<PlayerTeam, string[]>();
 }

@@ -1,20 +1,20 @@
 ﻿using System;
 
-// Token: 0x0200022D RID: 557
+// Token: 0x0200007A RID: 122
 public class PoolStatistics
 {
-	// Token: 0x17000158 RID: 344
-	// (get) Token: 0x06000FEC RID: 4076 RVA: 0x00047D15 File Offset: 0x00045F15
-	// (set) Token: 0x06000FED RID: 4077 RVA: 0x00047D1D File Offset: 0x00045F1D
+	// Token: 0x170000BA RID: 186
+	// (get) Token: 0x060003DF RID: 991 RVA: 0x0000BE5D File Offset: 0x0000A05D
+	// (set) Token: 0x060003E0 RID: 992 RVA: 0x0000BE65 File Offset: 0x0000A065
 	public string id { get; set; }
 
-	// Token: 0x17000159 RID: 345
-	// (get) Token: 0x06000FEE RID: 4078 RVA: 0x00047D26 File Offset: 0x00045F26
-	// (set) Token: 0x06000FEF RID: 4079 RVA: 0x00047D2E File Offset: 0x00045F2E
-	public double? averageMatchingDuration { get; set; }
+	// Token: 0x170000BB RID: 187
+	// (get) Token: 0x060003E1 RID: 993 RVA: 0x0000BE6E File Offset: 0x0000A06E
+	// (set) Token: 0x060003E2 RID: 994 RVA: 0x0000BE76 File Offset: 0x0000A076
+	public double? averageGroupLifetime { get; set; }
 
-	// Token: 0x1700015A RID: 346
-	// (get) Token: 0x06000FF0 RID: 4080 RVA: 0x00047D37 File Offset: 0x00045F37
-	// (set) Token: 0x06000FF1 RID: 4081 RVA: 0x00047D3F File Offset: 0x00045F3F
-	public int groupPlayers { get; set; }
+	// Token: 0x170000BC RID: 188
+	// (get) Token: 0x060003E3 RID: 995 RVA: 0x0000BE7F File Offset: 0x0000A07F
+	// (set) Token: 0x060003E4 RID: 996 RVA: 0x0000BE87 File Offset: 0x0000A087
+	public int groupPlayerCount { get; set; }
 }

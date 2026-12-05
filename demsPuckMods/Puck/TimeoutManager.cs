@@ -2,11 +2,11 @@
 using System.Collections.Generic;
 using DG.Tweening;
 
-// Token: 0x0200012E RID: 302
+// Token: 0x0200041C RID: 1052
 public class TimeoutManager : MonoBehaviourSingleton<TimeoutManager>
 {
-	// Token: 0x06000892 RID: 2194 RVA: 0x00029038 File Offset: 0x00027238
-	public void Dispose()
+	// Token: 0x0600244A RID: 9290 RVA: 0x000646E4 File Offset: 0x000628E4
+	private void ClearTimeouts()
 	{
 		foreach (Tween t in this.steamIdTweenMap.Values)
 		{
@@ -15,7 +15,7 @@ public class TimeoutManager : MonoBehaviourSingleton<TimeoutManager>
 		this.steamIdTweenMap.Clear();
 	}
 
-	// Token: 0x06000893 RID: 2195 RVA: 0x0002909C File Offset: 0x0002729C
+	// Token: 0x0600244B RID: 9291 RVA: 0x00064748 File Offset: 0x00062948
 	public void AddSteamIdTimeout(string steamId, float timeout)
 	{
 		if (this.steamIdTweenMap.ContainsKey(steamId))
@@ -28,8 +28,8 @@ public class TimeoutManager : MonoBehaviourSingleton<TimeoutManager>
 		}, true);
 	}
 
-	// Token: 0x06000894 RID: 2196 RVA: 0x000290F5 File Offset: 0x000272F5
-	public void RemoveSteamIdTimeout(string steamId)
+	// Token: 0x0600244C RID: 9292 RVA: 0x000647A1 File Offset: 0x000629A1
+	private void RemoveSteamIdTimeout(string steamId)
 	{
 		if (!this.steamIdTweenMap.ContainsKey(steamId))
 		{
@@ -39,12 +39,34 @@ public class TimeoutManager : MonoBehaviourSingleton<TimeoutManager>
 		this.steamIdTweenMap.Remove(steamId);
 	}
 
-	// Token: 0x06000895 RID: 2197 RVA: 0x00029125 File Offset: 0x00027325
+	// Token: 0x0600244D RID: 9293 RVA: 0x000647D1 File Offset: 0x000629D1
 	public bool IsSteamIdTimedOut(string steamId)
 	{
 		return this.steamIdTweenMap.ContainsKey(steamId);
 	}
 
-	// Token: 0x0400051B RID: 1307
+	// Token: 0x0600244E RID: 9294 RVA: 0x000647DF File Offset: 0x000629DF
+	public override void Awake()
+	{
+		base.Awake();
+		this.eventListener.Subscribe<ServerStopped>(new Action<ServerStopped>(this.OnServerStopped));
+	}
+
+	// Token: 0x0600244F RID: 9295 RVA: 0x000647FE File Offset: 0x000629FE
+	private void OnDestroy()
+	{
+		this.eventListener.Dispose();
+	}
+
+	// Token: 0x06002450 RID: 9296 RVA: 0x0006480B File Offset: 0x00062A0B
+	private void OnServerStopped(ServerStopped message)
+	{
+		this.ClearTimeouts();
+	}
+
+	// Token: 0x04000F1B RID: 3867
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x04000F1C RID: 3868
 	private Dictionary<string, Tween> steamIdTweenMap = new Dictionary<string, Tween>();
 }

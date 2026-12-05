@@ -1,13 +1,13 @@
 ﻿using System;
 
-// Token: 0x02000034 RID: 52
+// Token: 0x0200003D RID: 61
 [Flags]
 public enum JerseyTeam
 {
-	// Token: 0x040000C4 RID: 196
+	// Token: 0x040000E7 RID: 231
 	Blue = 1,
-	// Token: 0x040000C5 RID: 197
+	// Token: 0x040000E8 RID: 232
 	Red = 2,
-	// Token: 0x040000C6 RID: 198
+	// Token: 0x040000E9 RID: 233
 	Any = 4
 }

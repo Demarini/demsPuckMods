@@ -1,13 +1,13 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x0200002A RID: 42
+// Token: 0x02000031 RID: 49
 [Serializable]
 public class Beard
 {
-	// Token: 0x04000096 RID: 150
+	// Token: 0x040000C5 RID: 197
 	public int ID;
 
-	// Token: 0x04000097 RID: 151
+	// Token: 0x040000C6 RID: 198
 	public GameObject GameObject;
 }

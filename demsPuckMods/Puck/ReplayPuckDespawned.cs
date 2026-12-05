@@ -1,8 +1,8 @@
 ﻿using System;
 
-// Token: 0x0200010A RID: 266
+// Token: 0x020003CB RID: 971
 public struct ReplayPuckDespawned
 {
-	// Token: 0x04000497 RID: 1175
+	// Token: 0x04000D75 RID: 3445
 	public ulong NetworkObjectId;
 }

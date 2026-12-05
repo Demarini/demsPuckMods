@@ -1,12 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Scripting.LifecycleManagement;
 
-// Token: 0x020000CD RID: 205
+// Token: 0x020002D8 RID: 728
 public class Mod : BasePlugin<BasePluginState>
 {
-	// Token: 0x170000A6 RID: 166
-	// (get) Token: 0x0600063E RID: 1598 RVA: 0x00020F58 File Offset: 0x0001F158
-	public string Id
+	// Token: 0x170003CD RID: 973
+	// (get) Token: 0x060017BA RID: 6074 RVA: 0x0003A7E5 File Offset: 0x000389E5
+	public override string Id
 	{
 		get
 		{
@@ -14,7 +17,38 @@ public class Mod : BasePlugin<BasePluginState>
 		}
 	}
 
-	// Token: 0x0600063F RID: 1599 RVA: 0x00020F65 File Offset: 0x0001F165
+	// Token: 0x170003CE RID: 974
+	// (get) Token: 0x060017BB RID: 6075 RVA: 0x0003A7F2 File Offset: 0x000389F2
+	public override string Title
+	{
+		get
+		{
+			SteamWorkshopItem steamWorkshopItem = this.SteamWorkshopItem;
+			string text;
+			if (steamWorkshopItem == null)
+			{
+				text = null;
+			}
+			else
+			{
+				SteamWorkshopItemDetails details = steamWorkshopItem.Details;
+				text = ((details != null) ? details.Title : null);
+			}
+			return text ?? this.Id;
+		}
+	}
+
+	// Token: 0x170003CF RID: 975
+	// (get) Token: 0x060017BC RID: 6076 RVA: 0x0003A81C File Offset: 0x00038A1C
+	public bool HasLocalFiles
+	{
+		get
+		{
+			return !string.IsNullOrEmpty(base.Path) && Directory.Exists(base.Path) && Directory.EnumerateFileSystemEntries(base.Path).Any<string>();
+		}
+	}
+
+	// Token: 0x060017BD RID: 6077 RVA: 0x0003A84A File Offset: 0x00038A4A
 	public Mod(SteamWorkshopItem steamWorkshopItem) : base(new BasePluginState
 	{
 		Path = null,
@@ -25,7 +59,7 @@ public class Mod : BasePlugin<BasePluginState>
 		this.SteamWorkshopItem = steamWorkshopItem;
 	}
 
-	// Token: 0x06000640 RID: 1600 RVA: 0x00020F90 File Offset: 0x0001F190
+	// Token: 0x060017BE RID: 6078 RVA: 0x0003A874 File Offset: 0x00038A74
 	public override void Initialize()
 	{
 		base.Initialize();
@@ -46,73 +80,40 @@ public class Mod : BasePlugin<BasePluginState>
 		});
 	}
 
-	// Token: 0x06000641 RID: 1601 RVA: 0x00021030 File Offset: 0x0001F230
+	// Token: 0x060017BF RID: 6079 RVA: 0x0003A914 File Offset: 0x00038B14
+	public override void OnEnableBlocked()
+	{
+		base.OnEnableBlocked();
+		EventManager.Trigger<ModEnableBlocked>(new ModEnableBlocked(this));
+	}
+
+	// Token: 0x060017C0 RID: 6080 RVA: 0x0003A927 File Offset: 0x00038B27
 	public override void OnEnableFailed(Exception exception)
 	{
 		base.OnEnableFailed(exception);
-		Mod.Logger.Error("Failed to enable mod " + this.Id + ": " + exception.Message);
-		EventManager.TriggerEvent("Event_OnModEnableFailed", new Dictionary<string, object>
-		{
-			{
-				"mod",
-				this
-			}
-		});
+		Mod.Logger.Error("Failed to enable mod " + this.Id + ": " + BasePlugin<BasePluginState>.DescribeFailure(exception));
+		EventManager.Trigger<ModEnableFailed>(new ModEnableFailed(this));
 	}
 
-	// Token: 0x06000642 RID: 1602 RVA: 0x00021084 File Offset: 0x0001F284
+	// Token: 0x060017C1 RID: 6081 RVA: 0x0003A960 File Offset: 0x00038B60
 	public override void OnDisableFailed(Exception exception)
 	{
 		base.OnDisableFailed(exception);
-		Mod.Logger.Error("Failed to disable mod " + this.Id + ": " + exception.Message);
-		EventManager.TriggerEvent("Event_OnModDisableFailed", new Dictionary<string, object>
-		{
-			{
-				"mod",
-				this
-			}
-		});
+		Mod.Logger.Error("Failed to disable mod " + this.Id + ": " + BasePlugin<BasePluginState>.DescribeFailure(exception));
+		EventManager.Trigger<ModDisableFailed>(new ModDisableFailed(this));
 	}
 
-	// Token: 0x06000643 RID: 1603 RVA: 0x000210D8 File Offset: 0x0001F2D8
+	// Token: 0x060017C2 RID: 6082 RVA: 0x0003A999 File Offset: 0x00038B99
 	protected override void OnStateChanged(BasePluginState oldState, BasePluginState newState)
 	{
 		base.OnStateChanged(oldState, newState);
-		EventManager.TriggerEvent("Event_OnModStateChanged", new Dictionary<string, object>
-		{
-			{
-				"mod",
-				this
-			},
-			{
-				"oldState",
-				oldState
-			},
-			{
-				"newState",
-				newState
-			}
-		});
+		EventManager.Trigger<ModStateChanged>(new ModStateChanged(this, oldState, newState));
 	}
 
-	// Token: 0x06000644 RID: 1604 RVA: 0x00021118 File Offset: 0x0001F318
+	// Token: 0x060017C3 RID: 6083 RVA: 0x0003A9B0 File Offset: 0x00038BB0
 	private void OnSteamWorkshopItemStateChanged(SteamWorkshopItemState oldState, SteamWorkshopItemState newState)
 	{
-		EventManager.TriggerEvent("Event_OnModSteamWorkshopItemStateChanged", new Dictionary<string, object>
-		{
-			{
-				"mod",
-				this
-			},
-			{
-				"oldState",
-				oldState
-			},
-			{
-				"newState",
-				newState
-			}
-		});
+		EventManager.Trigger<ModSteamWorkshopItemStateChanged>(new ModSteamWorkshopItemStateChanged(this, oldState, newState));
 		this.SetState(new Dictionary<string, object>
 		{
 			{
@@ -126,29 +127,16 @@ public class Mod : BasePlugin<BasePluginState>
 		});
 	}
 
-	// Token: 0x06000645 RID: 1605 RVA: 0x0002118D File Offset: 0x0001F38D
+	// Token: 0x060017C4 RID: 6084 RVA: 0x0003A9FF File Offset: 0x00038BFF
 	private void OnSteamWorkshopItemDetailsStateChanged(SteamWorkshopItemDetailsState oldState, SteamWorkshopItemDetailsState newState)
 	{
-		EventManager.TriggerEvent("Event_OnModSteamWorkshopItemDetailsStateChanged", new Dictionary<string, object>
-		{
-			{
-				"mod",
-				this
-			},
-			{
-				"oldState",
-				oldState
-			},
-			{
-				"newState",
-				newState
-			}
-		});
+		EventManager.Trigger<ModSteamWorkshopItemDetailsStateChanged>(new ModSteamWorkshopItemDetailsStateChanged(this, oldState, newState));
 	}
 
-	// Token: 0x040003E7 RID: 999
+	// Token: 0x040008E8 RID: 2280
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Mod");
 
-	// Token: 0x040003E8 RID: 1000
+	// Token: 0x040008E9 RID: 2281
 	public readonly SteamWorkshopItem SteamWorkshopItem;
 }

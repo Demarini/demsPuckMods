@@ -1,81 +1,98 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Text;
 
-// Token: 0x020000AE RID: 174
-public struct ConnectionState
+// Token: 0x020001F2 RID: 498
+public readonly struct ConnectionState : IEquatable<ConnectionState>
 {
-	// Token: 0x0600058C RID: 1420 RVA: 0x0001E2D9 File Offset: 0x0001C4D9
+	// Token: 0x1700029A RID: 666
+	// (get) Token: 0x06000EDF RID: 3807 RVA: 0x000201E6 File Offset: 0x0001E3E6
+	// (set) Token: 0x06000EE0 RID: 3808 RVA: 0x000201EE File Offset: 0x0001E3EE
+	public Connection Connection { get; set; }
+
+	// Token: 0x1700029B RID: 667
+	// (get) Token: 0x06000EE1 RID: 3809 RVA: 0x000201F7 File Offset: 0x0001E3F7
+	// (set) Token: 0x06000EE2 RID: 3810 RVA: 0x000201FF File Offset: 0x0001E3FF
+	public ConnectionPhase Phase { get; set; }
+
+	// Token: 0x1700029C RID: 668
+	// (get) Token: 0x06000EE3 RID: 3811 RVA: 0x00020208 File Offset: 0x0001E408
+	public bool IsConnecting
+	{
+		get
+		{
+			return this.Phase == ConnectionPhase.RequestingTicket || this.Phase == ConnectionPhase.Connecting || this.Phase == ConnectionPhase.Synchronizing;
+		}
+	}
+
+	// Token: 0x06000EE4 RID: 3812 RVA: 0x00020227 File Offset: 0x0001E427
 	public ConnectionState()
 	{
 		this.Connection = null;
-		this.ConnectionRejection = null;
-		this.Disconnection = null;
-		this.LastConnection = null;
-		this.PendingConnection = null;
 		this.Phase = ConnectionPhase.Disconnected;
 	}
 
-	// Token: 0x0600058D RID: 1421 RVA: 0x0001E308 File Offset: 0x0001C508
-	public bool Equals(ConnectionState other)
-	{
-		return this.Connection == other.Connection && this.LastConnection == other.LastConnection && this.ConnectionRejection == other.ConnectionRejection && this.Disconnection == other.Disconnection && this.PendingConnection == other.PendingConnection && this.Phase == other.Phase;
-	}
-
-	// Token: 0x0600058E RID: 1422 RVA: 0x0001E36C File Offset: 0x0001C56C
-	public override bool Equals(object obj)
-	{
-		if (obj is ConnectionState)
-		{
-			ConnectionState other = (ConnectionState)obj;
-			return this.Equals(other);
-		}
-		return false;
-	}
-
-	// Token: 0x0600058F RID: 1423 RVA: 0x0001E391 File Offset: 0x0001C591
-	public override int GetHashCode()
-	{
-		return HashCode.Combine<Connection, Connection, ConnectionRejection, Disconnection, Connection, ConnectionPhase>(this.Connection, this.LastConnection, this.ConnectionRejection, this.Disconnection, this.PendingConnection, this.Phase);
-	}
-
-	// Token: 0x06000590 RID: 1424 RVA: 0x0001E3BC File Offset: 0x0001C5BC
+	// Token: 0x06000EE5 RID: 3813 RVA: 0x00020238 File Offset: 0x0001E438
+	[CompilerGenerated]
 	public override string ToString()
 	{
-		string format = "Connection: {0}, LastConnection: {1}, ConnectionRejection: {2}, Disconnection: {3}, PendingConnection: {4}, Phase: {5}";
-		object[] array = new object[6];
-		int num = 0;
-		Connection connection = this.Connection;
-		array[num] = (((connection != null) ? connection.ToString() : null) ?? "null");
-		int num2 = 1;
-		Connection lastConnection = this.LastConnection;
-		array[num2] = (((lastConnection != null) ? lastConnection.ToString() : null) ?? "null");
-		int num3 = 2;
-		ConnectionRejection connectionRejection = this.ConnectionRejection;
-		array[num3] = (((connectionRejection != null) ? connectionRejection.ToString() : null) ?? "null");
-		int num4 = 3;
-		Disconnection disconnection = this.Disconnection;
-		array[num4] = (((disconnection != null) ? disconnection.ToString() : null) ?? "null");
-		int num5 = 4;
-		Connection pendingConnection = this.PendingConnection;
-		array[num5] = (((pendingConnection != null) ? pendingConnection.ToString() : null) ?? "null");
-		array[5] = this.Phase;
-		return string.Format(format, array);
+		StringBuilder stringBuilder = new StringBuilder();
+		stringBuilder.Append("ConnectionState");
+		stringBuilder.Append(" { ");
+		if (this.PrintMembers(stringBuilder))
+		{
+			stringBuilder.Append(' ');
+		}
+		stringBuilder.Append('}');
+		return stringBuilder.ToString();
 	}
 
-	// Token: 0x0400036C RID: 876
-	public Connection Connection;
+	// Token: 0x06000EE6 RID: 3814 RVA: 0x00020284 File Offset: 0x0001E484
+	[CompilerGenerated]
+	private bool PrintMembers(StringBuilder builder)
+	{
+		builder.Append("Connection = ");
+		builder.Append(this.Connection);
+		builder.Append(", Phase = ");
+		builder.Append(this.Phase.ToString());
+		builder.Append(", IsConnecting = ");
+		builder.Append(this.IsConnecting.ToString());
+		return true;
+	}
 
-	// Token: 0x0400036D RID: 877
-	public ConnectionRejection ConnectionRejection;
+	// Token: 0x06000EE7 RID: 3815 RVA: 0x000202F9 File Offset: 0x0001E4F9
+	[CompilerGenerated]
+	public static bool operator !=(ConnectionState left, ConnectionState right)
+	{
+		return !(left == right);
+	}
 
-	// Token: 0x0400036E RID: 878
-	public Disconnection Disconnection;
+	// Token: 0x06000EE8 RID: 3816 RVA: 0x00020305 File Offset: 0x0001E505
+	[CompilerGenerated]
+	public static bool operator ==(ConnectionState left, ConnectionState right)
+	{
+		return left.Equals(right);
+	}
 
-	// Token: 0x0400036F RID: 879
-	public Connection LastConnection;
+	// Token: 0x06000EE9 RID: 3817 RVA: 0x0002030F File Offset: 0x0001E50F
+	[CompilerGenerated]
+	public override int GetHashCode()
+	{
+		return EqualityComparer<Connection>.Default.GetHashCode(this.<Connection>k__BackingField) * -1521134295 + EqualityComparer<ConnectionPhase>.Default.GetHashCode(this.<Phase>k__BackingField);
+	}
 
-	// Token: 0x04000370 RID: 880
-	public Connection PendingConnection;
+	// Token: 0x06000EEA RID: 3818 RVA: 0x00020338 File Offset: 0x0001E538
+	[CompilerGenerated]
+	public override bool Equals(object obj)
+	{
+		return obj is ConnectionState && this.Equals((ConnectionState)obj);
+	}
 
-	// Token: 0x04000371 RID: 881
-	public ConnectionPhase Phase;
+	// Token: 0x06000EEB RID: 3819 RVA: 0x00020350 File Offset: 0x0001E550
+	[CompilerGenerated]
+	public bool Equals(ConnectionState other)
+	{
+		return EqualityComparer<Connection>.Default.Equals(this.<Connection>k__BackingField, other.<Connection>k__BackingField) && EqualityComparer<ConnectionPhase>.Default.Equals(this.<Phase>k__BackingField, other.<Phase>k__BackingField);
+	}
 }

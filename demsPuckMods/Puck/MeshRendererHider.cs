@@ -2,10 +2,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Token: 0x0200001B RID: 27
+// Token: 0x02000374 RID: 884
 public class MeshRendererHider : MonoBehaviour
 {
-	// Token: 0x0600008F RID: 143 RVA: 0x000039B6 File Offset: 0x00001BB6
+	// Token: 0x06001F14 RID: 7956 RVA: 0x000543A1 File Offset: 0x000525A1
 	private void Awake()
 	{
 		if (this.useChildrenMeshRenderers)
@@ -15,7 +15,7 @@ public class MeshRendererHider : MonoBehaviour
 		}
 	}
 
-	// Token: 0x06000090 RID: 144 RVA: 0x000039EC File Offset: 0x00001BEC
+	// Token: 0x06001F15 RID: 7957 RVA: 0x000543D8 File Offset: 0x000525D8
 	public void HideMeshRenderers()
 	{
 		foreach (MeshRenderer meshRenderer in this.meshRenderers)
@@ -24,7 +24,7 @@ public class MeshRendererHider : MonoBehaviour
 		}
 	}
 
-	// Token: 0x06000091 RID: 145 RVA: 0x00003A40 File Offset: 0x00001C40
+	// Token: 0x06001F16 RID: 7958 RVA: 0x0005442C File Offset: 0x0005262C
 	public void ShowMeshRenderers()
 	{
 		foreach (MeshRenderer meshRenderer in this.meshRenderers)
@@ -33,16 +33,16 @@ public class MeshRendererHider : MonoBehaviour
 		}
 	}
 
-	// Token: 0x04000040 RID: 64
+	// Token: 0x04000BDF RID: 3039
 	[Header("Settings")]
 	[SerializeField]
 	public List<MeshRenderer> meshRenderers;
 
-	// Token: 0x04000041 RID: 65
+	// Token: 0x04000BE0 RID: 3040
 	[SerializeField]
 	public List<MeshRenderer> meshRendererBlacklist;
 
-	// Token: 0x04000042 RID: 66
+	// Token: 0x04000BE1 RID: 3041
 	[SerializeField]
 	public bool useChildrenMeshRenderers = true;
 }

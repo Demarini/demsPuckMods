@@ -1,14 +1,14 @@
 ﻿using System;
 
-// Token: 0x0200013E RID: 318
+// Token: 0x020004F4 RID: 1268
 public enum SteamWorkshopItemPhase
 {
-	// Token: 0x0400058D RID: 1421
+	// Token: 0x04001199 RID: 4505
 	None,
-	// Token: 0x0400058E RID: 1422
+	// Token: 0x0400119A RID: 4506
 	Downloading,
-	// Token: 0x0400058F RID: 1423
+	// Token: 0x0400119B RID: 4507
 	Updating,
-	// Token: 0x04000590 RID: 1424
+	// Token: 0x0400119C RID: 4508
 	Installed
 }

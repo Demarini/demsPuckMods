@@ -1,10 +1,10 @@
 ﻿using System;
 using UnityEngine.InputSystem;
 
-// Token: 0x020000C0 RID: 192
+// Token: 0x020002A7 RID: 679
 public class ToggleInteraction : IInputInteraction
 {
-	// Token: 0x060005E8 RID: 1512 RVA: 0x00020344 File Offset: 0x0001E544
+	// Token: 0x060015FC RID: 5628 RVA: 0x000357B4 File Offset: 0x000339B4
 	public void Process(ref InputInteractionContext context)
 	{
 		if (!context.action.IsPressed())
@@ -32,12 +32,12 @@ public class ToggleInteraction : IInputInteraction
 		}
 	}
 
-	// Token: 0x060005E9 RID: 1513 RVA: 0x0002039A File Offset: 0x0001E59A
+	// Token: 0x060015FD RID: 5629 RVA: 0x0003580A File Offset: 0x00033A0A
 	public void Reset()
 	{
 		this.isToggled = false;
 	}
 
-	// Token: 0x040003C9 RID: 969
+	// Token: 0x04000820 RID: 2080
 	private bool isToggled;
 }

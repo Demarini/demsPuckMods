@@ -2,11 +2,11 @@
 using System.Text.Json.Serialization;
 using UnityEngine.InputSystem;
 
-// Token: 0x020000B6 RID: 182
+// Token: 0x020002A2 RID: 674
 public class KeyBind
 {
-	// Token: 0x17000088 RID: 136
-	// (get) Token: 0x060005BC RID: 1468 RVA: 0x0001F050 File Offset: 0x0001D250
+	// Token: 0x17000375 RID: 885
+	// (get) Token: 0x060015B8 RID: 5560 RVA: 0x00034A90 File Offset: 0x00032C90
 	[JsonIgnore]
 	public bool IsComposite
 	{
@@ -16,35 +16,35 @@ public class KeyBind
 		}
 	}
 
-	// Token: 0x17000089 RID: 137
-	// (get) Token: 0x060005BD RID: 1469 RVA: 0x0001F079 File Offset: 0x0001D279
-	// (set) Token: 0x060005BE RID: 1470 RVA: 0x0001F081 File Offset: 0x0001D281
+	// Token: 0x17000376 RID: 886
+	// (get) Token: 0x060015B9 RID: 5561 RVA: 0x00034AB9 File Offset: 0x00032CB9
+	// (set) Token: 0x060015BA RID: 5562 RVA: 0x00034AC1 File Offset: 0x00032CC1
 	public string ModifierPath { get; set; }
 
-	// Token: 0x1700008A RID: 138
-	// (get) Token: 0x060005BF RID: 1471 RVA: 0x0001F08A File Offset: 0x0001D28A
-	// (set) Token: 0x060005C0 RID: 1472 RVA: 0x0001F092 File Offset: 0x0001D292
+	// Token: 0x17000377 RID: 887
+	// (get) Token: 0x060015BB RID: 5563 RVA: 0x00034ACA File Offset: 0x00032CCA
+	// (set) Token: 0x060015BC RID: 5564 RVA: 0x00034AD2 File Offset: 0x00032CD2
 	public string Path { get; set; }
 
-	// Token: 0x1700008B RID: 139
-	// (get) Token: 0x060005C1 RID: 1473 RVA: 0x0001F09B File Offset: 0x0001D29B
-	// (set) Token: 0x060005C2 RID: 1474 RVA: 0x0001F0A3 File Offset: 0x0001D2A3
+	// Token: 0x17000378 RID: 888
+	// (get) Token: 0x060015BD RID: 5565 RVA: 0x00034ADB File Offset: 0x00032CDB
+	// (set) Token: 0x060015BE RID: 5566 RVA: 0x00034AE3 File Offset: 0x00032CE3
 	public string Interactions { get; set; }
 
-	// Token: 0x060005C3 RID: 1475 RVA: 0x0000242A File Offset: 0x0000062A
+	// Token: 0x060015BF RID: 5567 RVA: 0x000037A8 File Offset: 0x000019A8
 	[JsonConstructor]
 	public KeyBind()
 	{
 	}
 
-	// Token: 0x060005C4 RID: 1476 RVA: 0x0001F0AC File Offset: 0x0001D2AC
+	// Token: 0x060015C0 RID: 5568 RVA: 0x00034AEC File Offset: 0x00032CEC
 	public KeyBind(InputAction inputAction)
 	{
 		this.InputAction = inputAction;
 		this.Update(this.InputAction);
 	}
 
-	// Token: 0x060005C5 RID: 1477 RVA: 0x0001F0C8 File Offset: 0x0001D2C8
+	// Token: 0x060015C1 RID: 5569 RVA: 0x00034B08 File Offset: 0x00032D08
 	public void Update(InputAction inputAction)
 	{
 		this.InputAction = inputAction;
@@ -53,7 +53,7 @@ public class KeyBind
 		this.Interactions = inputAction.bindings[0].effectiveInteractions;
 	}
 
-	// Token: 0x04000388 RID: 904
+	// Token: 0x04000808 RID: 2056
 	[JsonIgnore]
 	public InputAction InputAction;
 }

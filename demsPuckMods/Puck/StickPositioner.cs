@@ -1,13 +1,12 @@
 ﻿using System;
-using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000055 RID: 85
+// Token: 0x02000370 RID: 880
 public class StickPositioner : NetworkBehaviour
 {
-	// Token: 0x17000050 RID: 80
-	// (get) Token: 0x060002C8 RID: 712 RVA: 0x000118DD File Offset: 0x0000FADD
+	// Token: 0x170004E6 RID: 1254
+	// (get) Token: 0x06001EDC RID: 7900 RVA: 0x00052C0D File Offset: 0x00050E0D
 	[HideInInspector]
 	public PlayerBody PlayerBody
 	{
@@ -21,8 +20,8 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000051 RID: 81
-	// (get) Token: 0x060002C9 RID: 713 RVA: 0x000118FA File Offset: 0x0000FAFA
+	// Token: 0x170004E7 RID: 1255
+	// (get) Token: 0x06001EDD RID: 7901 RVA: 0x00052C2A File Offset: 0x00050E2A
 	[HideInInspector]
 	public Stick Stick
 	{
@@ -36,8 +35,8 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000052 RID: 82
-	// (get) Token: 0x060002CA RID: 714 RVA: 0x00011917 File Offset: 0x0000FB17
+	// Token: 0x170004E8 RID: 1256
+	// (get) Token: 0x06001EDE RID: 7902 RVA: 0x00052C47 File Offset: 0x00050E47
 	[HideInInspector]
 	public Vector3 BladeTargetPosition
 	{
@@ -47,8 +46,8 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000053 RID: 83
-	// (get) Token: 0x060002CB RID: 715 RVA: 0x00011929 File Offset: 0x0000FB29
+	// Token: 0x170004E9 RID: 1257
+	// (get) Token: 0x06001EDF RID: 7903 RVA: 0x00052C59 File Offset: 0x00050E59
 	[HideInInspector]
 	public Vector3 BladeTargetVelocity
 	{
@@ -58,8 +57,8 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000054 RID: 84
-	// (get) Token: 0x060002CC RID: 716 RVA: 0x00011931 File Offset: 0x0000FB31
+	// Token: 0x170004EA RID: 1258
+	// (get) Token: 0x06001EE0 RID: 7904 RVA: 0x00052C61 File Offset: 0x00050E61
 	[HideInInspector]
 	public Vector3 ShaftTargetPosition
 	{
@@ -69,8 +68,8 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000055 RID: 85
-	// (get) Token: 0x060002CD RID: 717 RVA: 0x00011943 File Offset: 0x0000FB43
+	// Token: 0x170004EB RID: 1259
+	// (get) Token: 0x06001EE1 RID: 7905 RVA: 0x00052C73 File Offset: 0x00050E73
 	[HideInInspector]
 	public Vector3 RaycastOriginPosition
 	{
@@ -80,8 +79,19 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000056 RID: 86
-	// (get) Token: 0x060002CE RID: 718 RVA: 0x00011955 File Offset: 0x0000FB55
+	// Token: 0x170004EC RID: 1260
+	// (get) Token: 0x06001EE2 RID: 7906 RVA: 0x00052C85 File Offset: 0x00050E85
+	[HideInInspector]
+	public float Reach
+	{
+		get
+		{
+			return this.maximumReach + 0.5f;
+		}
+	}
+
+	// Token: 0x170004ED RID: 1261
+	// (get) Token: 0x06001EE3 RID: 7907 RVA: 0x00052C93 File Offset: 0x00050E93
 	private Vector3 BladeTargetFocusPointInitialLocalPosition
 	{
 		get
@@ -94,8 +104,8 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x17000057 RID: 87
-	// (get) Token: 0x060002CF RID: 719 RVA: 0x0001198E File Offset: 0x0000FB8E
+	// Token: 0x170004EE RID: 1262
+	// (get) Token: 0x06001EE4 RID: 7908 RVA: 0x00052CCC File Offset: 0x00050ECC
 	private Vector3 RaycastOriginInitialLocalPosition
 	{
 		get
@@ -108,63 +118,50 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060002D0 RID: 720 RVA: 0x000119C7 File Offset: 0x0000FBC7
+	// Token: 0x06001EE5 RID: 7909 RVA: 0x00052D05 File Offset: 0x00050F05
+	public void Server_Initialize(Player player)
+	{
+		this.playerReference.Reset(new NetworkObjectReference(player.NetworkObject));
+	}
+
+	// Token: 0x06001EE6 RID: 7910 RVA: 0x00052D20 File Offset: 0x00050F20
+	public bool IsWithinReach(Vector3 point)
+	{
+		return (point - this.RaycastOriginPosition).sqrMagnitude <= this.Reach * this.Reach;
+	}
+
+	// Token: 0x06001EE7 RID: 7911 RVA: 0x00052D53 File Offset: 0x00050F53
 	private void Awake()
 	{
 		this.bladeTargetFocusPointInitialLocalPosition = this.bladeTargetFocusPoint.transform.localPosition;
 		this.raycastOriginInitialLocalPosition = this.raycastOrigin.transform.localPosition;
 	}
 
-	// Token: 0x060002D1 RID: 721 RVA: 0x000119F8 File Offset: 0x0000FBF8
-	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
-	{
-		this.InitializeNetworkVariables(default(NetworkObjectReference));
-		base.OnNetworkPreSpawn(ref networkManager);
-	}
-
-	// Token: 0x060002D2 RID: 722 RVA: 0x00011A1B File Offset: 0x0000FC1B
+	// Token: 0x06001EE8 RID: 7912 RVA: 0x00052D81 File Offset: 0x00050F81
 	public override void OnNetworkSpawn()
 	{
-		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
-		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Combine(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
+		this.eventListener.Subscribe<StickSpawned>(new Action<StickSpawned>(this.OnStickSpawned));
+		this.eventListener.Subscribe<PlayerHandednessChanged>(new Action<PlayerHandednessChanged>(this.OnPlayerHandednessChanged));
 		base.OnNetworkSpawn();
 	}
 
-	// Token: 0x060002D3 RID: 723 RVA: 0x00011A4C File Offset: 0x0000FC4C
+	// Token: 0x06001EE9 RID: 7913 RVA: 0x00052DB7 File Offset: 0x00050FB7
 	protected override void OnNetworkPostSpawn()
 	{
-		NetworkObjectReference value = this.PlayerReference.Value;
-		this.HandlePlayerReference(default(NetworkObjectReference), value);
-		EventManager.TriggerEvent("Event_Everyone_OnStickPositionerSpawned", new Dictionary<string, object>
-		{
-			{
-				"stickPositioner",
-				this
-			}
-		});
+		this.AttachToPlayer();
+		EventManager.Trigger<StickPositionerSpawned>(new StickPositionerSpawned(this));
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x060002D4 RID: 724 RVA: 0x00011A96 File Offset: 0x0000FC96
+	// Token: 0x06001EEA RID: 7914 RVA: 0x00052DD0 File Offset: 0x00050FD0
 	public override void OnNetworkDespawn()
 	{
-		NetworkVariable<NetworkObjectReference> playerReference = this.PlayerReference;
-		playerReference.OnValueChanged = (NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate)Delegate.Remove(playerReference.OnValueChanged, new NetworkVariable<NetworkObjectReference>.OnValueChangedDelegate(this.OnPlayerReferenceChanged));
+		this.DetachFromPlayer();
+		this.eventListener.Dispose();
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x060002D5 RID: 725 RVA: 0x00011AC5 File Offset: 0x0000FCC5
-	public void InitializeNetworkVariables(NetworkObjectReference playerReference = default(NetworkObjectReference))
-	{
-		if (this.isNetworkVariablesInitialized)
-		{
-			return;
-		}
-		this.isNetworkVariablesInitialized = true;
-		this.PlayerReference = new NetworkVariable<NetworkObjectReference>(playerReference, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-	}
-
-	// Token: 0x060002D6 RID: 726 RVA: 0x00011AE8 File Offset: 0x0000FCE8
+	// Token: 0x06001EEB RID: 7915 RVA: 0x00052DEC File Offset: 0x00050FEC
 	private void FixedUpdate()
 	{
 		if (!this.Player)
@@ -186,7 +183,7 @@ public class StickPositioner : NetworkBehaviour
 		this.UpdateAudio();
 	}
 
-	// Token: 0x060002D7 RID: 727 RVA: 0x00011BC0 File Offset: 0x0000FDC0
+	// Token: 0x06001EEC RID: 7916 RVA: 0x00052EC4 File Offset: 0x000510C4
 	private void ShootPaddingRay()
 	{
 		Vector3 vector = new Vector3(0f, this.RaycastOriginInitialLocalPosition.y, 0f);
@@ -204,7 +201,7 @@ public class StickPositioner : NetworkBehaviour
 		this.raycastOrigin.transform.localPosition = this.RaycastOriginInitialLocalPosition;
 	}
 
-	// Token: 0x060002D8 RID: 728 RVA: 0x00011C98 File Offset: 0x0000FE98
+	// Token: 0x06001EED RID: 7917 RVA: 0x00052F9C File Offset: 0x0005119C
 	private void RotateRaycastOrigin()
 	{
 		this.raycastOriginAngleDelta = this.pidController.Update(Time.fixedDeltaTime, this.raycastOriginAngle, this.raycastOriginAngleTarget);
@@ -212,59 +209,89 @@ public class StickPositioner : NetworkBehaviour
 		this.raycastOrigin.transform.localRotation = Quaternion.Euler(this.raycastOriginAngle);
 	}
 
-	// Token: 0x060002D9 RID: 729 RVA: 0x00011D18 File Offset: 0x0000FF18
+	// Token: 0x06001EEE RID: 7918 RVA: 0x0005301C File Offset: 0x0005121C
 	private void ShootRaycast()
 	{
 		RaycastHit hit;
-		Vector3 vector5;
-		if (Physics.Raycast(this.raycastOrigin.transform.position, this.raycastOrigin.transform.forward, out hit, this.maximumReach, this.raycastLayerMask))
+		Vector3 hitPosition;
+		if (this.TrySolveBladePosition(this.raycastOrigin.transform.forward, out hit, out hitPosition))
 		{
-			this.OnGrounded(hit.transform.gameObject);
-			Vector3 vector = this.raycastOrigin.transform.position + this.raycastOrigin.transform.forward * this.maximumReach;
-			Vector3 b = Vector3.Scale(Utils.Vector3Abs(hit.normal), hit.point);
-			Vector3 vector2 = vector - Vector3.Scale(Utils.Vector3Abs(hit.normal), vector) + b;
-			Debug.DrawRay(this.raycastOrigin.transform.position, this.raycastOrigin.transform.forward * hit.distance, Color.red);
-			Vector3 normalized = (vector2 - this.raycastOrigin.transform.position).normalized;
-			RaycastHit raycastHit;
-			if (Physics.Raycast(this.raycastOrigin.transform.position, normalized, out raycastHit, this.maximumReach, this.raycastLayerMask))
-			{
-				Vector3 vector3 = this.raycastOrigin.transform.position + this.raycastOrigin.transform.forward * this.maximumReach;
-				Vector3 b2 = Vector3.Scale(Utils.Vector3Abs(raycastHit.normal), raycastHit.point);
-				Vector3 vector4 = vector3 - Vector3.Scale(Utils.Vector3Abs(raycastHit.normal), vector3) + b2;
-				if (hit.normal == Vector3.up && raycastHit.normal == Vector3.up)
-				{
-					vector5 = vector2;
-				}
-				else if (hit.normal == Vector3.up && raycastHit.normal != Vector3.up)
-				{
-					vector5 = vector4;
-					vector5.y = Mathf.Max(0f, vector5.y);
-				}
-				else
-				{
-					vector5 = vector2;
-					vector5.y = Mathf.Max(0f, vector5.y);
-				}
-				Debug.DrawRay(this.raycastOrigin.transform.position, normalized * raycastHit.distance, Color.blue);
-			}
-			else
-			{
-				vector5 = hit.point;
-			}
-			this.ApplySoftCollision(hit, vector5);
+			this.Land(hit.transform.gameObject);
+			this.ApplySoftCollision(hit, hitPosition);
 		}
 		else
 		{
-			this.OnUngrounded();
-			vector5 = this.raycastOrigin.transform.position + this.raycastOrigin.transform.forward * this.maximumReach;
-			Debug.DrawRay(this.raycastOrigin.transform.position, this.raycastOrigin.transform.forward * this.maximumReach, Color.red);
+			this.LeaveGround();
 		}
-		this.PositionBladeTarget(vector5);
-		this.PositionBladeTargetFocusPoint(vector5);
-		this.RotateBladeTargetFocusPoint();
+		this.PositionBladeTarget(hitPosition);
+		this.bladeTargetFocusPoint.transform.localPosition = this.GetBladeTargetFocusPointLocalPosition(hitPosition, this.raycastOriginAngle);
 	}
 
-	// Token: 0x060002DA RID: 730 RVA: 0x0001201C File Offset: 0x0001021C
+	// Token: 0x06001EEF RID: 7919 RVA: 0x0005308C File Offset: 0x0005128C
+	public bool TryGetStickPose(Vector2 aimAngle, out Vector3 position, out Quaternion rotation)
+	{
+		position = default(Vector3);
+		rotation = default(Quaternion);
+		if (this.Stick == null)
+		{
+			return false;
+		}
+		Vector3 aimDirection = this.raycastOrigin.transform.parent.rotation * Quaternion.Euler(aimAngle) * Vector3.forward;
+		RaycastHit raycastHit;
+		Vector3 vector;
+		this.TrySolveBladePosition(aimDirection, out raycastHit, out vector);
+		Vector3 b = base.transform.TransformPoint(this.GetBladeTargetFocusPointLocalPosition(vector, aimAngle));
+		rotation = Quaternion.LookRotation(vector - b);
+		position = vector - rotation * this.Stick.BladeHandleLocalPosition;
+		return true;
+	}
+
+	// Token: 0x06001EF0 RID: 7920 RVA: 0x0005313C File Offset: 0x0005133C
+	private bool TrySolveBladePosition(Vector3 aimDirection, out RaycastHit hit, out Vector3 hitPosition)
+	{
+		if (!Physics.Raycast(this.raycastOrigin.transform.position, aimDirection, out hit, this.maximumReach, this.raycastLayerMask))
+		{
+			hitPosition = this.raycastOrigin.transform.position + aimDirection * this.maximumReach;
+			Debug.DrawRay(this.raycastOrigin.transform.position, aimDirection * this.maximumReach, Color.red);
+			return false;
+		}
+		Vector3 position = this.raycastOrigin.transform.position + aimDirection * this.maximumReach;
+		Vector3 vector = StickPositioner.ProjectOntoSurface(position, hit);
+		Debug.DrawRay(this.raycastOrigin.transform.position, aimDirection * hit.distance, Color.red);
+		Vector3 normalized = (vector - this.raycastOrigin.transform.position).normalized;
+		RaycastHit surfaceHit;
+		if (!Physics.Raycast(this.raycastOrigin.transform.position, normalized, out surfaceHit, this.maximumReach, this.raycastLayerMask))
+		{
+			hitPosition = hit.point;
+			return true;
+		}
+		Vector3 vector2 = StickPositioner.ProjectOntoSurface(position, surfaceHit);
+		if (hit.normal == Vector3.up && surfaceHit.normal == Vector3.up)
+		{
+			hitPosition = vector;
+		}
+		else if (hit.normal == Vector3.up && surfaceHit.normal != Vector3.up)
+		{
+			hitPosition = vector2;
+			hitPosition.y = Mathf.Max(0f, hitPosition.y);
+		}
+		else
+		{
+			hitPosition = vector;
+			hitPosition.y = Mathf.Max(0f, hitPosition.y);
+		}
+		Debug.DrawRay(this.raycastOrigin.transform.position, normalized * surfaceHit.distance, Color.blue);
+		return true;
+	}
+
+	// Token: 0x06001EF1 RID: 7921 RVA: 0x00053334 File Offset: 0x00051534
+	private static Vector3 ProjectOntoSurface(Vector3 position, RaycastHit surfaceHit)
+	{
+		Vector3 a = VectorMath.Vector3Abs(surfaceHit.normal);
+		return position - Vector3.Scale(a, position) + Vector3.Scale(a, surfaceHit.point);
+	}
+
+	// Token: 0x06001EF2 RID: 7922 RVA: 0x00053370 File Offset: 0x00051570
 	private void PositionBladeTarget(Vector3 hitPosition)
 	{
 		this.bladeTarget.transform.position = hitPosition;
@@ -273,46 +300,40 @@ public class StickPositioner : NetworkBehaviour
 		this.lastBladeTargetPosition = this.bladeTarget.transform.position;
 	}
 
-	// Token: 0x060002DB RID: 731 RVA: 0x000120B8 File Offset: 0x000102B8
-	private void PositionBladeTargetFocusPoint(Vector3 hitPosition)
+	// Token: 0x06001EF3 RID: 7923 RVA: 0x0005340C File Offset: 0x0005160C
+	private Vector3 GetBladeTargetFocusPointLocalPosition(Vector3 hitPosition, Vector2 aimAngle)
 	{
-		float num = Vector3.Distance(this.raycastOrigin.transform.position, new Vector3(hitPosition.x, this.raycastOrigin.transform.position.y, hitPosition.z));
+		Vector3 position = this.raycastOrigin.transform.position;
+		Vector3 vector = base.transform.InverseTransformPoint(hitPosition);
+		float num = Vector3.Distance(position, new Vector3(hitPosition.x, position.y, hitPosition.z));
 		float d = this.maximumReach - num;
-		Vector3 vector = this.raycastOrigin.transform.localPosition - base.transform.InverseTransformPoint(hitPosition);
-		Vector3 normalized = new Vector3(vector.x, 0f, vector.z).normalized;
-		Vector3 a = base.transform.TransformDirection(normalized);
-		Debug.DrawRay(this.bladeTargetFocusPoint.transform.position, -a * d, Color.grey);
-		Vector3 b = normalized * d;
-		this.bladeTargetFocusPoint.transform.localPosition = this.BladeTargetFocusPointInitialLocalPosition + b;
-	}
-
-	// Token: 0x060002DC RID: 732 RVA: 0x000121A8 File Offset: 0x000103A8
-	private void RotateBladeTargetFocusPoint()
-	{
+		Vector3 vector2 = this.raycastOrigin.transform.localPosition - vector;
+		Vector3 normalized = new Vector3(vector2.x, 0f, vector2.z).normalized;
+		Vector3 vector3 = this.BladeTargetFocusPointInitialLocalPosition + normalized * d;
 		PlayerInput playerInput = this.Player.PlayerInput;
 		if (!playerInput)
 		{
-			return;
+			return vector3;
 		}
-		float num = Mathf.Lerp(1f, 0f, (playerInput.MaximumStickRaycastOriginAngle.x - this.raycastOriginAngle.x) / this.bladeTargetRotationThreshold);
-		num *= (float)((this.Handedness == PlayerHandedness.Left) ? -1 : 1);
-		this.bladeTargetFocusPoint.transform.localPosition = Utils.RotatePointAroundPivot(this.bladeTargetFocusPoint.transform.localPosition, this.bladeTarget.transform.localPosition, new Vector3(0f, this.bladeTargetMaxAngle * num, 0f));
+		float num2 = Mathf.Lerp(1f, 0f, (playerInput.MaximumStickRaycastOriginAngle.x - aimAngle.x) / this.bladeTargetRotationThreshold);
+		num2 *= (float)((this.Handedness == PlayerHandedness.Left) ? -1 : 1);
+		return VectorMath.RotatePointAroundPivot(vector3, vector, new Vector3(0f, this.bladeTargetMaxAngle * num2, 0f));
 	}
 
-	// Token: 0x060002DD RID: 733 RVA: 0x00012255 File Offset: 0x00010455
-	public void PrepareShaftTarget(Stick stick)
+	// Token: 0x06001EF4 RID: 7924 RVA: 0x00053525 File Offset: 0x00051725
+	private void PrepareShaftTarget(Stick stick)
 	{
 		this.shaftTarget.transform.localPosition = stick.ShaftHandleLocalPosition - stick.BladeHandleLocalPosition;
 	}
 
-	// Token: 0x060002DE RID: 734 RVA: 0x00012278 File Offset: 0x00010478
+	// Token: 0x06001EF5 RID: 7925 RVA: 0x00053548 File Offset: 0x00051748
 	private void ApplySoftCollision(RaycastHit hit, Vector3 hitPosition)
 	{
 		if (!this.applySoftCollision)
 		{
 			return;
 		}
-		if (!this.PlayerBody)
+		if (!this.PlayerBody || this.PlayerBody.SynchronizedObject.IsDrivenExternally)
 		{
 			return;
 		}
@@ -326,12 +347,18 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
-	// Token: 0x060002DF RID: 735 RVA: 0x00012340 File Offset: 0x00010540
+	// Token: 0x06001EF6 RID: 7926 RVA: 0x00053620 File Offset: 0x00051820
 	private void UpdateAudio()
 	{
 		this.windAudioSource.transform.position = this.BladeTargetPosition;
 		this.iceHitAudioSource.transform.position = this.BladeTargetPosition;
 		this.iceDragAudioSource.transform.position = this.BladeTargetPosition;
+		if (this.PlayerBody && this.PlayerBody.IsFrozen)
+		{
+			this.windAudioSource.Server_SetVolume(0f);
+			this.iceDragAudioSource.Server_SetVolume(0f);
+			return;
+		}
 		float num = this.IsGrounded ? this.iceDragVolumeCurve.Evaluate(this.BladeTargetVelocity.magnitude) : 0f;
 		if (num > this.iceDragVolume)
 		{
@@ -350,8 +377,8 @@ public class StickPositioner : NetworkBehaviour
 		this.windAudioSource.Server_SetPitch(pitch);
 	}
 
-	// Token: 0x060002E0 RID: 736 RVA: 0x00012470 File Offset: 0x00010670
-	private void OnGrounded(GameObject ground)
+	// Token: 0x06001EF7 RID: 7927 RVA: 0x0005378C File Offset: 0x0005198C
+	private void Land(GameObject ground)
 	{
 		if (this.IsGrounded)
 		{
@@ -361,13 +388,13 @@ public class StickPositioner : NetworkBehaviour
 		{
 			float volume = this.iceHitVolumeCurve.Evaluate(Mathf.Abs(this.raycastOriginAngleDelta.x));
 			float pitch = this.iceHitPitchCurve.Evaluate(Mathf.Abs(this.raycastOriginAngleDelta.x));
-			this.iceHitAudioSource.Server_Play(volume, pitch, true, -1, 0f, true, false, false, 0f, false, 0f, -1f);
+			this.iceHitAudioSource.Server_Play(volume, pitch, true, -1, 0f, true, false, default(AudioFade), default(AudioFade), -1f, 0f, 0f);
 		}
 		this.IsGrounded = true;
 	}
 
-	// Token: 0x060002E1 RID: 737 RVA: 0x000124FE File Offset: 0x000106FE
-	private void OnUngrounded()
+	// Token: 0x06001EF8 RID: 7928 RVA: 0x0005382A File Offset: 0x00051A2A
+	private void LeaveGround()
 	{
 		if (!this.IsGrounded)
 		{
@@ -376,239 +403,248 @@ public class StickPositioner : NetworkBehaviour
 		this.IsGrounded = false;
 	}
 
-	// Token: 0x060002E2 RID: 738 RVA: 0x00012510 File Offset: 0x00010710
-	private void HandlePlayerReference(NetworkObjectReference oldPlayerReference = default(NetworkObjectReference), NetworkObjectReference newPlayerReference = default(NetworkObjectReference))
+	// Token: 0x06001EF9 RID: 7929 RVA: 0x0005383C File Offset: 0x00051A3C
+	private void AttachToPlayer()
 	{
-		NetworkObject networkObject;
-		Player player = oldPlayerReference.TryGet(out networkObject, null) ? networkObject.GetComponent<Player>() : null;
-		NetworkObject networkObject2;
-		Player player2 = newPlayerReference.TryGet(out networkObject2, null) ? networkObject2.GetComponent<Player>() : null;
-		if (player)
+		this.Player = NetworkUtils.GetComponentFromNetworkObjectReference<Player>(this.playerReference.Value);
+		if (!this.Player)
 		{
-			player.StickPositioner = null;
+			return;
 		}
-		if (player2)
+		this.Player.StickPositioner = this;
+		if (this.Player.Stick)
 		{
-			this.Player = player2;
-			this.Player.StickPositioner = this;
+			this.PrepareShaftTarget(this.Player.Stick);
 		}
-		else
+		this.Handedness = this.Player.Handedness;
+	}
+
+	// Token: 0x06001EFA RID: 7930 RVA: 0x000538AD File Offset: 0x00051AAD
+	private void DetachFromPlayer()
+	{
+		if (this.Player && this.Player.StickPositioner == this)
 		{
-			this.Player = null;
+			this.Player.StickPositioner = null;
 		}
-		if (this.Player)
+		this.Player = null;
+	}
+
+	// Token: 0x06001EFB RID: 7931 RVA: 0x000538E4 File Offset: 0x00051AE4
+	private void OnStickSpawned(StickSpawned message)
+	{
+		Stick stick = message.Stick;
+		if (base.OwnerClientId == stick.OwnerClientId)
 		{
-			if (this.Player.Stick)
-			{
-				this.PrepareShaftTarget(this.Player.Stick);
-			}
-			this.Handedness = this.Player.Handedness.Value;
+			this.PrepareShaftTarget(stick);
 		}
 	}
 
-	// Token: 0x060002E3 RID: 739 RVA: 0x000125C2 File Offset: 0x000107C2
-	private void OnPlayerReferenceChanged(NetworkObjectReference oldPlayerReference, NetworkObjectReference newPlayerReference)
+	// Token: 0x06001EFC RID: 7932 RVA: 0x00053910 File Offset: 0x00051B10
+	private void OnPlayerHandednessChanged(PlayerHandednessChanged message)
 	{
-		this.HandlePlayerReference(oldPlayerReference, newPlayerReference);
+		Player player = message.Player;
+		if (base.OwnerClientId == player.OwnerClientId)
+		{
+			this.Handedness = player.Handedness;
+		}
 	}
 
-	// Token: 0x060002E5 RID: 741 RVA: 0x000126CC File Offset: 0x000108CC
+	// Token: 0x06001EFE RID: 7934 RVA: 0x00053A60 File Offset: 0x00051C60
 	protected override void __initializeVariables()
 	{
-		bool flag = this.PlayerReference == null;
+		bool flag = this.playerReference == null;
 		if (flag)
 		{
-			throw new Exception("StickPositioner.PlayerReference cannot be null. All NetworkVariableBase instances must be initialized.");
+			throw new Exception("StickPositioner.playerReference cannot be null. All NetworkVariableBase instances must be initialized.");
 		}
-		this.PlayerReference.Initialize(this);
-		base.__nameNetworkVariable(this.PlayerReference, "PlayerReference");
-		this.NetworkVariableFields.Add(this.PlayerReference);
+		this.playerReference.Initialize(this);
+		base.__nameNetworkVariable(this.playerReference, "playerReference");
+		this.NetworkVariableFields.Add(this.playerReference);
 		base.__initializeVariables();
 	}
 
-	// Token: 0x060002E6 RID: 742 RVA: 0x000021FA File Offset: 0x000003FA
+	// Token: 0x06001EFF RID: 7935 RVA: 0x00006A46 File Offset: 0x00004C46
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x060002E7 RID: 743 RVA: 0x0001272F File Offset: 0x0001092F
+	// Token: 0x06001F00 RID: 7936 RVA: 0x00053AC3 File Offset: 0x00051CC3
 	protected internal override string __getTypeName()
 	{
 		return "StickPositioner";
 	}
 
-	// Token: 0x040001E9 RID: 489
+	// Token: 0x04000B94 RID: 2964
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x04000B95 RID: 2965
 	[Header("Settings")]
 	[SerializeField]
 	private float proportionalGain = 0.75f;
 
-	// Token: 0x040001EA RID: 490
+	// Token: 0x04000B96 RID: 2966
 	[SerializeField]
 	private float integralGain = 5f;
 
-	// Token: 0x040001EB RID: 491
+	// Token: 0x04000B97 RID: 2967
 	[SerializeField]
 	private float integralSaturation = 5f;
 
-	// Token: 0x040001EC RID: 492
+	// Token: 0x04000B98 RID: 2968
 	[SerializeField]
 	private DerivativeMeasurement derivativeMeasurement;
 
-	// Token: 0x040001ED RID: 493
+	// Token: 0x04000B99 RID: 2969
 	[SerializeField]
 	private float derivativeGain;
 
-	// Token: 0x040001EE RID: 494
+	// Token: 0x04000B9A RID: 2970
 	[SerializeField]
 	private float derivativeSmoothing;
 
-	// Token: 0x040001EF RID: 495
+	// Token: 0x04000B9B RID: 2971
 	[SerializeField]
 	private float outputMin = -15f;
 
-	// Token: 0x040001F0 RID: 496
+	// Token: 0x04000B9C RID: 2972
 	[SerializeField]
 	private float outputMax = 15f;
 
-	// Token: 0x040001F1 RID: 497
+	// Token: 0x04000B9D RID: 2973
 	[Space(20f)]
 	[SerializeField]
 	private float maximumReach = 2.5f;
 
-	// Token: 0x040001F2 RID: 498
+	// Token: 0x04000B9E RID: 2974
 	[Space(20f)]
 	[SerializeField]
 	private float bladeTargetRotationThreshold = 25f;
 
-	// Token: 0x040001F3 RID: 499
+	// Token: 0x04000B9F RID: 2975
 	[SerializeField]
 	private float bladeTargetMaxAngle = 45f;
 
-	// Token: 0x040001F4 RID: 500
+	// Token: 0x04000BA0 RID: 2976
 	[Space(20f)]
 	[SerializeField]
 	private LayerMask raycastLayerMask;
 
-	// Token: 0x040001F5 RID: 501
+	// Token: 0x04000BA1 RID: 2977
 	[Space(20f)]
 	[SerializeField]
 	private float raycastOriginPadding = 0.2f;
 
-	// Token: 0x040001F6 RID: 502
+	// Token: 0x04000BA2 RID: 2978
 	[Space(20f)]
 	[SerializeField]
 	private bool applySoftCollision = true;
 
-	// Token: 0x040001F7 RID: 503
+	// Token: 0x04000BA3 RID: 2979
 	[SerializeField]
 	private float softCollisionForce = 1f;
 
-	// Token: 0x040001F8 RID: 504
+	// Token: 0x04000BA4 RID: 2980
 	[Space(20f)]
 	[SerializeField]
 	private AnimationCurve windVolumeCurve;
 
-	// Token: 0x040001F9 RID: 505
+	// Token: 0x04000BA5 RID: 2981
 	[SerializeField]
 	private AnimationCurve windPitchCurve;
 
-	// Token: 0x040001FA RID: 506
+	// Token: 0x04000BA6 RID: 2982
 	[SerializeField]
 	private AnimationCurve iceHitVolumeCurve;
 
-	// Token: 0x040001FB RID: 507
+	// Token: 0x04000BA7 RID: 2983
 	[SerializeField]
 	private AnimationCurve iceHitPitchCurve;
 
-	// Token: 0x040001FC RID: 508
+	// Token: 0x04000BA8 RID: 2984
 	[SerializeField]
 	private AnimationCurve iceDragVolumeCurve;
 
-	// Token: 0x040001FD RID: 509
+	// Token: 0x04000BA9 RID: 2985
 	[SerializeField]
 	private AnimationCurve iceDragPitchCurve;
 
-	// Token: 0x040001FE RID: 510
+	// Token: 0x04000BAA RID: 2986
 	[Header("References")]
 	[SerializeField]
 	private GameObject raycastOrigin;
 
-	// Token: 0x040001FF RID: 511
+	// Token: 0x04000BAB RID: 2987
 	[SerializeField]
 	private GameObject bladeTargetFocusPoint;
 
-	// Token: 0x04000200 RID: 512
+	// Token: 0x04000BAC RID: 2988
 	[SerializeField]
 	private GameObject bladeTarget;
 
-	// Token: 0x04000201 RID: 513
+	// Token: 0x04000BAD RID: 2989
 	[SerializeField]
 	private GameObject shaftTarget;
 
-	// Token: 0x04000202 RID: 514
+	// Token: 0x04000BAE RID: 2990
 	[Space(20f)]
 	[SerializeField]
 	private SynchronizedAudio windAudioSource;
 
-	// Token: 0x04000203 RID: 515
+	// Token: 0x04000BAF RID: 2991
 	[SerializeField]
 	private SynchronizedAudio iceHitAudioSource;
 
-	// Token: 0x04000204 RID: 516
+	// Token: 0x04000BB0 RID: 2992
 	[SerializeField]
 	private SynchronizedAudio iceDragAudioSource;
 
-	// Token: 0x04000205 RID: 517
+	// Token: 0x04000BB1 RID: 2993
 	[SerializeField]
 	private float iceDragVolumeFallOffSpeed = 10f;
 
-	// Token: 0x04000206 RID: 518
-	[HideInInspector]
-	public NetworkVariable<NetworkObjectReference> PlayerReference;
+	// Token: 0x04000BB2 RID: 2994
+	private readonly NetworkVariable<NetworkObjectReference> playerReference = new NetworkVariable<NetworkObjectReference>(default(NetworkObjectReference), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-	// Token: 0x04000207 RID: 519
+	// Token: 0x04000BB3 RID: 2995
 	[HideInInspector]
 	public Player Player;
 
-	// Token: 0x04000208 RID: 520
+	// Token: 0x04000BB4 RID: 2996
 	[HideInInspector]
 	public bool IsGrounded;
 
-	// Token: 0x04000209 RID: 521
+	// Token: 0x04000BB5 RID: 2997
 	[HideInInspector]
 	public PlayerHandedness Handedness;
 
-	// Token: 0x0400020A RID: 522
-	private bool isNetworkVariablesInitialized;
-
-	// Token: 0x0400020B RID: 523
+	// Token: 0x04000BB6 RID: 2998
 	private Vector3 lastBladeTargetPosition = Vector3.zero;
 
-	// Token: 0x0400020C RID: 524
+	// Token: 0x04000BB7 RID: 2999
 	private Vector3 bladeTargetVelocity = Vector3.zero;
 
-	// Token: 0x0400020D RID: 525
+	// Token: 0x04000BB8 RID: 3000
 	private Vector3 bladeTargetFocusPointInitialLocalPosition = Vector3.zero;
 
-	// Token: 0x0400020E RID: 526
+	// Token: 0x04000BB9 RID: 3001
 	private Vector3 raycastOriginInitialLocalPosition = Vector3.zero;
 
-	// Token: 0x0400020F RID: 527
+	// Token: 0x04000BBA RID: 3002
 	private Vector2 raycastOriginAngleTarget = Vector2.zero;
 
-	// Token: 0x04000210 RID: 528
+	// Token: 0x04000BBB RID: 3003
 	private Vector2 raycastOriginAngle = Vector2.zero;
 
-	// Token: 0x04000211 RID: 529
+	// Token: 0x04000BBC RID: 3004
 	private Vector2 raycastOriginAngleDelta = Vector3.zero;
 
-	// Token: 0x04000212 RID: 530
+	// Token: 0x04000BBD RID: 3005
 	private float iceDragVolume;
 
-	// Token: 0x04000213 RID: 531
+	// Token: 0x04000BBE RID: 3006
 	private float iceDragPitch;
 
-	// Token: 0x04000214 RID: 532
+	// Token: 0x04000BBF RID: 3007
 	private Vector3PIDController pidController = new Vector3PIDController(0f, 0f, 0f);
 }

@@ -1,16 +1,20 @@
 ﻿using System;
 
-// Token: 0x020000A9 RID: 169
+// Token: 0x02000220 RID: 544
 internal interface IGameMode
 {
-	// Token: 0x17000082 RID: 130
-	// (get) Token: 0x0600056F RID: 1391
-	// (set) Token: 0x06000570 RID: 1392
+	// Token: 0x170002D2 RID: 722
+	// (get) Token: 0x060010DA RID: 4314
+	// (set) Token: 0x060010DB RID: 4315
 	bool IsInitialized { get; set; }
 
-	// Token: 0x06000571 RID: 1393
-	bool Initialize(Level level, ServerManager serverManager, GameManager gameManager, PlayerManager playerManager, PuckManager puckManager, ChatManager chatManager, ReplayManager replayManager, VoteManager voteManager);
+	// Token: 0x170002D3 RID: 723
+	// (get) Token: 0x060010DC RID: 4316
+	GameModeClientConfig ClientConfig { get; }
 
-	// Token: 0x06000572 RID: 1394
+	// Token: 0x060010DD RID: 4317
+	bool Initialize(Level level, ServerManager serverManager, GameManager gameManager, ChatManager chatManager, ReplayManager replayManager, VoteManager voteManager, AudioManager audioManager);
+
+	// Token: 0x060010DE RID: 4318
 	bool Dispose();
 }

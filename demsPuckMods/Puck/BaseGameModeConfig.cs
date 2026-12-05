@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x02000073 RID: 115
+// Token: 0x02000219 RID: 537
 public class BaseGameModeConfig
 {
 }

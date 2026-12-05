@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x02000212 RID: 530
+// Token: 0x02000118 RID: 280
 public class PlayerStartTransactionResponse : Response<PlayerStartTransactionSuccessResponseData, BaseErrorResponseData>
 {
 }

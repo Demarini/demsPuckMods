@@ -3,27 +3,78 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Unity.Collections;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-// Token: 0x0200012B RID: 299
-[RequireComponent(typeof(EdgegapManager))]
+// Token: 0x02000438 RID: 1080
+[RequireComponent(typeof(DeploymentManager))]
 [RequireComponent(typeof(ConnectionApprovalManager))]
 [RequireComponent(typeof(TimeoutManager))]
 [RequireComponent(typeof(BanManager))]
 [RequireComponent(typeof(AdminManager))]
 public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 {
-	// Token: 0x0600085C RID: 2140 RVA: 0x00027F60 File Offset: 0x00026160
+	// Token: 0x170005CC RID: 1484
+	// (get) Token: 0x0600253C RID: 9532 RVA: 0x0006629D File Offset: 0x0006449D
+	public ushort PublicPort
+	{
+		get
+		{
+			if (!this.DeploymentManager.IsDeployment)
+			{
+				return this.ServerConfig.port;
+			}
+			return this.DeploymentManager.DeploymentPort;
+		}
+	}
+
+	// Token: 0x170005CD RID: 1485
+	// (get) Token: 0x0600253D RID: 9533 RVA: 0x000662C3 File Offset: 0x000644C3
+	public ushort BindPort
+	{
+		get
+		{
+			if (!this.DeploymentManager.BindsDeploymentPort)
+			{
+				return this.ServerConfig.port;
+			}
+			return this.DeploymentManager.DeploymentPort;
+		}
+	}
+
+	// Token: 0x0600253E RID: 9534 RVA: 0x000662EC File Offset: 0x000644EC
 	public override void Awake()
 	{
 		base.Awake();
+		this.eventListener.Subscribe<ClientConnectedToServer>(new Action<ClientConnectedToServer>(this.OnClientConnectedToServer));
+		this.eventListener.Subscribe<BackendConnected>(new Action<BackendConnected>(this.OnBackendConnected));
+		this.eventListener.Subscribe<ServerKickPlayerReceived>(new Action<ServerKickPlayerReceived>(this.OnServerKickPlayerReceived));
+		this.eventListener.Subscribe<ServerMutePlayerReceived>(new Action<ServerMutePlayerReceived>(this.OnServerMutePlayerReceived));
+		this.eventListener.Subscribe<ServerUnmutePlayerReceived>(new Action<ServerUnmutePlayerReceived>(this.OnServerUnmutePlayerReceived));
+		this.eventListener.Subscribe<ServerTerminateReceived>(new Action<ServerTerminateReceived>(this.OnServerTerminateReceived));
+		this.eventListener.Subscribe<ServerTerminationRequested>(new Action<ServerTerminationRequested>(this.OnServerTerminationRequested));
+		this.eventListener.Subscribe<ClientDisconnectedFromServer>(new Action<ClientDisconnectedFromServer>(this.OnClientDisconnectedFromServer));
+		this.eventListener.Subscribe<ServerStarted>(new Action<ServerStarted>(this.OnServerStarted));
+		this.eventListener.Subscribe<ServerStopped>(new Action<ServerStopped>(this.OnServerStopped));
+		this.eventListener.Subscribe<ApplicationDiagnosticsSampled>(new Action<ApplicationDiagnosticsSampled>(this.OnApplicationDiagnosticsSampled));
+		this.eventListener.Subscribe<ServerNetworkDiagnostics>(new Action<ServerNetworkDiagnostics>(this.OnServerNetworkDiagnostics));
+		this.eventListener.Subscribe<ServerObjectSynchronizationDiagnostics>(new Action<ServerObjectSynchronizationDiagnostics>(this.OnServerObjectSynchronizationDiagnostics));
+		this.eventListener.Subscribe<ServerAuthenticationPhaseChanged>(new Action<ServerAuthenticationPhaseChanged>(this.OnServerAuthenticationPhaseChanged));
+		this.eventListener.Subscribe<ServerAuthenticationRefused>(new Action<ServerAuthenticationRefused>(this.OnServerAuthenticationRefused));
+		this.eventListener.Subscribe<ServerDataChanged>(new Action<ServerDataChanged>(this.OnServerDataChanged));
+		this.eventListener.Subscribe<ServerHostRequested>(new Action<ServerHostRequested>(this.OnServerHostRequested));
+		this.eventListener.Subscribe<SelfHostedServerRequested>(new Action<SelfHostedServerRequested>(this.OnSelfHostedServerRequested));
+		this.eventListener.Subscribe<PracticeHostRequested>(new Action<PracticeHostRequested>(this.OnPracticeHostRequested));
+		this.eventListener.Subscribe<TutorialHostRequested>(new Action<TutorialHostRequested>(this.OnTutorialHostRequested));
 		if (ApplicationManager.IsDedicatedGameServer)
 		{
 			this.LoadConfig("./server_config.json", "--serverConfigPath", "--serverConfig", "PUCK_SERVER_CONFIG");
 		}
-		this.EdgegapManager = base.GetComponent<EdgegapManager>();
+		this.trustKey = (Environment.GetEnvironmentVariable("PUCK_TRUST_KEY") ?? CommandLineUtils.GetCommandLineArgument("--trustKey", null));
+		this.DeploymentManager = base.GetComponent<DeploymentManager>();
 		this.ConnectionApprovalManager = base.GetComponent<ConnectionApprovalManager>();
 		this.TimeoutManager = base.GetComponent<TimeoutManager>();
 		this.BanManager = base.GetComponent<BanManager>();
@@ -31,9 +82,11 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		this.WhitelistManager = base.GetComponent<WhitelistManager>();
 		uPnPHelper.DebugMode = true;
 		uPnPHelper.LogErrors = true;
+		NetworkVariable<Server> server = this.Server;
+		server.OnValueChanged = (NetworkVariable<Server>.OnValueChangedDelegate)Delegate.Combine(server.OnValueChanged, new NetworkVariable<Server>.OnValueChangedDelegate(this.OnServerValueChanged));
 	}
 
-	// Token: 0x0600085D RID: 2141 RVA: 0x00027FE8 File Offset: 0x000261E8
+	// Token: 0x0600253F RID: 9535 RVA: 0x00066588 File Offset: 0x00064788
 	private void Start()
 	{
 		this.UnityTransport = NetworkManager.Singleton.GetComponent<UnityTransport>();
@@ -44,29 +97,14 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		NetworkManager.Singleton.OnTransportFailure += this.OnTransportFailure;
 	}
 
-	// Token: 0x0600085E RID: 2142 RVA: 0x00028074 File Offset: 0x00026274
+	// Token: 0x06002540 RID: 9536 RVA: 0x00066614 File Offset: 0x00064814
 	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
 	{
-		if (this.Server == null)
-		{
-			this.Server = new NetworkVariable<Server>(default(Server), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-		}
-		if (networkManager.IsServer)
-		{
-			this.Server.Value = default(Server);
-		}
+		this.Server.Reset(default(Server));
 		base.OnNetworkPreSpawn(ref networkManager);
 	}
 
-	// Token: 0x0600085F RID: 2143 RVA: 0x000280C3 File Offset: 0x000262C3
-	public override void OnNetworkSpawn()
-	{
-		NetworkVariable<Server> server = this.Server;
-		server.OnValueChanged = (NetworkVariable<Server>.OnValueChangedDelegate)Delegate.Combine(server.OnValueChanged, new NetworkVariable<Server>.OnValueChangedDelegate(this.OnServerChanged));
-		base.OnNetworkSpawn();
-	}
-
-	// Token: 0x06000860 RID: 2144 RVA: 0x000280F2 File Offset: 0x000262F2
+	// Token: 0x06002541 RID: 9537 RVA: 0x0006663C File Offset: 0x0006483C
 	protected override void OnNetworkPostSpawn()
 	{
 		if (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsConnectedClient)
@@ -76,22 +114,24 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		base.OnNetworkPostSpawn();
 	}
 
-	// Token: 0x06000861 RID: 2145 RVA: 0x00028118 File Offset: 0x00026318
+	// Token: 0x06002542 RID: 9538 RVA: 0x00066662 File Offset: 0x00064862
 	protected override void OnNetworkSessionSynchronized()
 	{
-		this.ProcessInitialNetworkVariableValues();
+		if (!NetworkManager.Singleton.IsServer)
+		{
+			this.ProcessInitialNetworkVariableValues();
+		}
 		base.OnNetworkSessionSynchronized();
 	}
 
-	// Token: 0x06000862 RID: 2146 RVA: 0x00028126 File Offset: 0x00026326
+	// Token: 0x06002543 RID: 9539 RVA: 0x0006667C File Offset: 0x0006487C
 	public override void OnNetworkDespawn()
 	{
-		NetworkVariable<Server> server = this.Server;
-		server.OnValueChanged = (NetworkVariable<Server>.OnValueChangedDelegate)Delegate.Remove(server.OnValueChanged, new NetworkVariable<Server>.OnValueChangedDelegate(this.OnServerChanged));
+		GlobalStateManager.ResetServer();
 		base.OnNetworkDespawn();
 	}
 
-	// Token: 0x06000863 RID: 2147 RVA: 0x00028158 File Offset: 0x00026358
+	// Token: 0x06002544 RID: 9540 RVA: 0x0006668C File Offset: 0x0006488C
 	public override void OnDestroy()
 	{
 		if (NetworkManager.Singleton != null)
@@ -103,55 +143,66 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 			NetworkManager.Singleton.OnTransportFailure -= this.OnTransportFailure;
 		}
 		uPnPHelper.CloseAll();
-		Utils.PrintUPnPLogs();
+		ServerManager.PrintUPnPLogs();
+		this.eventListener.Dispose();
+		base.OnDestroy();
 	}
 
-	// Token: 0x06000864 RID: 2148 RVA: 0x000281EC File Offset: 0x000263EC
+	// Token: 0x06002545 RID: 9541 RVA: 0x0006672F File Offset: 0x0006492F
 	private void ProcessInitialNetworkVariableValues()
 	{
-		this.OnServerChanged(default(Server), this.Server.Value);
+		GlobalStateManager.Server = this.Server.Value;
 	}
 
-	// Token: 0x06000865 RID: 2149 RVA: 0x00028214 File Offset: 0x00026414
+	// Token: 0x06002546 RID: 9542 RVA: 0x00066744 File Offset: 0x00064944
 	private void LoadConfig(string defaultFilePath, string filePathCliArgument = null, string cliArgument = null, string envVariable = null)
 	{
 		string environmentVariable = Environment.GetEnvironmentVariable(envVariable);
-		string commandLineArgument = Utils.GetCommandLineArgument(cliArgument, null);
+		string commandLineArgument = CommandLineUtils.GetCommandLineArgument(cliArgument, null);
 		if (!string.IsNullOrEmpty(environmentVariable))
 		{
 			ServerManager.Logger.Info("Deserializing server config from environment variable (" + envVariable + ")");
-			this.ServerConfig = ConfigUtils.LoadConfigFromSerializedString<ServerConfig>(environmentVariable);
-			return;
+			this.ServerConfig = ConfigUtils.LoadConfigFromSerializedString<ServerConfig>(environmentVariable, "environment variable " + envVariable);
 		}
-		if (!string.IsNullOrEmpty(commandLineArgument))
+		else if (!string.IsNullOrEmpty(commandLineArgument))
 		{
 			ServerManager.Logger.Info("Deserializing server config from CLI argument (" + cliArgument + ")");
-			this.ServerConfig = ConfigUtils.LoadConfigFromSerializedString<ServerConfig>(commandLineArgument);
-			return;
+			this.ServerConfig = ConfigUtils.LoadConfigFromSerializedString<ServerConfig>(commandLineArgument, "CLI argument " + cliArgument);
 		}
-		string text = Utils.GetCommandLineArgument(filePathCliArgument, null) ?? defaultFilePath;
-		ServerManager.Logger.Info("Deserializing server config from file (" + text + ")");
-		this.ServerConfig = ConfigUtils.LoadConfigFromFile<ServerConfig>(text, true);
+		else
+		{
+			string text = CommandLineUtils.GetCommandLineArgument(filePathCliArgument, null) ?? defaultFilePath;
+			ServerManager.Logger.Info("Deserializing server config from file (" + text + ")");
+			this.ServerConfig = ConfigUtils.LoadConfigFromFile<ServerConfig>(text, true, true);
+		}
+		if (this.ServerConfig == null)
+		{
+			ServerManager.Logger.Error("Server config is invalid (see the error above), refusing to start");
+			Application.Quit(1);
+		}
 	}
 
-	// Token: 0x06000866 RID: 2150 RVA: 0x000282C4 File Offset: 0x000264C4
+	// Token: 0x06002547 RID: 9543 RVA: 0x0006682C File Offset: 0x00064A2C
 	private bool StartListener(ushort port, bool forwardPorts = false)
 	{
 		if (NetworkManager.Singleton.IsListening)
 		{
+			ServerManager.Logger.Error(string.Format("Failed to start server on port {0}, the network is already listening", port));
+			EventManager.Trigger<ServerStartFailed>(new ServerStartFailed(port));
 			return false;
 		}
+		ServerManager.Logger.Info("Puck " + ApplicationManager.VersionName);
 		if (forwardPorts)
 		{
 			this.StartPortForwarding(port);
 		}
-		ServerManager.Logger.Info(string.Format("Starting Puck listener ({0})", ApplicationManager.Version));
-		this.UnityTransport.SetConnectionData("0.0.0.0", port, null);
+		this.UnityTransport.SetConnectionData(true, "0.0.0.0", port, null);
+		ServerManager.Logger.Info(string.Format("Started UDP listener on {0}:{1}", "0.0.0.0", port));
 		return true;
 	}
 
-	// Token: 0x06000867 RID: 2151 RVA: 0x0002831C File Offset: 0x0002651C
-	public void StartHost(ushort port, string name, int maxPlayers, string password, bool isPublic, bool useVoip, bool forwardPorts = false)
+	// Token: 0x06002548 RID: 9544 RVA: 0x000668C4 File Offset: 0x00064AC4
+	private void StartHost(ushort port, string name, int maxPlayers, string password, bool isPublic, bool useVoip, bool forwardPorts = false, string gameMode = "public")
 	{
 		if (!this.StartListener(port, forwardPorts))
 		{
@@ -164,122 +215,128 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 			maxPlayers = maxPlayers,
 			password = password,
 			isPublic = isPublic,
-			useVoip = useVoip
+			useVoip = useVoip,
+			gameMode = gameMode
 		};
-		ConnectionData connectionData = new ConnectionData();
-		connectionData.SteamId = BackendManager.PlayerState.PlayerData.steamId;
-		connectionData.Key = BackendManager.PlayerState.Key;
-		connectionData.Password = password;
-		connectionData.EnabledModIds = (from mod in ModManager.EnabledMods
-		select mod.Id).ToArray<string>();
-		connectionData.Handedness = SettingsManager.Handedness;
-		connectionData.FlagID = SettingsManager.FlagID;
-		connectionData.HeadgearIDBlueAttacker = SettingsManager.HeadgearIDBlueAttacker;
-		connectionData.HeadgearIDRedAttacker = SettingsManager.HeadgearIDRedAttacker;
-		connectionData.HeadgearIDBlueGoalie = SettingsManager.HeadgearIDBlueGoalie;
-		connectionData.HeadgearIDRedGoalie = SettingsManager.HeadgearIDRedGoalie;
-		connectionData.MustacheID = SettingsManager.MustacheID;
-		connectionData.BeardID = SettingsManager.BeardID;
-		connectionData.JerseyIDBlueAttacker = SettingsManager.JerseyIDBlueAttacker;
-		connectionData.JerseyIDRedAttacker = SettingsManager.JerseyIDRedAttacker;
-		connectionData.JerseyIDBlueGoalie = SettingsManager.JerseyIDBlueGoalie;
-		connectionData.JerseyIDRedGoalie = SettingsManager.JerseyIDRedGoalie;
-		connectionData.StickSkinIDBlueAttacker = SettingsManager.StickSkinIDBlueAttacker;
-		connectionData.StickSkinIDRedAttacker = SettingsManager.StickSkinIDRedAttacker;
-		connectionData.StickSkinIDBlueGoalie = SettingsManager.StickSkinIDBlueGoalie;
-		connectionData.StickSkinIDRedGoalie = SettingsManager.StickSkinIDRedGoalie;
-		connectionData.StickShaftTapeIDBlueAttacker = SettingsManager.StickShaftTapeIDBlueAttacker;
-		connectionData.StickShaftTapeIDRedAttacker = SettingsManager.StickShaftTapeIDRedAttacker;
-		connectionData.StickShaftTapeIDBlueGoalie = SettingsManager.StickShaftTapeIDBlueGoalie;
-		connectionData.StickShaftTapeIDRedGoalie = SettingsManager.StickShaftTapeIDRedGoalie;
-		connectionData.StickBladeTapeIDBlueAttacker = SettingsManager.StickBladeTapeIDBlueAttacker;
-		connectionData.StickBladeTapeIDRedAttacker = SettingsManager.StickBladeTapeIDRedAttacker;
-		connectionData.StickBladeTapeIDBlueGoalie = SettingsManager.StickBladeTapeIDBlueGoalie;
-		connectionData.StickBladeTapeIDRedGoalie = SettingsManager.StickBladeTapeIDRedGoalie;
-		string s = JsonSerializer.Serialize<ConnectionData>(connectionData, null);
-		NetworkManager.Singleton.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(s);
-		this.IsHostStartInProgress = true;
+		if (GlobalStateManager.PlayerState.PlayerData == null)
+		{
+			this.HandleStartFailure();
+			return;
+		}
+		this.SetLocalPlayerConnectionData();
+		if (!NetworkManager.Singleton.StartHost())
+		{
+			this.HandleStartFailure();
+			return;
+		}
 		this.Authenticate();
 	}
 
-	// Token: 0x06000868 RID: 2152 RVA: 0x00028509 File Offset: 0x00026709
-	public void StartServer(ushort port, bool forwardPorts = false)
+	// Token: 0x06002549 RID: 9545 RVA: 0x00066954 File Offset: 0x00064B54
+	private void SetLocalPlayerConnectionData()
+	{
+		string s = JsonSerializer.Serialize<ConnectionData>(ConnectionData.CreateForLocalPlayer(this.ServerConfig.password, null), null);
+		NetworkManager.Singleton.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(s);
+	}
+
+	// Token: 0x0600254A RID: 9546 RVA: 0x00066993 File Offset: 0x00064B93
+	private void StartServer(ushort port, bool forwardPorts = false)
 	{
 		if (!this.StartListener(port, forwardPorts))
 		{
 			return;
 		}
-		this.IsServerStartInProgress = true;
+		if (!NetworkManager.Singleton.StartServer())
+		{
+			this.HandleStartFailure();
+			return;
+		}
 		this.Authenticate();
 	}
 
-	// Token: 0x06000869 RID: 2153 RVA: 0x00028523 File Offset: 0x00026723
-	public void StartPortForwarding(ushort port)
+	// Token: 0x0600254B RID: 9547 RVA: 0x000669BC File Offset: 0x00064BBC
+	private void HandleStartFailure()
+	{
+		ServerManager.Logger.Error(string.Format("Failed to start server on port {0}", this.ServerConfig.port));
+		this.StopPortForwarding();
+		this.Unauthenticate();
+		EventManager.Trigger<ServerStartFailed>(new ServerStartFailed(this.ServerConfig.port));
+	}
+
+	// Token: 0x0600254C RID: 9548 RVA: 0x00066A0E File Offset: 0x00064C0E
+	private void StartPortForwarding(ushort port)
 	{
 		ServerManager.Logger.Info(string.Format("Starting uPnP port forwarding for TCP & UDP port {0}", port));
 		uPnPHelper.Start(uPnPHelper.Protocol.UDP, (int)port, 0, "Puck");
-		Utils.PrintUPnPLogs();
+		ServerManager.PrintUPnPLogs();
 		uPnPHelper.Start(uPnPHelper.Protocol.TCP, (int)port, 0, "Puck");
-		Utils.PrintUPnPLogs();
+		ServerManager.PrintUPnPLogs();
 	}
 
-	// Token: 0x0600086A RID: 2154 RVA: 0x00028563 File Offset: 0x00026763
-	public void StopPortForwarding()
+	// Token: 0x0600254D RID: 9549 RVA: 0x00066A4E File Offset: 0x00064C4E
+	private void StopPortForwarding()
 	{
 		ServerManager.Logger.Info("Stopping uPnP port forwarding");
 		uPnPHelper.CloseAll();
-		Utils.PrintUPnPLogs();
+		ServerManager.PrintUPnPLogs();
 	}
 
-	// Token: 0x0600086B RID: 2155 RVA: 0x00028580 File Offset: 0x00026780
-	public void Authenticate()
+	// Token: 0x0600254E RID: 9550 RVA: 0x00066A6C File Offset: 0x00064C6C
+	private static void PrintUPnPLogs()
 	{
-		string value = Environment.GetEnvironmentVariable("PUCK_MATCH_ID") ?? Utils.GetCommandLineArgument("--matchId", null);
-		WebSocketManager.Emit("serverAuthenticateRequest", new Dictionary<string, object>
+		if (uPnPHelper.DebugMode)
 		{
+			List<string> debugMessageArray = uPnPHelper.GetDebugMessageArray();
+			foreach (string text in debugMessageArray.ToList<string>())
 			{
-				"port",
-				this.EdgegapManager.IsEdgegap ? this.EdgegapManager.ArbitriumPortPuckExternal : this.ServerConfig.port
-			},
-			{
-				"isPublic",
-				this.ServerConfig.isPublic
-			},
-			{
-				"requestId",
-				this.EdgegapManager.IsEdgegap ? this.EdgegapManager.RequestId : null
-			},
-			{
-				"matchId",
-				value
+				ServerManager.uPnPLogger.Info(text ?? "");
 			}
-		}, "serverAuthenticateResponse");
-	}
-
-	// Token: 0x0600086C RID: 2156 RVA: 0x0002863D File Offset: 0x0002683D
-	public void Unauthenticate()
-	{
-		WebSocketManager.Emit("serverUnauthenticateRequest", null, "serverUnauthenticateResponse");
-	}
-
-	// Token: 0x0600086D RID: 2157 RVA: 0x0002864F File Offset: 0x0002684F
-	private void OnServerChanged(Server oldServer, Server newServer)
-	{
-		EventManager.TriggerEvent("Event_Everyone_OnServerChanged", new Dictionary<string, object>
+			debugMessageArray.Clear();
+		}
+		List<string> errorMessageArray = uPnPHelper.GetErrorMessageArray();
+		foreach (string text2 in errorMessageArray.ToList<string>())
 		{
-			{
-				"oldServer",
-				oldServer
-			},
-			{
-				"newServer",
-				newServer
-			}
-		});
+			ServerManager.uPnPLogger.Error(text2 ?? "");
+		}
+		errorMessageArray.Clear();
 	}
 
-	// Token: 0x0600086E RID: 2158 RVA: 0x00028682 File Offset: 0x00026882
-	public void StartTcpServer(ushort port)
+	// Token: 0x0600254F RID: 9551 RVA: 0x00066B3C File Offset: 0x00064D3C
+	private void Authenticate()
+	{
+		EventManager.Trigger<ServerAuthenticationRequested>(new ServerAuthenticationRequested(this.PublicPort, this.ServerConfig.isPublic, this.DeploymentManager.DeploymentId, this.trustKey));
+	}
+
+	// Token: 0x06002550 RID: 9552 RVA: 0x00066B6A File Offset: 0x00064D6A
+	private void Unauthenticate()
+	{
+		EventManager.Trigger<ServerUnauthenticationRequested>();
+	}
+
+	// Token: 0x06002551 RID: 9553 RVA: 0x00066B71 File Offset: 0x00064D71
+	private void ScheduleAuthenticationRetry()
+	{
+		ServerManager.Logger.Info(string.Format("Retrying server registration in {0} s", this.authenticationRetry.NextDelaySeconds));
+		this.authenticationRetry.Run(new Action(this.RetryAuthentication));
+	}
+
+	// Token: 0x06002552 RID: 9554 RVA: 0x00066BB0 File Offset: 0x00064DB0
+	private void RetryAuthentication()
+	{
+		if (NetworkManager.Singleton.IsServer && GlobalStateManager.ServerState.AuthenticationPhase == AuthenticationPhase.None)
+		{
+			this.Authenticate();
+		}
+	}
+
+	// Token: 0x06002553 RID: 9555 RVA: 0x00066BDE File Offset: 0x00064DDE
+	private void OnServerValueChanged(Server oldServer, Server newServer)
+	{
+		GlobalStateManager.Server = newServer;
+	}
+
+	// Token: 0x06002554 RID: 9556 RVA: 0x00066BE6 File Offset: 0x00064DE6
+	private void StartTcpServer(ushort port)
 	{
 		this.TcpServer = new TCPServer(port);
 		this.TcpServer.OnMessageReceived += delegate(string ipPort, string message)
@@ -308,83 +365,71 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		this.TcpServer.StartAsync();
 	}
 
-	// Token: 0x0600086F RID: 2159 RVA: 0x000286B2 File Offset: 0x000268B2
-	public void StopTcpServer()
+	// Token: 0x06002555 RID: 9557 RVA: 0x00066C16 File Offset: 0x00064E16
+	private void StopTcpServer()
 	{
 		this.TcpServer.StopAsync();
 		this.TcpServer = null;
 	}
 
-	// Token: 0x06000870 RID: 2160 RVA: 0x000286C6 File Offset: 0x000268C6
+	// Token: 0x06002556 RID: 9558 RVA: 0x00066C2A File Offset: 0x00064E2A
 	private void Server_OnServerStarted()
 	{
-		EventManager.TriggerEvent("Event_Server_OnServerStarted", new Dictionary<string, object>
-		{
-			{
-				"serverConfig",
-				this.ServerConfig
-			}
-		});
+		EventManager.Trigger<ServerStarted>(new ServerStarted(this.ServerConfig));
 	}
 
-	// Token: 0x06000871 RID: 2161 RVA: 0x000286E8 File Offset: 0x000268E8
+	// Token: 0x06002557 RID: 9559 RVA: 0x00066C3C File Offset: 0x00064E3C
 	private void Server_OnServerStopped(bool wasHost)
 	{
-		EventManager.TriggerEvent("Event_Server_OnServerStopped", new Dictionary<string, object>
-		{
-			{
-				"wasHost",
-				wasHost
-			}
-		});
+		EventManager.Trigger<ServerStopped>(new ServerStopped(wasHost));
+		this.Unauthenticate();
 	}
 
-	// Token: 0x06000872 RID: 2162 RVA: 0x0002870A File Offset: 0x0002690A
+	// Token: 0x06002558 RID: 9560 RVA: 0x00066C4F File Offset: 0x00064E4F
 	private void OnClientConnected(ulong clientId)
 	{
 		if (NetworkManager.Singleton.LocalClientId == clientId)
 		{
-			EventManager.TriggerEvent("Event_OnClientConnected", null);
+			EventManager.Trigger<ClientConnected>();
 		}
-		EventManager.TriggerEvent("Event_Everyone_OnClientConnected", new Dictionary<string, object>
+		if (NetworkManager.Singleton.IsServer)
 		{
-			{
-				"clientId",
-				clientId
-			}
-		});
+			EventManager.Trigger<ClientConnectedToServer>(new ClientConnectedToServer(clientId));
+		}
 	}
 
-	// Token: 0x06000873 RID: 2163 RVA: 0x00028744 File Offset: 0x00026944
+	// Token: 0x06002559 RID: 9561 RVA: 0x00066C7A File Offset: 0x00064E7A
 	private void OnClientDisconnected(ulong clientId)
 	{
-		EventManager.TriggerEvent("Event_Everyone_OnClientDisconnected", new Dictionary<string, object>
+		if (NetworkManager.Singleton.IsServer)
 		{
-			{
-				"clientId",
-				clientId
-			}
-		});
+			EventManager.Trigger<ClientDisconnectedFromServer>(new ClientDisconnectedFromServer(clientId));
+		}
 		if (NetworkManager.Singleton.LocalClientId == clientId)
 		{
-			EventManager.TriggerEvent("Event_OnClientDisconnected", null);
+			EventManager.Trigger<ClientDisconnected>();
 		}
 	}
 
-	// Token: 0x06000874 RID: 2164 RVA: 0x0002877E File Offset: 0x0002697E
+	// Token: 0x0600255A RID: 9562 RVA: 0x00066CA5 File Offset: 0x00064EA5
 	private void OnTransportFailure()
 	{
-		EventManager.TriggerEvent("Event_OnTransportFailure", null);
+		EventManager.Trigger<TransportFailure>();
 	}
 
-	// Token: 0x06000875 RID: 2165 RVA: 0x0002878C File Offset: 0x0002698C
+	// Token: 0x0600255B RID: 9563 RVA: 0x00066CAC File Offset: 0x00064EAC
 	public void Server_KickPlayer(Player player, DisconnectionCode disconnectionCode = DisconnectionCode.Kicked, string message = null, bool applyTimeout = true)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		string steamId = player.SteamId.Value.ToString();
+		if (player.IsBot)
+		{
+			BotManager.Server_DespawnBot(player);
+			return;
+		}
+		string steamId = player.SteamId;
 		if (player.OwnerClientId == 0UL)
 		{
 			NetworkManager.Singleton.Shutdown(true);
@@ -402,19 +447,21 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		NetworkManager.Singleton.DisconnectClient(player.OwnerClientId, reason);
 	}
 
-	// Token: 0x06000876 RID: 2166 RVA: 0x00028814 File Offset: 0x00026A14
+	// Token: 0x0600255C RID: 9564 RVA: 0x00066D30 File Offset: 0x00064F30
 	public void Server_BanPlayer(Player player)
 	{
 		if (!NetworkManager.Singleton.IsServer)
 		{
 			return;
 		}
-		string steamId = player.SteamId.Value.ToString();
-		this.Server_BanSteamId(steamId);
+		if (!player.IsBot)
+		{
+			this.Server_BanSteamId(player.SteamId);
+		}
 		this.Server_KickPlayer(player, DisconnectionCode.Banned, null, false);
 	}
 
-	// Token: 0x06000877 RID: 2167 RVA: 0x00028859 File Offset: 0x00026A59
+	// Token: 0x0600255D RID: 9565 RVA: 0x00066D5D File Offset: 0x00064F5D
 	public void Server_BanSteamId(string steamId)
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -424,7 +471,7 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		this.BanManager.AddBannedSteamId(steamId);
 	}
 
-	// Token: 0x06000878 RID: 2168 RVA: 0x00028874 File Offset: 0x00026A74
+	// Token: 0x0600255E RID: 9566 RVA: 0x00066D78 File Offset: 0x00064F78
 	public void Server_UnbanSteamId(string steamId)
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -434,7 +481,273 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		this.BanManager.RemoveBannedSteamId(steamId);
 	}
 
-	// Token: 0x0600087C RID: 2172 RVA: 0x00028980 File Offset: 0x00026B80
+	// Token: 0x0600255F RID: 9567 RVA: 0x00066D93 File Offset: 0x00064F93
+	public bool Server_IsSteamIdBanned(string steamId)
+	{
+		return this.BanManager.IsSteamIdBanned(steamId);
+	}
+
+	// Token: 0x06002560 RID: 9568 RVA: 0x00066DA4 File Offset: 0x00064FA4
+	private void OnClientConnectedToServer(ClientConnectedToServer message)
+	{
+		ServerManager.Logger.Info(string.Format("Client connected ({0}) {1}/{2}", message.ClientId, NetworkManager.Singleton.ConnectedClientsList.Count, this.ServerConfig.maxPlayers));
+	}
+
+	// Token: 0x06002561 RID: 9569 RVA: 0x00066DF8 File Offset: 0x00064FF8
+	private void OnClientDisconnectedFromServer(ClientDisconnectedFromServer message)
+	{
+		ServerManager.Logger.Info(string.Format("Client disconnected ({0}) {1}/{2}", message.ClientId, NetworkManager.Singleton.ConnectedClientsList.Count, this.ServerConfig.maxPlayers));
+	}
+
+	// Token: 0x06002562 RID: 9570 RVA: 0x00066E4C File Offset: 0x0006504C
+	private void OnServerAuthenticationPhaseChanged(ServerAuthenticationPhaseChanged message)
+	{
+		this.SetServerAuthenticationPhase(message.NewAuthenticationPhase);
+		if (message.NewAuthenticationPhase == AuthenticationPhase.Authenticated)
+		{
+			this.authenticationRetry.Reset();
+		}
+		if (ServerManager.IsRegistrationFailed(message) && NetworkManager.Singleton.IsHost && !ServerReadinessManager.IsOpen)
+		{
+			this.AbandonHostStart();
+		}
+	}
+
+	// Token: 0x06002563 RID: 9571 RVA: 0x00066E9C File Offset: 0x0006509C
+	private static bool IsRegistrationFailed(ServerAuthenticationPhaseChanged message)
+	{
+		return message.OldAuthenticationPhase == AuthenticationPhase.Authenticating && message.NewAuthenticationPhase != AuthenticationPhase.Authenticated;
+	}
+
+	// Token: 0x06002564 RID: 9572 RVA: 0x00066EB8 File Offset: 0x000650B8
+	private void OnServerAuthenticationRefused(ServerAuthenticationRefused message)
+	{
+		ServerManager.Logger.Error("Backend refused server registration: " + message.Reason);
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			EventManager.Trigger<ServerTerminationRequested>();
+			return;
+		}
+		if (ServerReadinessManager.IsOpen && GlobalStateManager.ServerState.AuthenticationPhase == AuthenticationPhase.None)
+		{
+			this.ScheduleAuthenticationRetry();
+		}
+	}
+
+	// Token: 0x06002565 RID: 9573 RVA: 0x00066F09 File Offset: 0x00065109
+	private void AbandonHostStart()
+	{
+		this.HandleStartFailure();
+		NetworkManager.Singleton.Shutdown(false);
+	}
+
+	// Token: 0x06002566 RID: 9574 RVA: 0x00066F1C File Offset: 0x0006511C
+	private void OnServerDataChanged(ServerDataChanged message)
+	{
+		ServerData newServerData = message.NewServerData;
+		this.SetServerTrust(newServerData != null && newServerData.isTrusted);
+		ServerData newServerData2 = message.NewServerData;
+		string text = (newServerData2 != null) ? newServerData2.ipAddress : null;
+		if (string.IsNullOrEmpty(text))
+		{
+			return;
+		}
+		if (text.Length > FixedString32Bytes.UTF8MaxLengthInBytes)
+		{
+			ServerManager.Logger.Warning("Server IP address " + text + " is too long to replicate");
+			return;
+		}
+		this.IpAddress = text;
+		if (!NetworkManager.Singleton.IsServer)
+		{
+			return;
+		}
+		Server value = this.Server.Value;
+		value.IpAddress = text;
+		this.Server.Value = value;
+	}
+
+	// Token: 0x06002567 RID: 9575 RVA: 0x00066FC0 File Offset: 0x000651C0
+	private void SetServerAuthenticationPhase(AuthenticationPhase authenticationPhase)
+	{
+		if (!NetworkManager.Singleton.IsServer)
+		{
+			return;
+		}
+		Server value = this.Server.Value;
+		value.AuthenticationPhase = authenticationPhase;
+		this.Server.Value = value;
+	}
+
+	// Token: 0x06002568 RID: 9576 RVA: 0x00066FFC File Offset: 0x000651FC
+	private void SetServerTrust(bool isTrusted)
+	{
+		if (!NetworkManager.Singleton.IsServer)
+		{
+			return;
+		}
+		Server value = this.Server.Value;
+		value.IsTrusted = isTrusted;
+		this.Server.Value = value;
+	}
+
+	// Token: 0x06002569 RID: 9577 RVA: 0x00067038 File Offset: 0x00065238
+	private void OnServerStarted(ServerStarted message)
+	{
+		NetworkVariable<Server> server = this.Server;
+		Server value = default(Server);
+		value.IpAddress = this.IpAddress;
+		value.Port = this.PublicPort;
+		value.Name = this.ServerConfig.name;
+		value.MaxPlayers = this.ServerConfig.maxPlayers;
+		value.FrameRate = this.ServerConfig.tickRate;
+		value.UseVoip = this.ServerConfig.useVoip;
+		value.GameMode = this.ServerConfig.gameMode;
+		value.AuthenticationPhase = GlobalStateManager.ServerState.AuthenticationPhase;
+		ServerData serverData = GlobalStateManager.ServerState.ServerData;
+		value.IsTrusted = (serverData != null && serverData.isTrusted);
+		server.Value = value;
+		this.StartTcpServer(this.BindPort);
+	}
+
+	// Token: 0x0600256A RID: 9578 RVA: 0x0006711C File Offset: 0x0006531C
+	private void OnServerStopped(ServerStopped message)
+	{
+		this.StopTcpServer();
+		this.StopPortForwarding();
+		this.authenticationRetry.Reset();
+	}
+
+	// Token: 0x0600256B RID: 9579 RVA: 0x00067138 File Offset: 0x00065338
+	private void OnApplicationDiagnosticsSampled(ApplicationDiagnosticsSampled message)
+	{
+		if (!ApplicationManager.IsDedicatedGameServer)
+		{
+			return;
+		}
+		ServerManager.Logger.Info(ApplicationDiagnostics.DescribeHeader() + "\n" + message.ApplicationDiagnostics.Describe());
+	}
+
+	// Token: 0x0600256C RID: 9580 RVA: 0x00067178 File Offset: 0x00065378
+	private void OnServerNetworkDiagnostics(ServerNetworkDiagnostics message)
+	{
+		ServerManager.Logger.Info(NetworkDiagnostics.DescribeHeader() + "\n" + message.NetworkDiagnostics.Describe());
+	}
+
+	// Token: 0x0600256D RID: 9581 RVA: 0x000671B0 File Offset: 0x000653B0
+	private void OnServerObjectSynchronizationDiagnostics(ServerObjectSynchronizationDiagnostics message)
+	{
+		SynchronizedObjectServerDiagnosticsData diagnosticsData = message.DiagnosticsData;
+		StringBuilder stringBuilder = new StringBuilder(diagnosticsData.DescribeHeader());
+		foreach (SynchronizedObjectPlayerDiagnosticsData synchronizedObjectPlayerDiagnosticsData in diagnosticsData.Players)
+		{
+			stringBuilder.Append('\n').Append(synchronizedObjectPlayerDiagnosticsData.Describe());
+		}
+		ServerManager.Logger.Info(stringBuilder.ToString());
+	}
+
+	// Token: 0x0600256E RID: 9582 RVA: 0x00067218 File Offset: 0x00065418
+	private void OnServerHostRequested(ServerHostRequested message)
+	{
+		string password = message.Password;
+		this.StartHost(message.Port, "MY PUCK SERVER", 12, password, true, true, true, message.GameMode ?? "public");
+	}
+
+	// Token: 0x0600256F RID: 9583 RVA: 0x00067258 File Offset: 0x00065458
+	private void OnSelfHostedServerRequested(SelfHostedServerRequested message)
+	{
+		this.StartHost((ushort)message.Port, message.Name, message.MaxPlayers, message.Password, true, message.UseVoip, true, "public");
+	}
+
+	// Token: 0x06002570 RID: 9584 RVA: 0x00067296 File Offset: 0x00065496
+	private void OnPracticeHostRequested(PracticeHostRequested message)
+	{
+		this.StartLocalHost("PRACTICE", "practice");
+	}
+
+	// Token: 0x06002571 RID: 9585 RVA: 0x000672A8 File Offset: 0x000654A8
+	private void OnTutorialHostRequested(TutorialHostRequested message)
+	{
+		this.StartLocalHost("TUTORIAL", "tutorial");
+	}
+
+	// Token: 0x06002572 RID: 9586 RVA: 0x000672BC File Offset: 0x000654BC
+	private void StartLocalHost(string name, string gameMode)
+	{
+		this.StartHost(30609, name, 1, null, false, false, false, gameMode);
+	}
+
+	// Token: 0x06002573 RID: 9587 RVA: 0x000672DB File Offset: 0x000654DB
+	private void OnBackendConnected(BackendConnected message)
+	{
+		if (NetworkManager.Singleton.IsServer)
+		{
+			this.Authenticate();
+			return;
+		}
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			this.StartServer(this.BindPort, true);
+		}
+	}
+
+	// Token: 0x06002574 RID: 9588 RVA: 0x00067304 File Offset: 0x00065504
+	private void OnServerKickPlayerReceived(ServerKickPlayerReceived message)
+	{
+		Player playerBySteamId = PlayerRegistry.GetPlayerBySteamId(message.Message.steamId);
+		if (!playerBySteamId)
+		{
+			return;
+		}
+		this.Server_KickPlayer(playerBySteamId, DisconnectionCode.Kicked, null, false);
+	}
+
+	// Token: 0x06002575 RID: 9589 RVA: 0x00067336 File Offset: 0x00065536
+	private void OnServerMutePlayerReceived(ServerMutePlayerReceived message)
+	{
+		ServerManager.Server_SetIsPlayerMuted(message.Message.steamId, true);
+	}
+
+	// Token: 0x06002576 RID: 9590 RVA: 0x0006734A File Offset: 0x0006554A
+	private void OnServerUnmutePlayerReceived(ServerUnmutePlayerReceived message)
+	{
+		ServerManager.Server_SetIsPlayerMuted(message.Message.steamId, false);
+	}
+
+	// Token: 0x06002577 RID: 9591 RVA: 0x00067360 File Offset: 0x00065560
+	private static void Server_SetIsPlayerMuted(string steamId, bool isMuted)
+	{
+		Player playerBySteamId = PlayerRegistry.GetPlayerBySteamId(steamId);
+		if (playerBySteamId)
+		{
+			playerBySteamId.Server_SetIsMuted(isMuted);
+		}
+	}
+
+	// Token: 0x06002578 RID: 9592 RVA: 0x00067383 File Offset: 0x00065583
+	private void OnServerTerminateReceived(ServerTerminateReceived message)
+	{
+		ServerManager.Logger.Info("Backend requested termination");
+		EventManager.Trigger<ServerTerminationRequested>();
+	}
+
+	// Token: 0x06002579 RID: 9593 RVA: 0x00067399 File Offset: 0x00065599
+	private void OnServerTerminationRequested(ServerTerminationRequested message)
+	{
+		if (ApplicationManager.IsDedicatedGameServer)
+		{
+			ServerManager.Logger.Info("Terminating dedicated server");
+			EventManager.Trigger<GameExitRequested>();
+			return;
+		}
+		if (NetworkManager.Singleton.IsServer)
+		{
+			ServerManager.Logger.Info("Terminating client host");
+			EventManager.Trigger<DisconnectRequested>();
+		}
+	}
+
+	// Token: 0x0600257D RID: 9597 RVA: 0x0006751C File Offset: 0x0006571C
 	protected override void __initializeVariables()
 	{
 		bool flag = this.Server == null;
@@ -448,70 +761,75 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		base.__initializeVariables();
 	}
 
-	// Token: 0x0600087D RID: 2173 RVA: 0x000289E3 File Offset: 0x00026BE3
+	// Token: 0x0600257E RID: 9598 RVA: 0x0006757F File Offset: 0x0006577F
 	protected override void __initializeRpcs()
 	{
 		base.__initializeRpcs();
 	}
 
-	// Token: 0x0600087E RID: 2174 RVA: 0x000289ED File Offset: 0x00026BED
+	// Token: 0x0600257F RID: 9599 RVA: 0x00067589 File Offset: 0x00065789
 	protected internal override string __getTypeName()
 	{
 		return "ServerManager";
 	}
 
-	// Token: 0x04000509 RID: 1289
+	// Token: 0x04000F70 RID: 3952
+	private readonly EventListener eventListener = new EventListener();
+
+	// Token: 0x04000F71 RID: 3953
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("ServerManager");
 
-	// Token: 0x0400050A RID: 1290
+	// Token: 0x04000F72 RID: 3954
+	[NoAutoStaticsCleanup]
+	private static readonly global::Logger uPnPLogger = new global::Logger("uPnPHelper");
+
+	// Token: 0x04000F73 RID: 3955
 	[HideInInspector]
 	public UnityTransport UnityTransport;
 
-	// Token: 0x0400050B RID: 1291
+	// Token: 0x04000F74 RID: 3956
 	[HideInInspector]
-	public EdgegapManager EdgegapManager;
+	public DeploymentManager DeploymentManager;
 
-	// Token: 0x0400050C RID: 1292
+	// Token: 0x04000F75 RID: 3957
 	[HideInInspector]
 	public ConnectionApprovalManager ConnectionApprovalManager;
 
-	// Token: 0x0400050D RID: 1293
+	// Token: 0x04000F76 RID: 3958
 	[HideInInspector]
 	public TimeoutManager TimeoutManager;
 
-	// Token: 0x0400050E RID: 1294
+	// Token: 0x04000F77 RID: 3959
 	[HideInInspector]
 	public BanManager BanManager;
 
-	// Token: 0x0400050F RID: 1295
+	// Token: 0x04000F78 RID: 3960
 	[HideInInspector]
 	public AdminManager AdminManager;
 
-	// Token: 0x04000510 RID: 1296
+	// Token: 0x04000F79 RID: 3961
 	[HideInInspector]
 	public WhitelistManager WhitelistManager;
 
-	// Token: 0x04000511 RID: 1297
-	[HideInInspector]
-	public NetworkVariable<Server> Server;
+	// Token: 0x04000F7A RID: 3962
+	private readonly NetworkVariable<Server> Server = new NetworkVariable<Server>(default(Server), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-	// Token: 0x04000512 RID: 1298
-	[HideInInspector]
-	public bool IsHostStartInProgress;
-
-	// Token: 0x04000513 RID: 1299
-	[HideInInspector]
-	public bool IsServerStartInProgress;
-
-	// Token: 0x04000514 RID: 1300
-	[HideInInspector]
+	// Token: 0x04000F7B RID: 3963
+	[NonSerialized]
 	public TCPServer TcpServer;
 
-	// Token: 0x04000515 RID: 1301
+	// Token: 0x04000F7C RID: 3964
 	[HideInInspector]
 	public string IpAddress;
 
-	// Token: 0x04000516 RID: 1302
-	[HideInInspector]
+	// Token: 0x04000F7D RID: 3965
+	[NonSerialized]
 	public ServerConfig ServerConfig;
+
+	// Token: 0x04000F7E RID: 3966
+	private string trustKey;
+
+	// Token: 0x04000F7F RID: 3967
+	private readonly Backoff authenticationRetry = new Backoff(10f, 60f);
 }

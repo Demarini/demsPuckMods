@@ -1,22 +1,22 @@
 ﻿using System;
 
-// Token: 0x0200016C RID: 364
+// Token: 0x0200002B RID: 43
 public enum AppearanceSubcategory
 {
-	// Token: 0x0400065B RID: 1627
+	// Token: 0x040000B0 RID: 176
 	Headgear,
-	// Token: 0x0400065C RID: 1628
+	// Token: 0x040000B1 RID: 177
 	Flags,
-	// Token: 0x0400065D RID: 1629
+	// Token: 0x040000B2 RID: 178
 	Mustaches,
-	// Token: 0x0400065E RID: 1630
+	// Token: 0x040000B3 RID: 179
 	Beards,
-	// Token: 0x0400065F RID: 1631
+	// Token: 0x040000B4 RID: 180
 	Jerseys,
-	// Token: 0x04000660 RID: 1632
+	// Token: 0x040000B5 RID: 181
 	StickSkins,
-	// Token: 0x04000661 RID: 1633
+	// Token: 0x040000B6 RID: 182
 	StickShaftTapes,
-	// Token: 0x04000662 RID: 1634
+	// Token: 0x040000B7 RID: 183
 	StickBladeTapes
 }

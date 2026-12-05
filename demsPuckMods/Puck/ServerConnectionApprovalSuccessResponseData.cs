@@ -1,10 +1,10 @@
 ﻿using System;
 
-// Token: 0x02000223 RID: 547
+// Token: 0x0200013D RID: 317
 public class ServerConnectionApprovalSuccessResponseData
 {
-	// Token: 0x1700013F RID: 319
-	// (get) Token: 0x06000FAB RID: 4011 RVA: 0x00047A3E File Offset: 0x00045C3E
-	// (set) Token: 0x06000FAC RID: 4012 RVA: 0x00047A46 File Offset: 0x00045C46
+	// Token: 0x170001D4 RID: 468
+	// (get) Token: 0x060009F8 RID: 2552 RVA: 0x0001542B File Offset: 0x0001362B
+	// (set) Token: 0x060009F9 RID: 2553 RVA: 0x00015433 File Offset: 0x00013633
 	public PlayerData playerData { get; set; }
 }

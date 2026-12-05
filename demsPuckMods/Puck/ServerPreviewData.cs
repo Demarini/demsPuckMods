@@ -1,23 +1,23 @@
 ﻿using System;
 
-// Token: 0x020001C4 RID: 452
+// Token: 0x02000410 RID: 1040
 public class ServerPreviewData
 {
-	// Token: 0x040007EB RID: 2027
+	// Token: 0x04000EDD RID: 3805
 	public string name;
 
-	// Token: 0x040007EC RID: 2028
+	// Token: 0x04000EDE RID: 3806
 	public int players;
 
-	// Token: 0x040007ED RID: 2029
+	// Token: 0x04000EDF RID: 3807
 	public int maxPlayers;
 
-	// Token: 0x040007EE RID: 2030
+	// Token: 0x04000EE0 RID: 3808
 	public bool isPasswordProtected;
 
-	// Token: 0x040007EF RID: 2031
+	// Token: 0x04000EE1 RID: 3809
 	public string[] clientRequiredModIds;
 
-	// Token: 0x040007F0 RID: 2032
+	// Token: 0x04000EE2 RID: 3810
 	public int ping;
 }

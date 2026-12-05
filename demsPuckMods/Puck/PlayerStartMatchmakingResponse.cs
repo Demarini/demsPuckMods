@@ -1,6 +1,6 @@
 ﻿using System;
 
-// Token: 0x02000220 RID: 544
+// Token: 0x02000130 RID: 304
 public class PlayerStartMatchmakingResponse : EmptyResponse
 {
 }

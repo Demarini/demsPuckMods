@@ -1,201 +1,110 @@
 ﻿using System;
+using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using SuperSimpleTcp;
+using Unity.Scripting.LifecycleManagement;
 
 // Token: 0x02000200 RID: 512
 public class TCPClient
 {
-	// Token: 0x14000006 RID: 6
-	// (add) Token: 0x06000EF6 RID: 3830 RVA: 0x000459D4 File Offset: 0x00043BD4
-	// (remove) Token: 0x06000EF7 RID: 3831 RVA: 0x00045A0C File Offset: 0x00043C0C
-	public event Action OnConnected;
+	// Token: 0x1400000D RID: 13
+	// (add) Token: 0x06000F57 RID: 3927 RVA: 0x00021650 File Offset: 0x0001F850
+	// (remove) Token: 0x06000F58 RID: 3928 RVA: 0x00021688 File Offset: 0x0001F888
+	public event Action Disconnected;
 
-	// Token: 0x14000007 RID: 7
-	// (add) Token: 0x06000EF8 RID: 3832 RVA: 0x00045A44 File Offset: 0x00043C44
-	// (remove) Token: 0x06000EF9 RID: 3833 RVA: 0x00045A7C File Offset: 0x00043C7C
-	public event Action OnConnectionFailed;
+	// Token: 0x1400000E RID: 14
+	// (add) Token: 0x06000F59 RID: 3929 RVA: 0x000216C0 File Offset: 0x0001F8C0
+	// (remove) Token: 0x06000F5A RID: 3930 RVA: 0x000216F8 File Offset: 0x0001F8F8
+	public event Action<string> MessageReceived;
 
-	// Token: 0x14000008 RID: 8
-	// (add) Token: 0x06000EFA RID: 3834 RVA: 0x00045AB4 File Offset: 0x00043CB4
-	// (remove) Token: 0x06000EFB RID: 3835 RVA: 0x00045AEC File Offset: 0x00043CEC
-	public event Action OnDisconnected;
-
-	// Token: 0x14000009 RID: 9
-	// (add) Token: 0x06000EFC RID: 3836 RVA: 0x00045B24 File Offset: 0x00043D24
-	// (remove) Token: 0x06000EFD RID: 3837 RVA: 0x00045B5C File Offset: 0x00043D5C
-	public event Action<string> OnMessageReceived;
-
-	// Token: 0x1400000A RID: 10
-	// (add) Token: 0x06000EFE RID: 3838 RVA: 0x00045B94 File Offset: 0x00043D94
-	// (remove) Token: 0x06000EFF RID: 3839 RVA: 0x00045BCC File Offset: 0x00043DCC
-	public event Action<string> OnMessageSent;
-
-	// Token: 0x17000130 RID: 304
-	// (get) Token: 0x06000F00 RID: 3840 RVA: 0x00045C01 File Offset: 0x00043E01
-	// (set) Token: 0x06000F01 RID: 3841 RVA: 0x00045C09 File Offset: 0x00043E09
-	public bool IsConnecting { get; private set; }
-
-	// Token: 0x17000131 RID: 305
-	// (get) Token: 0x06000F02 RID: 3842 RVA: 0x00045C12 File Offset: 0x00043E12
+	// Token: 0x170002AF RID: 687
+	// (get) Token: 0x06000F5B RID: 3931 RVA: 0x0002172D File Offset: 0x0001F92D
 	public bool IsConnected
 	{
 		get
 		{
-			return this.Client.IsConnected;
+			return this.client != null && this.client.IsConnected;
 		}
 	}
 
-	// Token: 0x06000F03 RID: 3843 RVA: 0x00045C20 File Offset: 0x00043E20
-	public TCPClient(EndPoint endPoint, int connectTimeoutMs = 1000, int readTimeoutMs = 1000)
+	// Token: 0x06000F5C RID: 3932 RVA: 0x00021744 File Offset: 0x0001F944
+	public TCPClient(EndPoint endPoint, int connectTimeoutMs)
 	{
-		this.EndPoint = endPoint;
-		this.Client = new SimpleTcpClient(this.EndPoint.ipAddress, (int)this.EndPoint.port);
-		this.Client.Settings.NoDelay = true;
-		this.Client.Settings.UseAsyncDataReceivedEvents = false;
-		this.Client.Settings.ConnectTimeoutMs = connectTimeoutMs;
-		this.Client.Settings.ReadTimeoutMs = readTimeoutMs;
-		this.Client.Events.Connected += delegate(object sender, ConnectionEventArgs args)
-		{
-			Action onConnected = this.OnConnected;
-			if (onConnected == null)
-			{
-				return;
-			}
-			onConnected();
-		};
-		this.Client.Events.Disconnected += delegate(object sender, ConnectionEventArgs args)
-		{
-			Action onDisconnected = this.OnDisconnected;
-			if (onDisconnected == null)
-			{
-				return;
-			}
-			onDisconnected();
-		};
-		this.Client.Events.DataReceived += delegate(object sender, DataReceivedEventArgs args)
-		{
-			this.OnDataReceived(sender, args);
-		};
+		this.endPoint = endPoint;
+		this.connectTimeoutMs = connectTimeoutMs;
 	}
 
-	// Token: 0x06000F04 RID: 3844 RVA: 0x00045CF4 File Offset: 0x00043EF4
-	public void Connect()
+	// Token: 0x06000F5D RID: 3933 RVA: 0x0002175C File Offset: 0x0001F95C
+	public Task ConnectAsync(CancellationToken cancellationToken)
 	{
-		try
-		{
-			if (!this.IsConnecting)
-			{
-				this.IsConnecting = true;
-				this.Client.Connect();
-				this.IsConnecting = false;
-			}
-		}
-		catch (TimeoutException)
-		{
-			this.IsConnecting = false;
-			TCPClient.Logger.Error(string.Format("Connection to server {0} timed out", this.EndPoint));
-			Action onConnectionFailed = this.OnConnectionFailed;
-			if (onConnectionFailed != null)
-			{
-				onConnectionFailed();
-			}
-		}
-		catch (Exception ex)
-		{
-			this.IsConnecting = false;
-			TCPClient.Logger.Error(string.Format("Connection to server {0} failed: {1}", this.EndPoint, ex.Message));
-			Action onConnectionFailed2 = this.OnConnectionFailed;
-			if (onConnectionFailed2 != null)
-			{
-				onConnectionFailed2();
-			}
-		}
+		TCPClient.<ConnectAsync>d__13 <ConnectAsync>d__;
+		<ConnectAsync>d__.<>t__builder = AsyncTaskMethodBuilder.Create();
+		<ConnectAsync>d__.<>4__this = this;
+		<ConnectAsync>d__.cancellationToken = cancellationToken;
+		<ConnectAsync>d__.<>1__state = -1;
+		<ConnectAsync>d__.<>t__builder.Start<TCPClient.<ConnectAsync>d__13>(ref <ConnectAsync>d__);
+		return <ConnectAsync>d__.<>t__builder.Task;
 	}
 
-	// Token: 0x06000F05 RID: 3845 RVA: 0x00045DB8 File Offset: 0x00043FB8
-	public void ConnectAsync()
-	{
-		Task.Run(delegate()
-		{
-			this.Connect();
-		});
-	}
-
-	// Token: 0x06000F06 RID: 3846 RVA: 0x00045DCC File Offset: 0x00043FCC
-	public void Disconnect()
-	{
-		try
-		{
-			this.Client.Disconnect();
-		}
-		catch (Exception ex)
-		{
-			TCPClient.Logger.Error("Error disconnecting: " + ex.Message);
-		}
-	}
-
-	// Token: 0x06000F07 RID: 3847 RVA: 0x00045E14 File Offset: 0x00044014
-	public void DisconnectAsync()
-	{
-		Task.Run(delegate()
-		{
-			this.Disconnect();
-		});
-	}
-
-	// Token: 0x06000F08 RID: 3848 RVA: 0x00045E28 File Offset: 0x00044028
+	// Token: 0x06000F5E RID: 3934 RVA: 0x000217A7 File Offset: 0x0001F9A7
 	public void SendMessage(string message)
 	{
-		try
-		{
-			byte[] bytes = Encoding.UTF8.GetBytes(message);
-			this.Client.Send(bytes);
-			Action<string> onMessageSent = this.OnMessageSent;
-			if (onMessageSent != null)
-			{
-				onMessageSent(message);
-			}
-		}
-		catch (Exception ex)
-		{
-			TCPClient.Logger.Error(string.Format("Error sending message to server {0}: {1}", this.EndPoint, ex.Message));
-		}
+		this.client.Send(Encoding.UTF8.GetBytes(message));
 	}
 
-	// Token: 0x06000F09 RID: 3849 RVA: 0x00045E94 File Offset: 0x00044094
-	public void SendMessageAsync(string message)
+	// Token: 0x06000F5F RID: 3935 RVA: 0x000217C0 File Offset: 0x0001F9C0
+	public Task DisconnectAsync()
 	{
-		Task.Run(delegate()
-		{
-			this.SendMessage(message);
-		});
+		TCPClient.<DisconnectAsync>d__15 <DisconnectAsync>d__;
+		<DisconnectAsync>d__.<>t__builder = AsyncTaskMethodBuilder.Create();
+		<DisconnectAsync>d__.<>4__this = this;
+		<DisconnectAsync>d__.<>1__state = -1;
+		<DisconnectAsync>d__.<>t__builder.Start<TCPClient.<DisconnectAsync>d__15>(ref <DisconnectAsync>d__);
+		return <DisconnectAsync>d__.<>t__builder.Task;
 	}
 
-	// Token: 0x06000F0A RID: 3850 RVA: 0x00045EBC File Offset: 0x000440BC
+	// Token: 0x06000F60 RID: 3936 RVA: 0x00021804 File Offset: 0x0001FA04
+	private Task<IPAddress> ResolveAsync(CancellationToken cancellationToken)
+	{
+		TCPClient.<ResolveAsync>d__16 <ResolveAsync>d__;
+		<ResolveAsync>d__.<>t__builder = AsyncTaskMethodBuilder<IPAddress>.Create();
+		<ResolveAsync>d__.<>4__this = this;
+		<ResolveAsync>d__.cancellationToken = cancellationToken;
+		<ResolveAsync>d__.<>1__state = -1;
+		<ResolveAsync>d__.<>t__builder.Start<TCPClient.<ResolveAsync>d__16>(ref <ResolveAsync>d__);
+		return <ResolveAsync>d__.<>t__builder.Task;
+	}
+
+	// Token: 0x06000F61 RID: 3937 RVA: 0x00021850 File Offset: 0x0001FA50
 	private void OnDataReceived(object sender, DataReceivedEventArgs args)
 	{
 		try
 		{
-			string @string = Encoding.UTF8.GetString(args.Data);
-			Action<string> onMessageReceived = this.OnMessageReceived;
-			if (onMessageReceived != null)
+			Action<string> messageReceived = this.MessageReceived;
+			if (messageReceived != null)
 			{
-				onMessageReceived(@string);
+				messageReceived(Encoding.UTF8.GetString(args.Data));
 			}
 		}
 		catch (Exception ex)
 		{
-			TCPClient.Logger.Error(string.Format("Error deserializing message from server {0}: {1}", this.EndPoint, ex.Message));
+			TCPClient.Logger.Error(string.Format("Error handling message from server {0}: {1}", this.endPoint, ex.Message));
 		}
 	}
 
-	// Token: 0x04000929 RID: 2345
+	// Token: 0x04000558 RID: 1368
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TCPClient");
 
-	// Token: 0x0400092F RID: 2351
-	public SimpleTcpClient Client;
+	// Token: 0x0400055B RID: 1371
+	private readonly EndPoint endPoint;
 
-	// Token: 0x04000930 RID: 2352
-	public EndPoint EndPoint;
+	// Token: 0x0400055C RID: 1372
+	private readonly int connectTimeoutMs;
+
+	// Token: 0x0400055D RID: 1373
+	private SimpleTcpClient client;
 }

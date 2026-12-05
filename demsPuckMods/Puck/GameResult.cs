@@ -1,31 +1,31 @@
 ﻿using System;
 using System.Collections.Generic;
 
-// Token: 0x0200007E RID: 126
+// Token: 0x0200021F RID: 543
 public class GameResult
 {
-	// Token: 0x1700006D RID: 109
-	// (get) Token: 0x06000447 RID: 1095 RVA: 0x00017400 File Offset: 0x00015600
-	// (set) Token: 0x06000448 RID: 1096 RVA: 0x00017408 File Offset: 0x00015608
+	// Token: 0x170002CD RID: 717
+	// (get) Token: 0x060010CF RID: 4303 RVA: 0x00026A70 File Offset: 0x00024C70
+	// (set) Token: 0x060010D0 RID: 4304 RVA: 0x00026A78 File Offset: 0x00024C78
 	public PlayerTeam winningTeam { get; set; }
 
-	// Token: 0x1700006E RID: 110
-	// (get) Token: 0x06000449 RID: 1097 RVA: 0x00017411 File Offset: 0x00015611
-	// (set) Token: 0x0600044A RID: 1098 RVA: 0x00017419 File Offset: 0x00015619
+	// Token: 0x170002CE RID: 718
+	// (get) Token: 0x060010D1 RID: 4305 RVA: 0x00026A81 File Offset: 0x00024C81
+	// (set) Token: 0x060010D2 RID: 4306 RVA: 0x00026A89 File Offset: 0x00024C89
 	public int blueScore { get; set; }
 
-	// Token: 0x1700006F RID: 111
-	// (get) Token: 0x0600044B RID: 1099 RVA: 0x00017422 File Offset: 0x00015622
-	// (set) Token: 0x0600044C RID: 1100 RVA: 0x0001742A File Offset: 0x0001562A
+	// Token: 0x170002CF RID: 719
+	// (get) Token: 0x060010D3 RID: 4307 RVA: 0x00026A92 File Offset: 0x00024C92
+	// (set) Token: 0x060010D4 RID: 4308 RVA: 0x00026A9A File Offset: 0x00024C9A
 	public int redScore { get; set; }
 
-	// Token: 0x17000070 RID: 112
-	// (get) Token: 0x0600044D RID: 1101 RVA: 0x00017433 File Offset: 0x00015633
-	// (set) Token: 0x0600044E RID: 1102 RVA: 0x0001743B File Offset: 0x0001563B
-	public bool forefeit { get; set; }
+	// Token: 0x170002D0 RID: 720
+	// (get) Token: 0x060010D5 RID: 4309 RVA: 0x00026AA3 File Offset: 0x00024CA3
+	// (set) Token: 0x060010D6 RID: 4310 RVA: 0x00026AAB File Offset: 0x00024CAB
+	public bool forfeit { get; set; }
 
-	// Token: 0x17000071 RID: 113
-	// (get) Token: 0x0600044F RID: 1103 RVA: 0x00017444 File Offset: 0x00015644
-	// (set) Token: 0x06000450 RID: 1104 RVA: 0x0001744C File Offset: 0x0001564C
-	public Dictionary<string, PlayerResult> playerResults { get; set; } = new Dictionary<string, PlayerResult>();
+	// Token: 0x170002D1 RID: 721
+	// (get) Token: 0x060010D7 RID: 4311 RVA: 0x00026AB4 File Offset: 0x00024CB4
+	// (set) Token: 0x060010D8 RID: 4312 RVA: 0x00026ABC File Offset: 0x00024CBC
+	public IReadOnlyCollection<PlayerResult> playerResults { get; set; } = new List<PlayerResult>();
 }

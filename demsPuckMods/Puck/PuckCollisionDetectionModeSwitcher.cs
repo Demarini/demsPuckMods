@@ -2,17 +2,17 @@
 using Unity.Netcode;
 using UnityEngine;
 
-// Token: 0x02000062 RID: 98
+// Token: 0x020003A8 RID: 936
 public class PuckCollisionDetectionModeSwitcher : MonoBehaviour
 {
-	// Token: 0x0600034A RID: 842 RVA: 0x000138FD File Offset: 0x00011AFD
+	// Token: 0x060020E9 RID: 8425 RVA: 0x000599FA File Offset: 0x00057BFA
 	private void Awake()
 	{
 		this.Rigidbody = base.GetComponent<Rigidbody>();
-		Utils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousDynamic);
+		PhysicsUtils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousDynamic);
 	}
 
-	// Token: 0x0600034B RID: 843 RVA: 0x00013917 File Offset: 0x00011B17
+	// Token: 0x060020EA RID: 8426 RVA: 0x00059A14 File Offset: 0x00057C14
 	private void FixedUpdate()
 	{
 		if (!NetworkManager.Singleton.IsServer)
@@ -21,38 +21,40 @@ public class PuckCollisionDetectionModeSwitcher : MonoBehaviour
 		}
 		if (this.IsContactingStick)
 		{
-			Utils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousSpeculative);
+			PhysicsUtils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousSpeculative);
 		}
 		else
 		{
-			Utils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousDynamic);
+			PhysicsUtils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousDynamic);
 		}
 		this.IsContactingStick = false;
 	}
 
-	// Token: 0x0600034C RID: 844 RVA: 0x0001394F File Offset: 0x00011B4F
+	// Token: 0x060020EB RID: 8427 RVA: 0x00059A4C File Offset: 0x00057C4C
 	private void OnCollisionEnter(Collision collision)
 	{
-		if (!collision.gameObject.GetComponent<Stick>())
+		Stick stick;
+		if (!collision.gameObject.TryGetComponent<Stick>(out stick))
 		{
 			return;
 		}
 		this.IsContactingStick = true;
-		Utils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousSpeculative);
+		PhysicsUtils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousSpeculative);
 	}
 
-	// Token: 0x0600034D RID: 845 RVA: 0x0001394F File Offset: 0x00011B4F
+	// Token: 0x060020EC RID: 8428 RVA: 0x00059A7C File Offset: 0x00057C7C
 	private void OnCollisionStay(Collision collision)
 	{
-		if (!collision.gameObject.GetComponent<Stick>())
+		Stick stick;
+		if (!collision.gameObject.TryGetComponent<Stick>(out stick))
 		{
 			return;
 		}
 		this.IsContactingStick = true;
-		Utils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousSpeculative);
+		PhysicsUtils.SetRigidbodyCollisionDetectionMode(this.Rigidbody, CollisionDetectionMode.ContinuousSpeculative);
 	}
 
-	// Token: 0x0600034E RID: 846 RVA: 0x00013978 File Offset: 0x00011B78
+	// Token: 0x060020ED RID: 8429 RVA: 0x00059AAC File Offset: 0x00057CAC
 	public void OnDrawGizmos()
 	{
 		if (!Application.isEditor)
@@ -66,11 +68,11 @@ public class PuckCollisionDetectionModeSwitcher : MonoBehaviour
 		Gizmos.DrawWireSphere(base.transform.position, 0.5f);
 	}
 
-	// Token: 0x04000250 RID: 592
+	// Token: 0x04000CF8 RID: 3320
 	[HideInInspector]
 	public Rigidbody Rigidbody;
 
-	// Token: 0x04000251 RID: 593
+	// Token: 0x04000CF9 RID: 3321
 	[HideInInspector]
 	public bool IsContactingStick;
 }

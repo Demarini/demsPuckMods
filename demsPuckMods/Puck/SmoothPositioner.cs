@@ -4,18 +4,19 @@ using AYellowpaper.SerializedCollections;
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-// Token: 0x02000067 RID: 103
+// Token: 0x020002C1 RID: 705
 public class SmoothPositioner : MonoBehaviour
 {
-	// Token: 0x06000365 RID: 869 RVA: 0x00013DA3 File Offset: 0x00011FA3
+	// Token: 0x060016E1 RID: 5857 RVA: 0x00037CD9 File Offset: 0x00035ED9
 	private void Start()
 	{
 		this.SetPosition(this.initialPosition, true);
 	}
 
-	// Token: 0x06000366 RID: 870 RVA: 0x00013DB2 File Offset: 0x00011FB2
+	// Token: 0x060016E2 RID: 5858 RVA: 0x00037CE8 File Offset: 0x00035EE8
 	private void OnDestroy()
 	{
 		Tween tween = this.positionTween;
@@ -31,7 +32,7 @@ public class SmoothPositioner : MonoBehaviour
 		tween2.Kill(false);
 	}
 
-	// Token: 0x06000367 RID: 871 RVA: 0x00013DD8 File Offset: 0x00011FD8
+	// Token: 0x060016E3 RID: 5859 RVA: 0x00037D10 File Offset: 0x00035F10
 	public void SetPosition(string positionName, bool instant = false)
 	{
 		if (!this.positions.ContainsKey(positionName))
@@ -76,7 +77,7 @@ public class SmoothPositioner : MonoBehaviour
 		this.currentPosition = positionName;
 	}
 
-	// Token: 0x06000368 RID: 872 RVA: 0x00013F14 File Offset: 0x00012114
+	// Token: 0x060016E4 RID: 5860 RVA: 0x00037E4C File Offset: 0x0003604C
 	private void OnDrawGizmos()
 	{
 		if (!Application.isEditor)
@@ -97,32 +98,33 @@ public class SmoothPositioner : MonoBehaviour
 		}
 	}
 
-	// Token: 0x0400025F RID: 607
+	// Token: 0x04000881 RID: 2177
+	[NoAutoStaticsCleanup]
 	private static readonly global::Logger Logger = new global::Logger("SmoothPositioner");
 
-	// Token: 0x04000260 RID: 608
+	// Token: 0x04000882 RID: 2178
 	[Header("Settings")]
 	[SerializeField]
 	private SerializedDictionary<string, Transform> positions = new SerializedDictionary<string, Transform>();
 
-	// Token: 0x04000261 RID: 609
+	// Token: 0x04000883 RID: 2179
 	[SerializeField]
 	private string initialPosition;
 
-	// Token: 0x04000262 RID: 610
+	// Token: 0x04000884 RID: 2180
 	[SerializeField]
 	private float transitionDuration = 0.5f;
 
-	// Token: 0x04000263 RID: 611
+	// Token: 0x04000885 RID: 2181
 	[SerializeField]
 	private Ease transitionEase = Ease.Linear;
 
-	// Token: 0x04000264 RID: 612
+	// Token: 0x04000886 RID: 2182
 	private string currentPosition;
 
-	// Token: 0x04000265 RID: 613
+	// Token: 0x04000887 RID: 2183
 	private Tween positionTween;
 
-	// Token: 0x04000266 RID: 614
+	// Token: 0x04000888 RID: 2184
 	private Tween rotationTween;
 }

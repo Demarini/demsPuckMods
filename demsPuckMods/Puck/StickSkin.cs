@@ -1,11 +1,11 @@
 ﻿using System;
 using UnityEngine;
 
-// Token: 0x0200004D RID: 77
+// Token: 0x02000041 RID: 65
 [Serializable]
 public class StickSkin
 {
-	// Token: 0x06000289 RID: 649 RVA: 0x00010A5C File Offset: 0x0000EC5C
+	// Token: 0x060001BF RID: 447 RVA: 0x00005CE0 File Offset: 0x00003EE0
 	public bool IsForTeam(PlayerTeam team)
 	{
 		bool result;
@@ -27,12 +27,12 @@ public class StickSkin
 		return result;
 	}
 
-	// Token: 0x040001B4 RID: 436
+	// Token: 0x040000F3 RID: 243
 	public int ID;
 
-	// Token: 0x040001B5 RID: 437
+	// Token: 0x040000F4 RID: 244
 	public StickSkinTeam Team;
 
-	// Token: 0x040001B6 RID: 438
+	// Token: 0x040000F5 RID: 245
 	public Material Material;
 }
