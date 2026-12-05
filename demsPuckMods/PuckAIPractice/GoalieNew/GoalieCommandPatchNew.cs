@@ -1,62 +1,38 @@
-using HarmonyLib;
 using System;
-using System.Collections.Generic;
+using PuckShared;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace PuckAIPractice.GoalieNew
 {
-    [HarmonyPatch]
-    public static class GoalieCommandPatchNew
+    /// <summary>/goalienew &lt;blue|red|both&gt; | clear [blue|red]; /goaliemeasure &lt;test&gt; | clear. Host only. (ChatCommand registration, B1494+.)</summary>
+    public static class GoalieNewCommands
     {
-        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
-        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
-        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
-        // builds (GameModeManager.RegisterGameModes registers exactly these two).
-        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        public static void Register()
         {
-            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
-            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            PuckChatCommands.Register(new ChatCommand(new[] { "/goalienew" }, "<blue|red|both> | clear [blue|red]",
+                "Spawn the physics-driven AI goalie (host only)", RunGoalieNew, PlayerPermission.Everyone, 1));
+            PuckChatCommands.Register(new ChatCommand(new[] { "/goaliemeasure" }, "<butterflyTurn|standTurn|backSkate|dash|superSlide|chainDash> | clear",
+                "Run a goalie movement measurement (host only)", RunGoalieMeasure, PlayerPermission.Everyone, 1));
         }
 
-        [HarmonyPrefix]
-        public static bool Prefix(Dictionary<string, object> message)
+        static bool IsHost(Player player, string command)
         {
-            var command = (string)message["command"];
-            bool isGoalieNew = string.Equals(command, "/goalienew", StringComparison.OrdinalIgnoreCase);
-            bool isGoalieMeasure = string.Equals(command, "/goaliemeasure", StringComparison.OrdinalIgnoreCase);
-            if (!isGoalieNew && !isGoalieMeasure) return true;
-
-            // Host-only — random clients shouldn't be able to spawn bots on
-            // a real server. The host (LocalClientId on the server) is the
-            // only one with permission.
             var nm = NetworkManager.Singleton;
-            var senderId = (ulong)message["clientId"];
-            if (nm == null || !nm.IsServer || senderId != nm.LocalClientId)
+            if (nm == null || !nm.IsServer || player.OwnerClientId != nm.LocalClientId)
             {
-                Debug.Log($"[GoalieNew] {command} ignored: caller {senderId} is not host");
+                Debug.Log($"[GoalieNew] {command} ignored: caller {player.OwnerClientId} is not host");
                 return false;
             }
+            return true;
+        }
 
-            if (isGoalieMeasure)
-            {
-                HandleMeasureCommand((string[])message["args"]);
-                return false;
-            }
-
+        static void RunGoalieNew(Player player, string[] args)
+        {
+            if (!IsHost(player, "/goalienew")) return;
             Debug.Log("[GoalieNew] /goalieNew received");
 
-            var args = (string[])message["args"];
-            if (args == null || args.Length < 1)
-            {
-                Debug.Log("[GoalieNew] usage: /goalieNew <blue|red|both> | /goalieNew clear [blue|red]");
-                return false;
-            }
-
             var first = args[0].ToLowerInvariant();
-
             if (first == "clear")
             {
                 if (args.Length >= 2)
@@ -70,7 +46,7 @@ namespace PuckAIPractice.GoalieNew
                 {
                     GoalieSpawnerNew.DespawnAll();
                 }
-                return false;
+                return;
             }
 
             switch (first)
@@ -89,19 +65,11 @@ namespace PuckAIPractice.GoalieNew
                     Debug.Log($"[GoalieNew] invalid arg '{args[0]}'. Allowed: blue, red, both");
                     break;
             }
-            return false;
         }
 
-        // Routes /goalieMeasure <test> to GoalieSpawnerNew.SpawnForMeasurement,
-        // and /goalieMeasure clear to DespawnAll. Test name is forwarded
-        // verbatim — GoalieMeasure does its own case-insensitive matching.
-        private static void HandleMeasureCommand(string[] args)
+        static void RunGoalieMeasure(Player player, string[] args)
         {
-            if (args == null || args.Length < 1)
-            {
-                Debug.Log("[GoalieMeasure] usage: /goalieMeasure <butterflyTurn|standTurn|backSkate|dash|superSlide|chainDash> | /goalieMeasure clear");
-                return;
-            }
+            if (!IsHost(player, "/goaliemeasure")) return;
 
             var first = args[0].ToLowerInvariant();
             if (first == "clear")
@@ -109,7 +77,6 @@ namespace PuckAIPractice.GoalieNew
                 GoalieSpawnerNew.DespawnAll();
                 return;
             }
-
             switch (first)
             {
                 case "butterflyturn":

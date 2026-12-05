@@ -36,6 +36,14 @@ namespace SceneryChanger.Services
         /// </summary>
         public static void ClearActiveSceneState()
         {
+            // The crowd manager persists across scenes; put its density back before the new
+            // scene's crowd positions run Start() and spawn at our bumped value. sceneLoaded
+            // fires before Start, so this lands in time. Runs BEFORE the CurrentSource check:
+            // the density is bumped mid-load-flow but CurrentSource is only set at the end,
+            // so a disconnect or superseded load inside that window would otherwise leave the
+            // bump behind. Self-guarded — a no-op when nothing was bumped.
+            RinkSceneLoader.RestoreCrowdDensity();
+
             if (RinkSceneState.CurrentSource == LoadSource.None) return;
 
             RinkSceneState.CurrentSource = LoadSource.None;

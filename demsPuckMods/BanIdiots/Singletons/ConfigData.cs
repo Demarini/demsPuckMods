@@ -76,7 +76,17 @@ namespace BanIdiots
         public int MinimumPlayers { get; set; } = 3;
 
         /// <summary>A player cannot be kick-voted for this long after connecting.</summary>
-        public double JoinGraceSeconds { get; set; } = 120;
+        public double JoinGraceSeconds { get; set; } = 180;
+
+        /// <summary>
+        /// A player who has never typed a real chat message (quick chat does not count)
+        /// stays protected for this long after connecting - the join grace, extended.
+        /// Exists because a patient group can wait out JoinGraceSeconds and kick someone
+        /// who never got a chance to reveal anything about themselves (RUBLES, 2026-08-20,
+        /// kicked 18 seconds after the grace lapsed having typed nothing but "-hy" and "?").
+        /// Kept finite so a silent gameplay-griefer can still be removed.
+        /// </summary>
+        public double SilentGraceSeconds { get; set; } = 360;
 
         /// <summary>How long an initiator must wait between starting kick votes.</summary>
         public double InitiatorCooldownSeconds { get; set; } = 300;

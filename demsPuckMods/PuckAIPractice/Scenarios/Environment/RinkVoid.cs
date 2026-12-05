@@ -38,6 +38,8 @@ namespace PuckAIPractice.Scenarios.Environment
         private static readonly Regex[] ExternalDisablePatterns =
         {
             new Regex(@"^Spectator\s*Manager$",                RegexOptions.IgnoreCase),
+            // b1117: SpectatorManager renamed CrowdManager; scene object name unverified
+            new Regex(@"^Crowd\s*Manager$",                    RegexOptions.IgnoreCase),
         };
 
         // Arena dimensions. Player spawns at (0, iceY, 0) facing +Z.

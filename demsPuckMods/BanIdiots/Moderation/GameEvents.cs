@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using BanIdiots.Config;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,72 +9,58 @@ namespace BanIdiots
     /// Feeds VoteGuard the two facts it cannot observe from the vote itself: when each
     /// player arrived, and who actually got kicked.
     ///
-    /// Uses the game's EventManager rather than more Harmony patches - these are published
-    /// events with stable names, so there is no reason to detour anything.
+    /// B1494+: the game publishes typed events through the static EventManager (Puck.Core).
+    /// PlayerSpawned fires on everyone once a Player object exists; VoteEnded carries the
+    /// replicated VoteState including its Outcome, so there is still no reason to detour anything.
     /// </summary>
     public static class GameEvents
     {
-        private static Action<Dictionary<string, object>> _onPlayerAdded;
-        private static Action<Dictionary<string, object>> _onVoteRemoved;
+        private static bool _installed;
 
         public static void Install()
         {
-            if (_onPlayerAdded != null) return;
-
-            _onPlayerAdded = OnPlayerAdded;
-            _onVoteRemoved = OnVoteRemoved;
-
-            EventManager.AddEventListener("Event_Everyone_OnPlayerAdded", _onPlayerAdded);
-            EventManager.AddEventListener("Event_Server_OnVoteRemoved", _onVoteRemoved);
+            if (_installed) return;
+            EventManager.Subscribe<PlayerSpawned>(OnPlayerSpawned);
+            EventManager.Subscribe<VoteEnded>(OnVoteEnded);
+            _installed = true;
         }
 
         public static void Uninstall()
         {
-            if (_onPlayerAdded == null) return;
-
-            EventManager.RemoveEventListener("Event_Everyone_OnPlayerAdded", _onPlayerAdded);
-            EventManager.RemoveEventListener("Event_Server_OnVoteRemoved", _onVoteRemoved);
-
-            _onPlayerAdded = null;
-            _onVoteRemoved = null;
+            if (!_installed) return;
+            EventManager.Unsubscribe<PlayerSpawned>(OnPlayerSpawned);
+            EventManager.Unsubscribe<VoteEnded>(OnVoteEnded);
+            _installed = false;
         }
 
-        private static void OnPlayerAdded(Dictionary<string, object> message)
+        private static void OnPlayerSpawned(PlayerSpawned message)
         {
             try
             {
                 NetworkManager networkManager = NetworkManager.Singleton;
                 if (networkManager == null || !networkManager.IsServer) return;
-
-                object value;
-                if (message == null || !message.TryGetValue("player", out value)) return;
-
-                Player player = value as Player;
-                if (player == null) return;
-
-                VoteGuard.OnPlayerJoined(player.SteamId.Value.ToString());
+                Player player = message.Player;
+                if (player == null || player.IsReplay || player.IsBot) return;
+                if (string.IsNullOrEmpty(player.SteamId)) return;
+                VoteGuard.OnPlayerJoined(player.SteamId);
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModPaths.LogPrefix} OnPlayerAdded handler failed: {ex}");
+                Debug.LogError($"{ModPaths.LogPrefix} OnPlayerSpawned handler failed: {ex}");
             }
         }
 
-        private static void OnVoteRemoved(Dictionary<string, object> message)
+        private static void OnVoteEnded(VoteEnded message)
         {
             try
             {
-                object value;
-                if (message == null || !message.TryGetValue("vote", out value)) return;
-
-                Vote vote = value as Vote;
-                if (vote == null) return;
-
-                VoteGuard.OnVoteFinished(vote);
+                NetworkManager networkManager = NetworkManager.Singleton;
+                if (networkManager == null || !networkManager.IsServer) return;
+                VoteGuard.OnVoteFinished(message.Vote);
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModPaths.LogPrefix} OnVoteRemoved handler failed: {ex}");
+                Debug.LogError($"{ModPaths.LogPrefix} OnVoteEnded handler failed: {ex}");
             }
         }
     }

@@ -1,3 +1,4 @@
+using PuckAIPractice.Utilities;
 using UnityEngine;
 
 namespace PuckAIPractice.GoalieNew
@@ -225,7 +226,7 @@ namespace PuckAIPractice.GoalieNew
                     break;
 
                 case 1:
-                    body.DashRight();
+                    PlayerBodyAccess.DashRight(body);
                     _dashCount = 1;
                     MarkMeasurementStart(body);
                     NextSubstate();
@@ -271,7 +272,7 @@ namespace PuckAIPractice.GoalieNew
                     break;
 
                 case 1:
-                    body.DashRight();
+                    PlayerBodyAccess.DashRight(body);
                     _dashCount = 1;
                     MarkMeasurementStart(body);
                     Debug.Log("[GoalieMeasure] superSlide: dash fired");
@@ -339,21 +340,21 @@ namespace PuckAIPractice.GoalieNew
                     input.SlideInput.ServerValue = true;
                     input.MoveInput.ServerValue = Vector2.zero;
 
-                    float pre = body.Stamina.Value;
+                    float pre = body.Stamina;
                     if (pre >= 0.125f)
                     {
-                        body.DashRight();
-                        if (body.Stamina.Value < pre) _dashCount++;
+                        PlayerBodyAccess.DashRight(body);
+                        if (body.Stamina < pre) _dashCount++;
                     }
 
                     SampleDashTravel(body, $"chainDash#{_dashCount}");
 
-                    bool exhausted = body.Stamina.Value < 0.125f;
+                    bool exhausted = body.Stamina < 0.125f;
                     bool stopped = body.Rigidbody != null
                         && Mathf.Abs(body.Rigidbody.linearVelocity.x) < 0.3f;
                     if (exhausted && stopped && TestElapsed() > 0.5f)
                     {
-                        Complete($"chainDash | dashes={_dashCount} peakDist={_peakDistance:F2}m t={TestElapsed():F3}s peakVx={_peakSpeed:F2}m/s finalStamina={body.Stamina.Value:F3}");
+                        Complete($"chainDash | dashes={_dashCount} peakDist={_peakDistance:F2}m t={TestElapsed():F3}s peakVx={_peakSpeed:F2}m/s finalStamina={body.Stamina:F3}");
                     }
                     else if (TestElapsed() > 12f)
                     {
@@ -370,7 +371,7 @@ namespace PuckAIPractice.GoalieNew
             float distance = HorizontalDistance(body.transform.position, _origin);
             if (speedX > _peakSpeed) { _peakSpeed = speedX; _peakSpeedTime = TestElapsed(); }
             if (distance > _peakDistance) _peakDistance = distance;
-            PeriodicLog($"{tag} dist={distance:F2}m vX={speedX:F2}m/s stam={body.Stamina.Value:F2}");
+            PeriodicLog($"{tag} dist={distance:F2}m vX={speedX:F2}m/s stam={body.Stamina:F2}");
         }
 
         private void PeriodicLog(string msg)
@@ -393,7 +394,7 @@ namespace PuckAIPractice.GoalieNew
         }
 
         private static bool IsSliding(PlayerBody body) =>
-            body.IsSliding != null && body.IsSliding.Value;
+            body.IsSliding;
 
         private static float HorizontalDistance(Vector3 a, Vector3 b)
         {

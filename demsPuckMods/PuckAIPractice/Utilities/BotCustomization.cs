@@ -1,60 +1,83 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using HarmonyLib;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace PuckAIPractice.Utilities
 {
-    // Bots created by this mod don't go through ConnectionManager, so their
-    // PlayerCustomizationState never gets populated from SettingsManager the
-    // way a real client's would. `new PlayerCustomizationState()` is an all-zero
-    // struct; PlayerBody.ApplyCustomizations() reads JerseyID=0 from it and the
-    // mesh renders blank. Build the struct from SettingsManager (same shape the
-    // game uses for connecting clients in ServerManager.cs / ConnectionManager.cs)
-    // so the bots inherit the host's jersey/stick/headgear choices and render
-    // with the proper team colors.
     public static class BotCustomization
     {
         private static readonly System.Random Rng = new System.Random();
+        private static readonly FieldInfo CustomizationStateField = AccessTools.Field(typeof(Player), "customizationState");
 
+        /// <summary>
+        /// The host's own equipped items, built the same way ConnectionData builds them for a real join
+        /// (B1494+: the per-slot SettingsManager properties became GetTeamRoleItemId(slot, team, role)).
+        /// </summary>
         public static PlayerCustomizationState BuildFromSettings()
         {
-            return new PlayerCustomizationState
+            try
             {
-                FlagID = SettingsManager.FlagID,
-                HeadgearIDBlueAttacker = SettingsManager.HeadgearIDBlueAttacker,
-                HeadgearIDRedAttacker = SettingsManager.HeadgearIDRedAttacker,
-                HeadgearIDBlueGoalie = SettingsManager.HeadgearIDBlueGoalie,
-                HeadgearIDRedGoalie = SettingsManager.HeadgearIDRedGoalie,
-                MustacheID = SettingsManager.MustacheID,
-                BeardID = SettingsManager.BeardID,
-                JerseyIDBlueAttacker = SettingsManager.JerseyIDBlueAttacker,
-                JerseyIDRedAttacker = SettingsManager.JerseyIDRedAttacker,
-                JerseyIDBlueGoalie = SettingsManager.JerseyIDBlueGoalie,
-                JerseyIDRedGoalie = SettingsManager.JerseyIDRedGoalie,
-                StickSkinIDBlueAttacker = SettingsManager.StickSkinIDBlueAttacker,
-                StickSkinIDRedAttacker = SettingsManager.StickSkinIDRedAttacker,
-                StickSkinIDBlueGoalie = SettingsManager.StickSkinIDBlueGoalie,
-                StickSkinIDRedGoalie = SettingsManager.StickSkinIDRedGoalie,
-                StickShaftTapeIDBlueAttacker = SettingsManager.StickShaftTapeIDBlueAttacker,
-                StickShaftTapeIDRedAttacker = SettingsManager.StickShaftTapeIDRedAttacker,
-                StickShaftTapeIDBlueGoalie = SettingsManager.StickShaftTapeIDBlueGoalie,
-                StickShaftTapeIDRedGoalie = SettingsManager.StickShaftTapeIDRedGoalie,
-                StickBladeTapeIDBlueAttacker = SettingsManager.StickBladeTapeIDBlueAttacker,
-                StickBladeTapeIDRedAttacker = SettingsManager.StickBladeTapeIDRedAttacker,
-                StickBladeTapeIDBlueGoalie = SettingsManager.StickBladeTapeIDBlueGoalie,
-                StickBladeTapeIDRedGoalie = SettingsManager.StickBladeTapeIDRedGoalie,
-            };
+                return new PlayerCustomizationState
+                {
+                    FlagID = SettingsManager.FlagID,
+                    MustacheID = SettingsManager.MustacheID,
+                    BeardID = SettingsManager.BeardID,
+                    HeadgearIDBlueAttacker = Slot(TeamRoleItemSlot.Headgear, PlayerTeam.Blue, PlayerRole.Attacker),
+                    HeadgearIDRedAttacker = Slot(TeamRoleItemSlot.Headgear, PlayerTeam.Red, PlayerRole.Attacker),
+                    HeadgearIDBlueGoalie = Slot(TeamRoleItemSlot.Headgear, PlayerTeam.Blue, PlayerRole.Goalie),
+                    HeadgearIDRedGoalie = Slot(TeamRoleItemSlot.Headgear, PlayerTeam.Red, PlayerRole.Goalie),
+                    JerseyIDBlueAttacker = Slot(TeamRoleItemSlot.Jersey, PlayerTeam.Blue, PlayerRole.Attacker),
+                    JerseyIDRedAttacker = Slot(TeamRoleItemSlot.Jersey, PlayerTeam.Red, PlayerRole.Attacker),
+                    JerseyIDBlueGoalie = Slot(TeamRoleItemSlot.Jersey, PlayerTeam.Blue, PlayerRole.Goalie),
+                    JerseyIDRedGoalie = Slot(TeamRoleItemSlot.Jersey, PlayerTeam.Red, PlayerRole.Goalie),
+                    StickSkinIDBlueAttacker = Slot(TeamRoleItemSlot.StickSkin, PlayerTeam.Blue, PlayerRole.Attacker),
+                    StickSkinIDRedAttacker = Slot(TeamRoleItemSlot.StickSkin, PlayerTeam.Red, PlayerRole.Attacker),
+                    StickSkinIDBlueGoalie = Slot(TeamRoleItemSlot.StickSkin, PlayerTeam.Blue, PlayerRole.Goalie),
+                    StickSkinIDRedGoalie = Slot(TeamRoleItemSlot.StickSkin, PlayerTeam.Red, PlayerRole.Goalie),
+                    StickShaftTapeIDBlueAttacker = Slot(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Blue, PlayerRole.Attacker),
+                    StickShaftTapeIDRedAttacker = Slot(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Red, PlayerRole.Attacker),
+                    StickShaftTapeIDBlueGoalie = Slot(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Blue, PlayerRole.Goalie),
+                    StickShaftTapeIDRedGoalie = Slot(TeamRoleItemSlot.StickShaftTape, PlayerTeam.Red, PlayerRole.Goalie),
+                    StickBladeTapeIDBlueAttacker = Slot(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Blue, PlayerRole.Attacker),
+                    StickBladeTapeIDRedAttacker = Slot(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Red, PlayerRole.Attacker),
+                    StickBladeTapeIDBlueGoalie = Slot(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Blue, PlayerRole.Goalie),
+                    StickBladeTapeIDRedGoalie = Slot(TeamRoleItemSlot.StickBladeTape, PlayerTeam.Red, PlayerRole.Goalie),
+                };
+            }
+            catch (Exception ex)
+            {
+                // Dedicated servers have no settings; the host's own Player (if any) is the next best source.
+                Debug.LogWarning($"[BotCustomization] BuildFromSettings failed ({ex.Message}); falling back to local player state");
+                var local = PlayerRegistry.LocalPlayer;
+                return local ? local.CustomizationState : default(PlayerCustomizationState);
+            }
         }
 
-        // Reads the available option lists off the bot's already-spawned mesh
-        // and rolls a random ID per category, starting from SettingsManager
-        // defaults so the irrelevant team/role slots stay sensible (only the
-        // bot's actual team+role slot is read by the game's render path).
-        //
-        // Returns BuildFromSettings() unchanged if the mesh/stick isn't spawned
-        // yet (caller should re-invoke once the body is up).
+        private static int Slot(TeamRoleItemSlot slot, PlayerTeam team, PlayerRole role) => SettingsManager.GetTeamRoleItemId(slot, team, role);
+
+        /// <summary>Server-side write of a bot's customization (Player.customizationState is a private NetworkVariable now).</summary>
+        public static void Apply(Player player, PlayerCustomizationState state)
+        {
+            if (player == null) return;
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+            var variable = CustomizationStateField?.GetValue(player) as NetworkVariable<PlayerCustomizationState>;
+            if (variable == null)
+            {
+                Debug.LogWarning("[BotCustomization] Player.customizationState not found; appearance left as spawned");
+                return;
+            }
+            variable.Value = state;
+        }
+
+        public static void ApplyRandom(Player player)
+        {
+            Apply(player, BuildRandom(player));
+        }
+
         public static PlayerCustomizationState BuildRandom(Player player)
         {
             var state = BuildFromSettings();
@@ -68,23 +91,15 @@ namespace PuckAIPractice.Utilities
             if (head != null)
             {
                 state.FlagID = PickRandomId(head, "flags", flag => true) ?? state.FlagID;
-
-                // Headgear includes visors; filter by the bot's role.
                 var role = player.Role;
                 var headgearId = PickRandomId(head, "headgear", h =>
                 {
-                    var traverse = Traverse.Create(h);
-                    var roleVal = traverse.Field("Role").GetValue();
-                    // Headgear.IsForRole(role) is the canonical filter — use it.
                     var isForRole = AccessTools.Method(h.GetType(), "IsForRole");
                     if (isForRole == null) return true;
                     return (bool)isForRole.Invoke(h, new object[] { role });
                 });
                 if (headgearId.HasValue)
-                {
                     SetHeadgearForTeamRole(ref state, player.Team, role, headgearId.Value);
-                }
-
                 state.MustacheID = PickRandomId(head, "mustaches", m => true) ?? state.MustacheID;
                 state.BeardID = PickRandomId(head, "beards", b => true) ?? state.BeardID;
             }
@@ -100,9 +115,7 @@ namespace PuckAIPractice.Utilities
                     return (bool)isForTeam.Invoke(j, new object[] { team });
                 });
                 if (jerseyId.HasValue)
-                {
                     SetJerseyForTeamRole(ref state, team, player.Role, jerseyId.Value);
-                }
             }
 
             var stick = body != null ? body.Stick : null;
@@ -117,41 +130,29 @@ namespace PuckAIPractice.Utilities
                     return (bool)isForTeam.Invoke(s, new object[] { team });
                 });
                 if (skinId.HasValue)
-                {
                     SetStickSkinForTeamRole(ref state, team, player.Role, skinId.Value);
-                }
-
                 var shaftTapeId = PickRandomId(stickMesh, "shaftTapes", t => true);
                 if (shaftTapeId.HasValue)
-                {
                     SetShaftTapeForTeamRole(ref state, team, player.Role, shaftTapeId.Value);
-                }
                 var bladeTapeId = PickRandomId(stickMesh, "bladeTapes", t => true);
                 if (bladeTapeId.HasValue)
-                {
                     SetBladeTapeForTeamRole(ref state, team, player.Role, bladeTapeId.Value);
-                }
             }
-
             return state;
         }
 
-        // Generic "read a private List<T> field via Traverse, filter, pick a
-        // random ID via reflection on the T.ID public int field." Returns null
-        // if the field is missing, empty, or fully filtered out.
         private static int? PickRandomId(object owner, string fieldName, Func<object, bool> predicate)
         {
             try
             {
                 var list = Traverse.Create(owner).Field(fieldName).GetValue() as System.Collections.IList;
                 if (list == null || list.Count == 0) return null;
-
                 var candidates = new List<int>();
                 foreach (var item in list)
                 {
                     if (item == null) continue;
                     if (!predicate(item)) continue;
-                    var idField = item.GetType().GetField("ID");
+                    var idField = item.GetType().GetField("ID") ?? item.GetType().GetField("id");
                     if (idField == null) continue;
                     var idVal = idField.GetValue(item);
                     if (idVal is int idInt) candidates.Add(idInt);

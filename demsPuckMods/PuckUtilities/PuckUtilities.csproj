@@ -49,12 +49,19 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="HarmonyUtils.cs" />
+    <Compile Include="Shared\PuckSingletons.cs" />
+    <Compile Include="Shared\PuckChatCommands.cs" />
+    <Compile Include="Shared\PuckPaths.cs" />
+    <Compile Include="Shared\PuckMinimap.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-    <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
+  <!-- Not deployed: PuckUtilities is not a plugin and nothing references the DLL. Its Shared\*.cs files are
+       compiled into each mod via <Compile Include="..\PuckUtilities\Shared\...cs"> links instead, because the
+       loader takes the first *.dll it finds in a plugin's version folder. Building here only type-checks them. -->
+  <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="false">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\InputControl</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\PuckUtilities\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <MakeDir Directories="$(TargetDir)" />
     <!-- Copy the DLL -->

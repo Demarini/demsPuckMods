@@ -61,7 +61,7 @@
   </ItemGroup>
   <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\DelayInputs</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\DelayInputs\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <MakeDir Directories="$(TargetDir)" />
     <!-- Copy the DLL -->

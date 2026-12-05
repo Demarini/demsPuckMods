@@ -65,13 +65,16 @@ namespace BanIdiots
             if (!string.IsNullOrEmpty(steamId)) HasSpoken.Add(steamId);
         }
 
-        /// <summary>Called when any vote finishes, so we learn who actually got kicked.</summary>
-        public static void OnVoteFinished(Vote vote)
+        /// <summary>
+        /// Called when any vote finishes (VoteEnded event), so we learn who actually got kicked.
+        /// B1494+: the event carries the replicated VoteState; Data holds the target Steam ID for kick votes.
+        /// </summary>
+        public static void OnVoteFinished(VoteState vote)
         {
-            if (vote == null || !string.Equals(vote.Name, "kick", StringComparison.OrdinalIgnoreCase)) return;
-            if (!vote.Passed) return;
+            if (!string.Equals(vote.Name.ToString(), GameplayConstants.VOTE_KICK, StringComparison.OrdinalIgnoreCase)) return;
+            if (vote.Outcome != VoteOutcome.Passed) return;
 
-            string target = vote.Data as string;
+            string target = vote.Data.ToString();
             if (string.IsNullOrEmpty(target)) return;
 
             KickedAt[target] = DateTime.UtcNow;
@@ -133,14 +136,27 @@ namespace BanIdiots
             if (JoinedAt.TryGetValue(targetSteamId, out joined))
             {
                 double age = (DateTime.UtcNow - joined).TotalSeconds;
-                if (age < config.JoinGraceSeconds)
+                bool spoken = HasSpoken.Contains(targetSteamId);
+
+                // A target who has never typed real chat keeps the grace for longer: a
+                // patient group waiting out the base window and kicking someone who never
+                // said a word is the same lobby-hijack as doing it at 3 seconds, just
+                // slower. The extension is finite so a silent gameplay-griefer can still
+                // be removed once it lapses.
+                double grace = spoken ? config.JoinGraceSeconds : Math.Max(config.JoinGraceSeconds, config.SilentGraceSeconds);
+
+                if (age < grace)
                 {
-                    int wait = (int)Math.Ceiling(config.JoinGraceSeconds - age);
+                    int wait = (int)Math.Ceiling(grace - age);
 
                     // Kicking someone who just walked in and has not said a word is not a
                     // judgement about their behaviour - there is no behaviour yet. That is
                     // the lobby-hijack move, and it is the one vote offence worth a ban.
-                    if (!HasSpoken.Contains(targetSteamId))
+                    // Only the base window carries the strike: inside the silent extension
+                    // the vote is refused with an explanation, because "they have been
+                    // here five minutes" is a plausible-good-faith vote in a way that
+                    // "they joined three seconds ago" is not.
+                    if (!spoken && age < config.JoinGraceSeconds)
                     {
                         return new VoteVerdict
                         {
@@ -150,9 +166,16 @@ namespace BanIdiots
                         };
                     }
 
+                    if (!spoken)
+                    {
+                        return Block(
+                            $"That player has not typed anything in chat yet. You can vote in {wait} seconds.",
+                            $"silent target within extended grace ({(int)age}s of {(int)grace}s)");
+                    }
+
                     return Block(
                         $"That player only just joined. You can vote in {wait} seconds.",
-                        $"target within join grace ({(int)age}s of {config.JoinGraceSeconds}s)");
+                        $"target within join grace ({(int)age}s of {(int)grace}s)");
                 }
             }
 

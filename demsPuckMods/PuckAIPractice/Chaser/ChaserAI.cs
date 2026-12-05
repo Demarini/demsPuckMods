@@ -124,7 +124,7 @@ namespace PuckAIPractice.Chaser
             var body = ControlledPlayer.PlayerBody;
             if (input == null || body == null) return;
 
-            var target = PlayerManager.Instance.GetPlayerByClientId(TargetClientId);
+            var target = PlayerRegistry.GetPlayerByClientId(TargetClientId);
             if (target == null || target.PlayerBody == null)
             {
                 input.MoveInput.ServerValue = Vector2.zero;
@@ -253,7 +253,7 @@ namespace PuckAIPractice.Chaser
 
         private void UpdateSprint(PlayerInput input, PlayerBody body, float fwd, float dist)
         {
-            float stamina = body.Stamina.Value;
+            float stamina = body.Stamina;
             if (isSprinting)
             {
                 bool drained = stamina < SprintMinStamina;
@@ -401,8 +401,7 @@ namespace PuckAIPractice.Chaser
         // Approximates "puck the player is engaged with" without needing a touch event hook.
         private Puck PickFocusPuck(Vector3 targetPos)
         {
-            if (PuckManager.Instance == null) return null;
-            var pucks = PuckManager.Instance.GetPucks(false);
+            var pucks = PuckRegistry.GetPucks(false);
             if (pucks == null || pucks.Count == 0) return null;
 
             Puck best = null;

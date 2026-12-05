@@ -1,13 +1,9 @@
-﻿using demsInputControl.Singletons;
-using Newtonsoft.Json;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
+using Newtonsoft.Json;
+using PuckShared;
 using UnityEngine;
+using demsInputControl.Singletons;
 
 namespace demsInputControl.Config
 {
@@ -19,14 +15,11 @@ namespace demsInputControl.Config
         {
             try
             {
-                string assemblyPath = Assembly.GetExecutingAssembly().Location;
-                Debug.Log($"[InputControl] Mod assembly path: {assemblyPath}");
-                Debug.Log("-----");
-                string steamLibrary = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(assemblyPath), @"..\..\..\.."));
-                string gameDir = Path.Combine(steamLibrary, "common", "Puck");
-                Debug.Log($"[InputControl] Resolved gameDir: {gameDir}");
-
-                string configDir = Path.Combine(gameDir, "config");
+                // Game dir via Application.dataPath; walking "..\..\..\.." up from the DLL broke as soon as
+                // the mod moved from Plugins/ to the workshop folder (and again with the B<version> folder).
+                string configDir = PuckPaths.ConfigDir;
+                Debug.Log($"[InputControl] Mod dir: {PuckPaths.ModDir}");
+                Debug.Log($"[InputControl] Config dir: {configDir}");
                 if (!Directory.Exists(configDir))
                 {
                     Debug.Log("[InputControl] Creating config directory...");
@@ -36,9 +29,7 @@ namespace demsInputControl.Config
                 ConfigPath = Path.Combine(configDir, "InputControlConfig.json");
                 Debug.Log($"[InputControl] Final ConfigPath: {ConfigPath}");
 
-                string defaultConfig = Path.Combine(Path.GetDirectoryName(assemblyPath), "InputControlConfig.json");
-                Debug.Log($"[InputControl] Looking for default config at: {defaultConfig}");
-
+                string defaultConfig = Path.Combine(PuckPaths.ModDir, "InputControlConfig.json");
                 if (!File.Exists(ConfigPath))
                 {
                     if (File.Exists(defaultConfig))

@@ -1,3 +1,4 @@
+using PuckShared;
 using System;
 using System.Collections;
 using BanIdiots.Config;
@@ -53,8 +54,8 @@ namespace BanIdiots
         {
             ConfigData config = ConfigData.Instance;
 
-            string steamId = player.SteamId.Value.ToString();
-            string username = player.Username.Value.ToString();
+            string steamId = player.SteamId;
+            string username = player.Username;
 
             int strikes = StrikeStore.AddStrike(steamId, username, tierName);
             bool triggered = strikes >= tier.Strikes;
@@ -108,7 +109,7 @@ namespace BanIdiots
                 return;
             }
 
-            ServerManager server = NetworkBehaviourSingleton<ServerManager>.Instance;
+            ServerManager server = PuckSingletons.Get<ServerManager>();
             if (server == null)
             {
                 Debug.LogError($"{ModPaths.LogPrefix} ServerManager unavailable; cannot punish {username} ({steamId}).");

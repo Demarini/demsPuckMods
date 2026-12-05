@@ -60,7 +60,7 @@
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\ServerFavorites</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\ServerFavorites\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <MakeDir Directories="$(TargetDir)" />
     <!-- Copy the DLL -->

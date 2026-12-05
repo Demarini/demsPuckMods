@@ -1,59 +1,67 @@
-﻿using HarmonyLib;
-using PuckAIPractice.GameModes;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using PuckAIPractice.GameModes;
+using PuckAIPractice.Utilities;
+using UnityEngine;
 
 namespace PuckAIPractice.Patches
 {
-    [HarmonyPatch(typeof(ServerManagerController), "Event_Everyone_OnClientDisconnected")]
-    [HarmonyPatch(new Type[] { typeof(Dictionary<string, object>) })]
-    public static class OnClientDisconnectedPatch
+    /// <summary>
+    /// Session lifecycle hooks. B1494+ replaced ServerManagerController.Event_Everyone_OnClientDisconnected
+    /// and ConnectionManagerController.Event_OnPauseMenuClickDisconnect with typed events; we subscribe
+    /// directly instead of patching controller methods that no longer exist.
+    /// </summary>
+    public static class SessionLifecycleHooks
     {
-        public static void Postfix(Dictionary<string, object> message)
-        {
-            //DebugGUI.Log("Disconnected Goalie Session");
-            //if (Goalies.GoaliesAreRunning)
-            //{
-            //    Goalies.EndGoalieSession();
-            //}
-            //if (message.TryGetValue("clientId", out object clientIdObj) && clientIdObj is ulong clientId)
-            //{
-            //    //Debug.Log($"[Postfix] Client {clientId} disconnected. (Postfix triggered!)");
-                
-            //    // You can do any custom logic here
-            //    // For example: track rejoin attempts, log, cleanup mod-specific data, etc.
-            //}
-            //else
-            //{
-            //    //Debug.LogWarning("[Postfix] Could not extract clientId from message.");
-            //}
-        }
-    }
-    [HarmonyPatch(typeof(ConnectionManagerController), "Event_OnPauseMenuClickDisconnect")]
-    [HarmonyPatch(new Type[] { typeof(Dictionary<string, object>) })]
-    public static class OnPauseMenuClickDisconnectdPatch
-    {
-        public static void Postfix(Dictionary<string, object> message)
-        {
-            //DebugGUI.Log("Disconnected Goalie Session");
-            if (Goalies.GoaliesAreRunning)
-            {
-                Goalies.EndGoalieSession(GoalieSession.Both);
-            }
-            if (message.TryGetValue("clientId", out object clientIdObj) && clientIdObj is ulong clientId)
-            {
-                //Debug.Log($"[Postfix] Client {clientId} disconnected. (Postfix triggered!)");
+        static readonly EventListener listener = new EventListener();
+        static bool subscribed;
 
-                // You can do any custom logic here
-                // For example: track rejoin attempts, log, cleanup mod-specific data, etc.
-            }
-            else
+        public static void Subscribe()
+        {
+            if (subscribed) return;
+            listener.Subscribe<PauseMenuClickExitGame>(OnPauseMenuClickExitGame);
+            listener.Subscribe<ServerStopped>(OnServerStopped);
+            listener.Subscribe<ClientDisconnectedFromServer>(OnClientDisconnectedFromServer);
+            subscribed = true;
+        }
+
+        public static void Unsubscribe()
+        {
+            if (!subscribed) return;
+            listener.Dispose();
+            subscribed = false;
+        }
+
+        // "EXIT TO MAIN MENU" from the pause menu (was Event_OnPauseMenuClickDisconnect).
+        static void OnPauseMenuClickExitGame(PauseMenuClickExitGame message)
+        {
+            try
             {
-                //Debug.LogWarning("[Postfix] Could not extract clientId from message.");
+                if (Goalies.GoaliesAreRunning)
+                    Goalies.EndGoalieSession(GoalieSession.Both);
             }
+            catch (Exception e)
+            {
+                Debug.LogError($"[PuckAIPractice] OnPauseMenuClickExitGame error: {e}");
+            }
+        }
+
+        // The hosting server (practice) went down: every fake player NetworkObject is gone with it.
+        static void OnServerStopped(ServerStopped message)
+        {
+            try
+            {
+                FakePlayerRegistry.CleanupDestroyed();
+                Goalies.GoaliesAreRunning = false;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[PuckAIPractice] OnServerStopped error: {e}");
+            }
+        }
+
+        // Was Event_Everyone_OnClientDisconnected (the old postfix body was empty; kept as a hook point).
+        static void OnClientDisconnectedFromServer(ClientDisconnectedFromServer message)
+        {
         }
     }
 }

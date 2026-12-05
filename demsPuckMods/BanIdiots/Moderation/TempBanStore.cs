@@ -1,3 +1,4 @@
+using PuckShared;
 using System;
 using System.Collections.Generic;
 using BanIdiots.Config;
@@ -29,9 +30,11 @@ namespace BanIdiots
     /// This store decides who should be banned and until when; the sweep makes each server's
     /// list agree with it, which is what stops an offender simply hopping to another server.
     ///
-    /// The shared file is authoritative. To lift a temp ban early, delete its entry here -
-    /// removing the Steam ID from one server's ban list alone will just be reinstated on the
-    /// next sweep.
+    /// The shared file is authoritative. To lift a temp ban early, edit its ExpiresAt to a
+    /// past time - the next sweep treats it as expired and unbans on every server. Deleting
+    /// the entry outright strands the Steam ID in the ban lists (no expiry is ever seen), and
+    /// removing the ID from one server's ban list alone will just be reinstated on the next
+    /// sweep.
     /// </summary>
     public static class TempBanStore
     {
@@ -68,7 +71,7 @@ namespace BanIdiots
         {
             if (string.IsNullOrEmpty(steamId)) return false;
 
-            BanManager banManager = MonoBehaviourSingleton<BanManager>.Instance;
+            BanManager banManager = PuckSingletons.Get<BanManager>();
             if (banManager == null)
             {
                 Debug.LogError($"{ModPaths.LogPrefix} BanManager unavailable; cannot temp ban {steamId}.");
@@ -142,7 +145,7 @@ namespace BanIdiots
         /// </summary>
         public static void Sweep()
         {
-            BanManager banManager = MonoBehaviourSingleton<BanManager>.Instance;
+            BanManager banManager = PuckSingletons.Get<BanManager>();
             if (banManager == null) return;
 
             var expired = new List<TempBanRecord>();
@@ -185,8 +188,16 @@ namespace BanIdiots
             for (int i = 0; i < expiredIds.Count; i++)
             {
                 banManager.RemoveBannedSteamId(expiredIds[i]);
+
+                // The Mutate above already deleted the shared entry, so no other server's
+                // sweep will ever see this expiry - lifting the ban on the peers is this
+                // server's job, exactly like PropagatePerma in the other direction. Without
+                // this, only the first server to sweep unbanned and the rest kept the player
+                // banned forever (geo, 2026-08-18).
+                BanPropagator.PropagateUnban(expiredIds[i], expired[i].Username);
+
                 ModPaths.AppendActionLog($"EXPIRED {expiredIds[i]} ({expired[i].Username}) tier={expired[i].Tier}");
-                Debug.Log($"{ModPaths.LogPrefix} Temp ban expired for {expired[i].Username} ({expiredIds[i]}); unbanned.");
+                Debug.Log($"{ModPaths.LogPrefix} Temp ban expired for {expired[i].Username} ({expiredIds[i]}); unbanned everywhere.");
             }
 
             for (int i = 0; i < appliedIds.Count; i++)

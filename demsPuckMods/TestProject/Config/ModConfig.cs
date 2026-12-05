@@ -1,20 +1,21 @@
-﻿using MOTD.Singletons;
+using MOTD.Singletons;
 using Newtonsoft.Json;
+using PuckShared;
 using System;
 using System.IO;
-using System.Reflection;
 using UnityEngine;
 
 namespace MOTD.Config
 {
     public static class MOTDConfig
     {
-        public static string ConfigPath { get; private set; } // <moddir>/MOTDConfig.local.json
-        public static string ModDir { get; private set; }     // directory containing this mod's DLL
+        public static string ConfigPath { get; private set; } // <mod root>/MOTDConfig.local.json
+        public static string ModDir { get; private set; }     // directory containing this mod's DLL (B<version> folder)
+        public static string ModRootDir { get; private set; } // plugin / workshop item folder above the version folders
 
-        private const string PrimaryName = "MOTDConfig.json";       // workshop-managed (may be overwritten)
-        private const string LocalName = "MOTDConfig.local.json"; // our persistent copy (we use this)
-        private const string BundledMotdName = "MOTD.json";       // bundled default MOTD content
+        private const string PrimaryName = "MOTDConfig.json";       // shipped with the mod, overwritten on every update
+        private const string LocalName = "MOTDConfig.local.json";   // admin's persistent copy (we use this)
+        private const string BundledMotdName = "MOTD.json";         // bundled default MOTD content
 
         // Resolves the MOTD.json path the server should send. Prefers the admin-configured
         // JsonFileLocation; falls back to the bundled MOTD.json next to the DLL so the mod
@@ -44,32 +45,32 @@ namespace MOTD.Config
         {
             try
             {
-                string assemblyPath = Assembly.GetExecutingAssembly().Location;
-                string modDir = Path.GetDirectoryName(assemblyPath) ?? ".";
-                ModDir = modDir;
-                Debug.Log($"[MOTD] Mod assembly path: {assemblyPath}");
-                Debug.Log($"[MOTD] Using mod dir: {modDir}");
+                ModDir = PuckPaths.ModDir;
+                ModRootDir = PuckPaths.ModRootDir;
+                Debug.Log($"[MOTD] Mod dir: {ModDir}");
+                Debug.Log($"[MOTD] Mod root: {ModRootDir}");
 
-                string primaryInMod = Path.Combine(modDir, PrimaryName);
-                string localInMod = Path.Combine(modDir, LocalName);
+                string primaryInMod = Path.Combine(ModDir, PrimaryName);
 
-                // Always use the local file inside the SAME workshop/mod folder.
-                ConfigPath = localInMod;
+                // The local override lives in the mod root (workshop item folder), above the
+                // B<version> folders, so it survives both workshop updates and game updates.
+                // RootFile() migrates a copy an older build left next to the DLL.
+                ConfigPath = PuckPaths.RootFile(LocalName);
                 Debug.Log($"[MOTD] Effective ConfigPath (local): {ConfigPath}");
 
-                // One-time seed: if local missing, copy from workshop file if present; else write defaults.
-                if (!File.Exists(localInMod))
+                // One-time seed: if local missing, copy from the shipped file if present; else write defaults.
+                if (!File.Exists(ConfigPath))
                 {
                     if (File.Exists(primaryInMod))
                     {
-                        Debug.Log("[MOTD] Seeding local config from mod-folder MOTDConfig.json.");
-                        File.Copy(primaryInMod, localInMod, overwrite: false);
+                        Debug.Log("[MOTD] Seeding local config from shipped MOTDConfig.json.");
+                        File.Copy(primaryInMod, ConfigPath, overwrite: false);
                     }
                     else
                     {
                         Debug.LogWarning("[MOTD] No MOTDConfig.json next to DLL; writing defaults to local config.");
                         var defaultJson = JsonConvert.SerializeObject(new ConfigData(), Formatting.Indented);
-                        File.WriteAllText(localInMod, defaultJson); // writes only; never creates directories
+                        File.WriteAllText(ConfigPath, defaultJson); // writes only; never creates directories
                     }
                 }
             }

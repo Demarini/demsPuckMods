@@ -1,3 +1,4 @@
+using PuckAIPractice.Utilities;
 using System.Collections.Generic;
 using System.Linq;
 using PuckAIPractice.Chaser;
@@ -35,7 +36,7 @@ namespace PuckAIPractice.Scenarios
                 return;
             }
 
-            var caller = PlayerManager.Instance.GetPlayerByClientId(callerClientId);
+            var caller = PlayerRegistry.GetPlayerByClientId(callerClientId);
             if (caller == null || caller.PlayerBody == null)
             {
                 Debug.LogWarning($"[Scenario:rush] Caller clientId={callerClientId} not spawned");
@@ -59,7 +60,7 @@ namespace PuckAIPractice.Scenarios
             // Scenario owns the bot population — clear any prior bots first.
             ChaserSpawner.DespawnAll();
             DefenderSpawner.DespawnAll();
-            PuckManager.Instance?.Server_DespawnPucks(false);
+            EventManager.Trigger<PucksDespawnRequested>();
 
             // Attack direction for caller's team = away from own goal along the rink length axis.
             // Each team is on its own side, so sign(goalieWorld.z) points to "own end".
@@ -70,12 +71,12 @@ namespace PuckAIPractice.Scenarios
 
             Vector3 playerPos = goalieWorld + attackDir * PlayerSpawnAheadOfGoalie;
             Quaternion playerRot = Quaternion.LookRotation(attackDir, Vector3.up);
-            caller.PlayerBody.Server_Teleport(playerPos, playerRot);
+            BotPlayerFactory.Teleport(caller.PlayerBody, playerPos, playerRot);
 
             Vector3 puckPos = playerPos + attackDir * PuckSpawnAheadOfPlayer;
             // Match goalie spawn Y; puck has its own thickness and gravity will settle it.
             puckPos.y = goalieWorld.y;
-            PuckManager.Instance?.Server_SpawnPuck(puckPos, Quaternion.identity, false);
+            EventManager.Trigger(new PuckSpawnRequested(puckPos, Quaternion.identity));
 
             int spawned = 0;
             foreach (var pos in positions)
@@ -89,7 +90,7 @@ namespace PuckAIPractice.Scenarios
                     var threat = ai.ThreatDirection.sqrMagnitude > 0.001f
                         ? ai.ThreatDirection
                         : -attackDir;
-                    bot.PlayerBody.Server_Teleport(ai.StaticHome, Quaternion.LookRotation(threat, Vector3.up));
+                    BotPlayerFactory.Teleport(bot.PlayerBody, ai.StaticHome, Quaternion.LookRotation(threat, Vector3.up));
                 }
             }
 
@@ -132,7 +133,7 @@ namespace PuckAIPractice.Scenarios
 
         private static PlayerPosition FindGoaliePosition(PlayerTeam team)
         {
-            return Object.FindObjectsOfType<PlayerPosition>()
+            return PlayerRegistry.GetPlayerPositions()
                 .FirstOrDefault(p => p.Team == team && p.Role == PlayerRole.Goalie);
         }
     }

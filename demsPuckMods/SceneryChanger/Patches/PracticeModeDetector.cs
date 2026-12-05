@@ -1,52 +1,45 @@
 using HarmonyLib;
+using PuckShared;
 using System;
-using System.Collections.Generic;
-using System.Reflection;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace SceneryChanger.Patches
 {
+    /// <summary>
+    /// B1494+: WebSocketManager (and the serverAuthenticateRequest emit this used to sniff) is gone.
+    /// Practice is now its own game mode: the host's ServerManager config selects "practice". The
+    /// ConnectionManager hooks are kept as a fallback for the connection-data name check.
+    /// </summary>
     public static class PracticeModeDetector
     {
-        public static bool IsPracticeMode { get; private set; } = false;
+        static bool _flagFromConnectionData;
 
-        [HarmonyPatch]
-        public static class Patch_Emit
+        public static bool IsPracticeMode
         {
-            static MethodBase TargetMethod()
+            get
             {
-                var type = AccessTools.TypeByName("WebSocketManager");
-                return type == null ? null : AccessTools.Method(type, "Emit");
-            }
-
-            [HarmonyPostfix]
-            static void Postfix(string messageName, Dictionary<string, object> data, string responseMessageName)
-            {
-                try
+                var nm = NetworkManager.Singleton;
+                if (nm != null && nm.IsHost)
                 {
-                    if (messageName == "serverAuthenticateRequest" && data != null && data.ContainsKey("name"))
+                    var config = PuckSingletons.Get<ServerManager>()?.ServerConfig;
+                    if (config != null)
                     {
-                        string name = data["name"]?.ToString() ?? "";
-                        IsPracticeMode = name.ToUpperInvariant() == "PRACTICE";
+                        if (string.Equals(config.gameMode, "practice", StringComparison.OrdinalIgnoreCase)) return true;
+                        if (string.Equals(config.name, "PRACTICE", StringComparison.OrdinalIgnoreCase)) return true;
                     }
                 }
-                catch (Exception)
-                {
-                }
+                return _flagFromConnectionData;
             }
         }
 
         public static void OnClientStart(string ip, ushort port, string password, string connectionDataJson)
         {
-            IsPracticeMode = false;
-
+            _flagFromConnectionData = false;
             try
             {
                 if (connectionDataJson != null && connectionDataJson.Contains("\"name\":\"PRACTICE\""))
-                {
-                    IsPracticeMode = true;
-                }
+                    _flagFromConnectionData = true;
             }
             catch
             {
@@ -55,40 +48,29 @@ namespace SceneryChanger.Patches
 
         public static void OnClientDisconnect()
         {
-            IsPracticeMode = false;
+            _flagFromConnectionData = false;
         }
 
-        [HarmonyPatch]
+        [HarmonyPatch(typeof(ConnectionManager), nameof(ConnectionManager.Client_StartClient))]
         public static class Patch_ClientStartClient
         {
-            static MethodBase TargetMethod()
-            {
-                var type = AccessTools.TypeByName("ConnectionManager");
-                return type == null ? null : AccessTools.Method(type, "Client_StartClient");
-            }
-
             [HarmonyPostfix]
-            static void Postfix(object __instance, string ipAddress, ushort port, string password)
+            static void Postfix(ConnectionManager __instance, string ipAddress, ushort port, string password)
             {
                 string json = null;
-                if (__instance != null && NetworkManager.Singleton != null)
+                try
                 {
-                    json = System.Text.Encoding.ASCII.GetString(NetworkManager.Singleton.NetworkConfig.ConnectionData);
+                    if (__instance != null && NetworkManager.Singleton != null && NetworkManager.Singleton.NetworkConfig.ConnectionData != null)
+                        json = System.Text.Encoding.ASCII.GetString(NetworkManager.Singleton.NetworkConfig.ConnectionData);
                 }
-
+                catch (Exception e) { Debug.LogWarning($"[SceneryLoader] ConnectionData read failed: {e.Message}"); }
                 OnClientStart(ipAddress, port, password, json);
             }
         }
 
-        [HarmonyPatch]
+        [HarmonyPatch(typeof(ConnectionManager), nameof(ConnectionManager.Client_Disconnect))]
         public static class Patch_ClientDisconnect
         {
-            static MethodBase TargetMethod()
-            {
-                var type = AccessTools.TypeByName("ConnectionManager");
-                return type == null ? null : AccessTools.Method(type, "Client_Disconnect");
-            }
-
             [HarmonyPostfix]
             static void Postfix()
             {

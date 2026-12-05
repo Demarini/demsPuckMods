@@ -11,8 +11,9 @@ namespace PuckAIPractice.AI
 {
     public class GoalieAI : MonoBehaviour
     {
-        Vector3 redGoal = new Vector3(0.0f, 0f, -40.23f);
-        Vector3 blueGoal = new Vector3(0.0f, 0f, 40.23f);
+        // B1494+: net positions come from the scene (GoalRegistry), not the old ±40.23 constants.
+        Vector3 redGoal => RinkGeometry.GoalCenter(PlayerTeam.Red);
+        Vector3 blueGoal => RinkGeometry.GoalCenter(PlayerTeam.Blue);
         public Player controlledPlayer;
         public Transform puckTransform;
         public PlayerTeam team;
@@ -30,13 +31,25 @@ namespace PuckAIPractice.AI
         bool hasDashed = false;
         void Start()
         {
-            Debug.Log("Goalie AI Started");
+            Debug.Log($"Goalie AI Started (enabled={enabled}, activeInHierarchy={gameObject.activeInHierarchy}, team={team})");
 
             if (controlledPlayer != null)
                 body = controlledPlayer.PlayerBody;
 
             //StartCoroutine(DelayedSlide());
         }
+        // Lifecycle diagnostics (cheap, one line each): PhaseChangeHooks and BotSpawnSettler toggle this
+        // component, and the game can deactivate the object; the log should say when the AI is off.
+        void OnEnable()
+        {
+            Debug.Log($"[GoalieAI] {team} enabled (activeInHierarchy={gameObject.activeInHierarchy})");
+        }
+
+        void OnDisable()
+        {
+            Debug.Log($"[GoalieAI] {team} disabled (activeInHierarchy={gameObject.activeInHierarchy})");
+        }
+
         IEnumerator DelayedSlide()
         {
             yield return new WaitForSeconds(3f);
@@ -44,7 +57,7 @@ namespace PuckAIPractice.AI
             if (body != null)
             {
                 //Debug.Log("Found Body Updating Slide");
-                body.IsSliding.Value = true;
+                PlayerBodyAccess.SetSliding(body, true);
             }
 
         }
@@ -83,8 +96,8 @@ namespace PuckAIPractice.AI
         }
         public Puck GetClosestPuck(Vector3 position, bool includeReplay = false)
         {
-            List<Puck> pucks = PuckManager.Instance.GetPucks(false);
-            var pucksToSearch = includeReplay ? pucks : pucks.Where(puck => !puck.IsReplay.Value).ToList();
+            List<Puck> pucks = PuckRegistry.GetPucks(false).ToList();
+            var pucksToSearch = includeReplay ? pucks : pucks.Where(puck => !puck.IsReplay).ToList();
             Puck closestPuck = null;
             float closestDistance = float.MaxValue;
 
@@ -102,7 +115,12 @@ namespace PuckAIPractice.AI
         }
         void Update()
         {
-            if (controlledPlayer == null || !FakePlayerRegistry.All.Contains(controlledPlayer)) return;
+            if (controlledPlayer == null) { Diag("controlledPlayer is null"); return; }
+            if (!FakePlayerRegistry.All.Contains(controlledPlayer)) { Diag("not in FakePlayerRegistry"); return; }
+            // A bot whose body is not up yet (or already despawned) must idle, not throw: on server 3 this
+            // Update threw a NullReferenceException ~720 times a second while the level was still loading.
+            if (controlledPlayer.PlayerBody == null) { Diag("PlayerBody is null"); return; }
+            if (controlledPlayer.PlayerBody.Rigidbody == null) { Diag("PlayerBody.Rigidbody is null"); return; }
             if (PracticeModeDetector.IsPracticeMode)
             {
                 //Debug.Log("Finding Single Puck");
@@ -120,10 +138,10 @@ namespace PuckAIPractice.AI
                 else
                 {
                     //Debug.Log("Game Started?");
-                    Puck puck2 = PuckManager.Instance.GetPuck(false);
+                    Puck puck2 = PuckRegistry.GetPuck(false);
                     if(puck2 == null)
                     {
-                       //Debug.Log("No puck found return");
+                        Diag($"no puck in PuckRegistry ({PuckRegistry.GetPucks(true).Count} incl. replay)");
                         return;
                     }
                     else
@@ -150,7 +168,7 @@ namespace PuckAIPractice.AI
             Vector3 goalieToPuck = puckPos - goaliePos;
             Vector3 goalieForward = neutralForward;
             Vector3 netToPuck = puckPos - goalCenter;
-            Vector3 netForward = (controlledPlayer.Team == PlayerTeam.Red) ? Vector3.back : Vector3.forward;
+            Vector3 netForward = RinkGeometry.TowardNetDirection(controlledPlayer.Team);
             float forwardDot = Vector3.Dot(neutralForward, netToPuck.normalized);
             //Debug.Log("Got To Check Behind Net");
             if(forwardDot < .5f)
@@ -216,6 +234,13 @@ namespace PuckAIPractice.AI
                 SimulateDashHelper.SignedLateralOffsetBlue = signedLateralOffset;
             }
             lastComputedIntercept = projectedPoint;
+            if (Time.time >= nextPosDiagTime)
+            {
+                nextPosDiagTime = Time.time + 60f; // one line per bot per minute; enough to spot a bot that wandered off
+
+                Debug.Log($"[GoalieAI] {team} pos={goaliePos} net={goalCenter} distToNet={Vector3.Distance(goaliePos, goalCenter):F2} " +
+                          $"intercept={projectedPoint} puck={puckPos} behindNet={isBehindNet} kinematic={controlledPlayer.PlayerBody.Rigidbody.isKinematic} phase={GlobalStateManager.GameState.Phase}");
+            }
             //Debug.Log($"[Update] Calling HandleDashLogic (isPreparingDash: {isPreparingDash})");
             //Debug.Log($"[NeutralRotation] {neutralRotation.eulerAngles}");
             //Debug.Log("Handle Dash Logic");
@@ -225,13 +250,60 @@ namespace PuckAIPractice.AI
         }
         private void ResolvePuckReference()
         {
-            var puck = PuckManager.Instance.GetPlayerPuck(NetworkManager.Singleton.LocalClientId);
+            var puck = PuckRegistry.GetPlayerPuck(NetworkManager.Singleton.LocalClientId);
             if (puck != null) puckTransform = puck.transform;
         }
+        // Rate-limited early-return diagnostics: one line per bot every 5 s while the AI is idling, so the
+        // server log says *why* a goalie is standing still (no puck during face-off is the expected case).
+        private float nextDiagTime;
+        private float nextPosDiagTime;
+        private string lastDiagReason;
+        private void Diag(string reason)
+        {
+            if (Time.time < nextDiagTime && reason == lastDiagReason) return;
+            nextDiagTime = Time.time + 5f;
+            lastDiagReason = reason;
+            Debug.Log($"[GoalieAI] {team} goalie idle: {reason} (phase {GlobalStateManager.GameState.Phase})");
+        }
+
         private void InitializeBody()
         {
-            if (body != null) return;
-            body = controlledPlayer.GetComponent<PlayerBody>();
+            // B1494+: the game respawns our bot's body itself at every face-off (the bot holds a
+            // PlayerPosition like a human), so the PlayerBody instance changes under us. Caching it
+            // once left RotateTowardPuck touching a destroyed body (~700 NullReferenceExceptions/s).
+            // Re-bind whenever the instance changes and redo the per-body setup BotSpawning applied
+            // to the first body (kinematic rigidbody; the AI drives the transform directly).
+            PlayerBody current = controlledPlayer.PlayerBody;
+            if (ReferenceEquals(body, current) && body != null && boundBody) return;
+            BindBody(current);
+        }
+
+        private bool boundBody;
+
+        /// <summary>
+        /// Per-body setup, run for the first body and for every body the game respawns at face-offs:
+        /// kinematic rigidbody (the AI moves the transform itself) and a teleport to the goalie's home
+        /// spot, DistanceFromNet in front of its goal line. The game spawns goalies at the G position,
+        /// 2.76 m out on B1551, and the AI only rotates and dashes laterally, so without this the bots
+        /// stood at the crease edge instead of deep in the crease as before.
+        /// </summary>
+        private void BindBody(PlayerBody current)
+        {
+            body = current;
+            boundBody = false;
+            if (body == null) return;
+
+            PlayerTeam team = controlledPlayer.Team;
+            GoalieSettings settings = team == PlayerTeam.Red ? GoalieSettings.InstanceRed : GoalieSettings.InstanceBlue;
+            Vector3 inRink = RinkGeometry.InRinkDirection(team);
+            Vector3 home = RinkGeometry.GoalCenter(team) + inRink * settings.DistanceFromNet;
+            home.y = body.transform.position.y;
+            Quaternion facing = Quaternion.LookRotation(inRink, Vector3.up);
+
+            if (body.Rigidbody != null) body.Rigidbody.isKinematic = true;
+            BotPlayerFactory.Teleport(body, home, facing);
+            boundBody = true;
+            Debug.Log($"[GoalieAI] Bound {team} goalie body, homed to {home} ({settings.DistanceFromNet:F2} m in front of the net)");
         }
 
         private void InitializeInterceptVisuals()
@@ -250,14 +322,12 @@ namespace PuckAIPractice.AI
 
         private Quaternion GetNeutralRotation()
         {
-            return Quaternion.LookRotation(
-                controlledPlayer.Team == PlayerTeam.Red ? Vector3.forward : Vector3.back,
-                Vector3.up);
+            return RinkGeometry.InRinkRotation(controlledPlayer.Team);
         }
 
         private Vector3 GetNeutralForward()
         {
-            return controlledPlayer.Team == PlayerTeam.Red ? Vector3.forward : Vector3.back;
+            return RinkGeometry.InRinkDirection(controlledPlayer.Team);
         }
 
         private void RotateTowardPuck(
@@ -484,14 +554,14 @@ namespace PuckAIPractice.AI
                     // Now dash in correct direction
                     if ((pendingDashDir.x < 0 && controlledPlayer.Team == PlayerTeam.Red) || (pendingDashDir.x >= 0 && controlledPlayer.Team == PlayerTeam.Blue))
                     {
-                        //Debug.Log($"{controlledPlayer.Username.Value} Dashed Left");
-                        controlledPlayer.PlayerInput.Client_DashLeftInputRpc();
+                        //Debug.Log($"{controlledPlayer.Username} Dashed Left");
+                        PlayerBodyAccess.DashLeft(controlledPlayer.PlayerBody);
                         hasDashed = true;
                     }
                     else
                     {
-                        //Debug.Log($"{controlledPlayer.Username.Value} Dashed Right");
-                        controlledPlayer.PlayerInput.Client_DashRightInputRpc();
+                        //Debug.Log($"{controlledPlayer.Username} Dashed Right");
+                        PlayerBodyAccess.DashRight(controlledPlayer.PlayerBody);
                         hasDashed = true;
                     }
                     lastDashTime = Time.time;
@@ -506,7 +576,7 @@ namespace PuckAIPractice.AI
             if (Mathf.Abs(signedLateralOffset) <= instance.CancelThreshold && hasDashed)
             {
                 hasDashed = false; ;
-                body.CancelDash();
+                PlayerBodyAccess.CancelDash(body);
                 targetCancelPosition = projectedPoint;
                 //Debug.Log($"[GoalieAI] Perfect alignment, canceling dash. Offset = {signedLateralOffset:F2}");
             }

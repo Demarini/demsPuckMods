@@ -1,18 +1,7 @@
-﻿using PuckAIPractice.AI;
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
-using UnityEngine.UIElements;
-using PuckAIPractice.Singletons;
-using HarmonyLib;
-using Unity.Mathematics.Geometry;
 using PuckAIPractice.GameModes;
-using Unity.Netcode;
 using PuckAIPractice.Patches;
+using Unity.Netcode;
+using UnityEngine;
 
 namespace PuckAIPractice.Utilities
 {
@@ -21,80 +10,43 @@ namespace PuckAIPractice.Utilities
         int frameCounter = 0;
         GamePhase currentPhase = GamePhase.Warmup;
         GamePhase lastPhase = GamePhase.Warmup;
+
         void Update()
         {
             frameCounter++;
+            if (frameCounter < 10) return;
 
-            if (frameCounter >= 10)
+            // B1494+: GameManager.Instance is gone; the synced game state is mirrored in GlobalStateManager.
+            GamePhase phase = GlobalStateManager.GameState.Phase;
+            bool isServer = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+            if ((!PracticeModeDetector.IsPracticeMode && !isServer) || phase == GamePhase.Replay)
             {
-                if ((!PracticeModeDetector.IsPracticeMode && !NetworkManager.Singleton.IsServer) || GameManager.Instance.Phase == GamePhase.Replay)
-                {
-                    if(GameManager.Instance.Phase == GamePhase.Replay)
-                    {
-                        BotSpawning.DespawnBots(GoalieSession.Both);
-                    }
-                    return;
-                }
-                //if (currentPhase != lastPhase)
-                //{
-                //    if (currentPhase == GamePhase.FaceOff)
-                //    {
-                //        foreach (Player player in FakePlayerRegistry.All)
-                //        {
-                //            ReplayManager.Instance.ReplayRecorder.Server_AddPlayerSpawnedEvent(player);
-                //            if (player.PlayerBody)
-                //            {
-                //                Debug.Log("Goalie Skins");
-                //                Debug.Log(player.PlayerBody.Player.JerseyGoalieRedSkin.Value.ToString());
-                //                Debug.Log(player.PlayerBody.Player.JerseyGoalieBlueSkin.Value.ToString());
-                //                ReplayManager.Instance.ReplayRecorder.Server_AddPlayerBodySpawnedEvent(player.PlayerBody);
-                //            }
-                //            if (player.Stick)
-                //            {
-                //                ReplayManager.Instance.ReplayRecorder.Server_AddStickSpawnedEvent(player.Stick);
-                //            }
-                //        }
-                //    }
-                //}
-                frameCounter = 0; // reset
-                lastPhase = currentPhase;
-                BotSpawning.DetectOpenGoalAndSpawnBot();
+                if (phase == GamePhase.Replay)
+                    BotSpawning.DespawnBots(GoalieSession.Both);
+                return;
             }
+
+            // Before B1494 this was gated implicitly: GameManager.Instance stayed null until the level
+            // scene loaded. GlobalStateManager.GameState is available from the moment the server starts,
+            // so without an explicit gate the goalies spawned before the level existed (seen on server 3:
+            // bots at 07:09:39, level load at 07:09:40). Player positions only exist once the level is up.
+            if (PlayerRegistry.GetPlayerPositions().Count == 0) return;
+
+            frameCounter = 0;
+            lastPhase = currentPhase;
+            currentPhase = phase;
+            BotSpawning.DetectOpenGoalAndSpawnBot();
         }
 
-        void RunMyLogic()
-        {
-            // put your logic here
-        }
-        
         public static DetectPositions Create()
         {
             var go = new GameObject("DetectPositions");
-            DontDestroyOnLoad(go); // optional, keeps it across scenes
+            DontDestroyOnLoad(go);
             return go.AddComponent<DetectPositions>();
         }
-        public static void UpdateLabel(Player player)
-        {
-            var __instance = UIManager.Instance.Scoreboard;
-            if (__instance == null || player == null)
-                return;
 
-            // Grab the visual element associated with this player
-            VisualElement visualElement;
-            if (!Traverse.Create(__instance)
-                         .Field("playerVisualElementMap")
-            .GetValue<Dictionary<Player, VisualElement>>()
-                         .TryGetValue(player, out visualElement))
-                return;
-
-            // Rebuild label text with our own admin prefix logic
-            Label label6 = visualElement.Query<Label>("PositionLabel");
-            Label usernameLabel = visualElement.Query<Label>("Username");
-            if (FakePlayerRegistry.All.Contains(player))
-            {
-                label6.text = "G";
-                usernameLabel.text = string.Format("{0}<noparse>#{1} {2}</noparse>", "<b><color=#992d22>BOT</color></b>", player.Number.Value, player.Username.Value);
-            }
-        }
+        // UpdateLabel (scoreboard "BOT" tag) was already disabled before B1494 and the scoreboard it poked
+        // (UIManager.Instance.Scoreboard.playerVisualElementMap) no longer exists; the game's table shows
+        // bots with an empty MMR cell on its own.
     }
 }

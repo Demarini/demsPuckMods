@@ -80,6 +80,16 @@
     <Compile Include="Services\SceneLoadCoordinator.cs" />
     <Compile Include="Services\SkyboxLoader.cs" />
     <Compile Include="Singletons\ConfigData.cs" />
+    <!-- Shared helpers compiled into this assembly (the loader only loads the first DLL in the version folder) -->
+    <Compile Include="..\PuckUtilities\Shared\PuckSingletons.cs">
+      <Link>Shared\PuckSingletons.cs</Link>
+    </Compile>
+    <Compile Include="..\PuckUtilities\Shared\PuckChatCommands.cs">
+      <Link>Shared\PuckChatCommands.cs</Link>
+    </Compile>
+    <Compile Include="..\PuckUtilities\Shared\PuckPaths.cs">
+      <Link>Shared\PuckPaths.cs</Link>
+    </Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <ItemGroup>
@@ -100,7 +110,7 @@
   </ItemGroup>
   <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\SceneryLoader</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\SceneryLoader\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <ItemGroup>
       <AssetBundleFiles Include="AssetBundles\**\*" />

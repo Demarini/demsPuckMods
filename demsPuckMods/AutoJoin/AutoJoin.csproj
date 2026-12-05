@@ -63,7 +63,7 @@
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\AutoJoin</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\AutoJoin\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <MakeDir Directories="$(TargetDir)" />
     <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(TargetDir)" OverwriteReadOnlyFiles="true" />

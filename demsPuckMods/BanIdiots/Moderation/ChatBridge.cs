@@ -1,62 +1,28 @@
 using System;
-using System.Reflection;
 using BanIdiots.Config;
-using HarmonyLib;
+using PuckShared;
 using UnityEngine;
 
 namespace BanIdiots
 {
     /// <summary>
-    /// Sends server chat through reflection rather than a direct call.
-    ///
-    /// This particular API has already been renamed once - it was
-    /// Server_SendChatMessageToClients(string, ulong[]) before the 2026-05 update and is
-    /// Server_SendChatMessage(string, string, ulong[]) now. MOTD and SceneryLoader both
-    /// bind it this way for the same reason: a rename should cost a warning in the log,
-    /// not a MissingMethodException that takes the whole mod down on a live server.
+    /// Sends server chat. B1494+: the mod compiles against the current ChatManager, so the calls
+    /// are typed; a future rename shows up as a compile error at migration time instead of a
+    /// MissingMethodException on a live server. The singleton is reached through PuckSingletons
+    /// because the public Instance accessor is gone.
     /// </summary>
     public static class ChatBridge
     {
-        private static bool _resolved;
-        private static MethodInfo _sendToClients;
-        private static MethodInfo _broadcast;
-
-        private static void Resolve()
-        {
-            if (_resolved) return;
-            _resolved = true;
-
-            Type chatManagerType = AccessTools.TypeByName("ChatManager");
-            if (chatManagerType == null)
-            {
-                Debug.LogError($"{ModPaths.LogPrefix} ChatManager type not found; chat notifications are disabled.");
-                return;
-            }
-
-            _sendToClients = AccessTools.Method(chatManagerType, "Server_SendChatMessage", new Type[] { typeof(string), typeof(string), typeof(ulong[]) });
-            if (_sendToClients == null)
-            {
-                Debug.LogWarning($"{ModPaths.LogPrefix} Server_SendChatMessage(string, string, ulong[]) not found; private warnings are disabled.");
-            }
-
-            _broadcast = AccessTools.Method(chatManagerType, "Server_BroadcastChatMessage", new Type[] { typeof(string), typeof(string) });
-            if (_broadcast == null)
-            {
-                Debug.LogWarning($"{ModPaths.LogPrefix} Server_BroadcastChatMessage(string, string) not found; ban announcements are disabled.");
-            }
-        }
+        private static ChatManager Chat => PuckSingletons.Get<ChatManager>();
 
         /// <summary>Sends a message visible only to one client. Null colour means default system styling.</summary>
         public static void SendTo(ulong clientId, string content)
         {
             try
             {
-                Resolve();
-
-                ChatManager chat = NetworkBehaviourSingleton<ChatManager>.Instance;
-                if (chat == null || _sendToClients == null) return;
-
-                _sendToClients.Invoke(chat, new object[] { content, null, new ulong[] { clientId } });
+                ChatManager chat = Chat;
+                if (chat == null) { Debug.LogWarning($"{ModPaths.LogPrefix} ChatManager unavailable; private warning dropped."); return; }
+                chat.Server_SendChatMessage(content, null, clientId);
             }
             catch (Exception ex)
             {
@@ -68,12 +34,9 @@ namespace BanIdiots
         {
             try
             {
-                Resolve();
-
-                ChatManager chat = NetworkBehaviourSingleton<ChatManager>.Instance;
-                if (chat == null || _broadcast == null) return;
-
-                _broadcast.Invoke(chat, new object[] { content, null });
+                ChatManager chat = Chat;
+                if (chat == null) { Debug.LogWarning($"{ModPaths.LogPrefix} ChatManager unavailable; ban announcement dropped."); return; }
+                chat.Server_BroadcastChatMessage(content, null);
             }
             catch (Exception ex)
             {

@@ -1,17 +1,14 @@
 using HarmonyLib;
+using SceneryChanger.Patches;
 using System;
 using System.Runtime.CompilerServices;
 using UnityEngine;
+
 namespace SceneryChanger
 {
     public class Initialization : IPuckPlugin
     {
         static readonly Harmony harmony = new Harmony("GAFURIX.SceneryChanger");
-
-        // === TLE DIAGNOSTIC ===
-        // Phase 1: Set NOOP=true. If TLE still floods, the assembly itself is the problem.
-        //          If TLE stops, set NOOP=false and move to Phase 2.
-        // Phase 2: Uncomment lines in DoEnable() one group at a time to find the source.
         static readonly bool NOOP = false;
 
         public bool OnEnable()
@@ -21,39 +18,52 @@ namespace SceneryChanger
                 Debug.Log("[SceneryChanger] NOOP mode — mod loaded but doing nothing");
                 return true;
             }
-            return DoEnable();
+            try
+            {
+                return DoEnable();
+            }
+            catch (Exception e)
+            {
+                // Never swallow: a quiet false hides a broken game build for a whole release.
+                Debug.LogError($"[SceneryChanger] OnEnable failed: {e}");
+                return false;
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         bool DoEnable()
         {
             Debug.Log("Entering On Enable");
-
-            // --- GROUP 1: Patches ---
             harmony.PatchAll();
-
-            // --- GROUP 2: Config ---
+            // B1494+: typed events / command router replace the old Harmony string targets.
+            UIChatControllerPatch.Subscribe();      // server: !LoadMap on ClientSceneSynchronizeComplete
+            Patch_LevelController.Subscribe();      // client: arena lights + cheer on GameStateChanged
+            SceneryCommandPatch.Register();         // server: /sl* chat commands
             SceneryLoader.Config.ModConfig.Initialize();
             SceneryLoader.Singletons.ConfigData.Load();
-
-            // --- GROUP 3: Behaviors ---
             SceneryChanger.Behaviors.CoroutineRunner.Install();
             SceneryLoader.Behaviors.RinkOnlyPruner.Install();
             SceneryChanger.Behaviors.DetectGameState.Install();
             SceneryChanger.Behaviors.UpdateAudioSources.Install();
-
-            // --- GROUP 4: Unity settings ---
             Application.backgroundLoadingPriority = ThreadPriority.BelowNormal;
             QualitySettings.asyncUploadBufferSize = 64;
             QualitySettings.asyncUploadTimeSlice = 4;
             QualitySettings.asyncUploadPersistentBuffer = true;
-
             return true;
         }
 
         public bool OnDisable()
         {
             if (NOOP) return true;
+            try { Services.RinkSceneLoader.RestoreCrowdDensity(); }
+            catch (Exception e) { Debug.LogWarning($"[SceneryLoader] Crowd density restore on disable failed: {e.Message}"); }
+            try
+            {
+                SceneryCommandPatch.Unregister();
+                Patch_LevelController.Unsubscribe();
+                UIChatControllerPatch.Unsubscribe();
+            }
+            catch (Exception e) { Debug.LogWarning($"[SceneryLoader] Event/command teardown failed: {e}"); }
             harmony.UnpatchSelf();
             try
             {
@@ -64,7 +74,7 @@ namespace SceneryChanger
             }
             catch (Exception e)
             {
-                Debug.Log(e.StackTrace.ToString());
+                Debug.LogError($"[SceneryLoader] OnDisable teardown failed: {e}");
             }
             return true;
         }

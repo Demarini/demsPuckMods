@@ -134,10 +134,10 @@ namespace SceneryChanger.Behaviors
                     _ambientVolField = AccessTools.Field(_smType, "AmbientVolume");
                 }
             }
-            if (_smType == null || _globalVolField == null || _ambientVolField == null) return;
-
-            float globalVol = (float)_globalVolField.GetValue(null);
-            float ambientVol = (float)_ambientVolField.GetValue(null);
+            // B1494+: GlobalVolume/AmbientVolume became static *properties*, so the field lookup above
+            // comes back null. Read them directly; the reflection fields are kept only for diagnostics.
+            float globalVol = SettingsManager.GlobalVolume;
+            float ambientVol = SettingsManager.AmbientVolume;
             float audioMultiplier = globalVol * ambientVol;
             if (ambientSource != null)
                 ambientSource.volume = audioMultiplier * defaultAmbient;

@@ -45,7 +45,9 @@ namespace PuckAIPractice.Utilities
             // Clear the binary state every frame — even if the body briefly
             // gets knocked sideways, the game never registers it as fallen,
             // so the long ragdoll-pose recovery animation doesn't kick in.
-            _body.HasFallen = false;
+            // b1117: HasFallen is a NetworkVariable<bool> (server-write only);
+            // this runs on the practice host, so writing .Value is legal.
+            PlayerBodyAccess.SetFallen(_body, false);
             _body.HasSlipped = false;
 
             // Clamp KeepUpright.Balance to a floor instead of slamming to 1.

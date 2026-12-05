@@ -1,3 +1,4 @@
+using PuckAIPractice.Utilities;
 using UnityEngine;
 
 namespace PuckAIPractice.GoalieNew
@@ -408,8 +409,8 @@ namespace PuckAIPractice.GoalieNew
         // the goalie's head) so it doesn't overlap the bar.
         private const float ThoughtOverhead = StaminaBarOverhead + 0.35f;
 
-        private Vector3 NetCenter =>
-            new Vector3(0f, 0f, Team == PlayerTeam.Blue ? NetCenterZAbs : -NetCenterZAbs);
+        // B1494+: net position from the scene (GoalRegistry); NetCenterZAbs is kept only as a tunable fallback.
+        private Vector3 NetCenter => PuckAIPractice.Utilities.RinkGeometry.GoalCenter(Team);
 
         // Unit vector from net into the rink (toward attackers).
         private Vector3 InRinkDirection =>
@@ -710,14 +711,14 @@ namespace PuckAIPractice.GoalieNew
                     input.MoveInput.ServerValue = new Vector2(turn, 0f);
 
                     bool offsetLargeEnough = Mathf.Abs(worldXDelta) > LateralDashTrigger;
-                    bool staminaOk = body.Stamina.Value >= DashStaminaFloor;
+                    bool staminaOk = body.Stamina >= DashStaminaFloor;
                     bool bodyAligned = Mathf.Abs(body.transform.right.x) >= DashAlignmentThreshold;
                     bool bodySettled = lateralSpeed < SettleSpeedThreshold;
                     // IsSliding lags SlideInput by one FixedUpdate; the body's
                     // DashLeft/Right silently returns if IsSliding is false.
                     // Checking the live value avoids wasted "fire and miss"
                     // transitions to Sliding right after exiting Stopping.
-                    bool sliding = body.IsSliding != null && body.IsSliding.Value;
+                    bool sliding = body.IsSliding;
                     // Wait-for-rotation gate (anchor mode only). Without
                     // this, dash 1 fires the instant body.right.x crosses
                     // 0.7 — at body angle ±45° from forward, still mid-
@@ -803,11 +804,11 @@ namespace PuckAIPractice.GoalieNew
                     if (inAnchorMode && _anchorSubPhase == AnchorSubPhase.Transit)
                     {
                         bool chainOffsetLarge = Mathf.Abs(worldXDelta) > LateralDashTrigger;
-                        bool chainStaminaOk = body.Stamina.Value >= DashStaminaFloor;
+                        bool chainStaminaOk = body.Stamina >= DashStaminaFloor;
                         bool chainBodyAligned = Mathf.Abs(body.transform.right.x) >= DashAlignmentThreshold;
                         bool chainFacingReady = Mathf.Abs(signedAngle) < AnchorDashAngleTolerance;
                         bool chainSpeedDecayed = lateralSpeed < AnchorTransitChainSpeedThreshold;
-                        bool chainSliding = body.IsSliding != null && body.IsSliding.Value;
+                        bool chainSliding = body.IsSliding;
                         if (chainOffsetLarge && chainStaminaOk && chainBodyAligned
                             && chainFacingReady && chainSpeedDecayed && chainSliding)
                         {
@@ -1066,7 +1067,7 @@ namespace PuckAIPractice.GoalieNew
             float bodyLocalProj = worldXDelta * body.transform.right.x;
             string dir = bodyLocalProj >= 0f ? "RIGHT" : "LEFT";
             Debug.Log(
-                $"[GoalieNew] Dash {Team} {dir} | stamina={body.Stamina.Value:F2} " +
+                $"[GoalieNew] Dash {Team} {dir} | stamina={body.Stamina:F2} " +
                 $"goalieX={goaliePos.x:F2} targetX={desiredPos.x:F2} dX={worldXDelta:F2} " +
                 $"puckXZ=({puckPos.x:F1},{puckPos.z:F1}) bodyRightX={body.transform.right.x:F2}");
 
@@ -1087,10 +1088,10 @@ namespace PuckAIPractice.GoalieNew
             _lastDashTime = Time.time;
 
             string osc = _oscillationStreak > 0 ? $" [oscillating x{_oscillationStreak}]" : "";
-            SetThought($"Dash {dir} {worldXDelta:+0.00;-0.00}m, stam={body.Stamina.Value:F2}{osc}");
+            SetThought($"Dash {dir} {worldXDelta:+0.00;-0.00}m, stam={body.Stamina:F2}{osc}");
 
-            if (bodyLocalProj >= 0f) body.DashRight();
-            else body.DashLeft();
+            if (bodyLocalProj >= 0f) PlayerBodyAccess.DashRight(body);
+            else PlayerBodyAccess.DashLeft(body);
         }
 
         private void EnterPhase(SavingPhase next)
@@ -1314,9 +1315,7 @@ namespace PuckAIPractice.GoalieNew
         // (most likely to be shot at this net next).
         private Vector3? FindThreateningPuckPosition()
         {
-            var puckManager = PuckManager.Instance;
-            if (puckManager == null) return null;
-            var pucks = puckManager.GetPucks(false);
+            var pucks = PuckRegistry.GetPucks(false);
             if (pucks == null) return null;
 
             Puck closest = null;
@@ -1471,7 +1470,7 @@ namespace PuckAIPractice.GoalieNew
 
             _staminaBarBg.transform.position = headPos;
 
-            float stamina = Mathf.Clamp01(ControlledPlayer.PlayerBody.Stamina.Value);
+            float stamina = Mathf.Clamp01(ControlledPlayer.PlayerBody.Stamina);
             // fg's drawable length is tucked from each end of bg, so fg's
             // left/right faces never share an X plane with bg's. Stamina=1
             // fills the tucked range; the small gray tips on each end of

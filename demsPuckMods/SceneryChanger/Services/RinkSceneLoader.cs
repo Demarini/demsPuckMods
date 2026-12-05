@@ -13,6 +13,7 @@ using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using SceneryLoader.Singletons;
 namespace SceneryChanger.Services
@@ -142,6 +143,10 @@ namespace SceneryChanger.Services
             stagedRoot.transform.SetParent(container.transform, true);
 
             RebindShadersToGameRuntime(stagedRoot);
+            RestoreEmissionKeyword(stagedRoot);
+            DumpBrightEmissionRenderers(stagedRoot);
+            DumpNamedRenderers(stagedRoot, "Cube", "TestEmission", "TestCube");
+            EnableCameraPostProcessing();
             ConfigureMainSun(stagedRoot, info);
             ApplyBundleShadowCasting(stagedRoot, info);
             ReflectionKiller.ApplyReflectionPolicy(stagedRoot, info != null && info.keepReflections);
@@ -260,6 +265,8 @@ namespace SceneryChanger.Services
             try { VanillaSceneSnapshot.Restore(); }
             catch (Exception e) { Debug.LogWarning($"[SceneLoader] Unload: snapshot restore warning: {e.Message}"); }
 
+            RestoreCrowdDensity();
+
             RinkSceneState.CurrentSource = LoadSource.None;
             RinkSceneState.CurrentScene = null;
             try { SceneryLoaderAPI.NotifyUnloaded(); }
@@ -298,18 +305,18 @@ namespace SceneryChanger.Services
                         gameDirectional.intensity = info.gameDirectionalIntensity;
 
                     RenderSettings.sun = gameDirectional;
+                    DisableOtherGameDirectionals(stagedRoot, gameDirectional);
                     Debug.Log($"[SceneLoader] MainSun: using game directional '{gameDirectional.name}' parent='{gameDirectional.transform.parent?.name}' " +
                               $"intensity={gameDirectional.intensity:F2} (was {originalIntensity:F2}) " +
                               $"shadows={gameDirectional.shadows} strength={gameDirectional.shadowStrength:F2}");
                     return;
                 }
 
-                // Asked not to use the game directional — disable it so URP can't auto-pick it as main.
-                if (!useGameDir && gameDirectional != null)
+                // Asked not to use the game directional — disable them all so URP can't auto-pick one as main.
+                if (!useGameDir)
                 {
-                    VanillaSceneSnapshot.TrackLightModification(gameDirectional);
-                    gameDirectional.enabled = false;
-                    Debug.Log($"[SceneLoader] MainSun: useGameDirectional=false, disabled game directional '{gameDirectional.name}'");
+                    DisableOtherGameDirectionals(stagedRoot, null);
+                    Debug.Log("[SceneLoader] MainSun: useGameDirectional=false, disabled game directionals");
                 }
 
                 Light bundleMain = FindBundleMainSun(stagedRoot);
@@ -343,18 +350,42 @@ namespace SceneryChanger.Services
 
         // Find the game's original directional light — an active directional that's NOT inside
         // the staged bundle root. Strobes/decorative directionals authored in bundles are skipped.
+        // b1153: the vanilla scene now has FIVE directionals — four Baked (zero realtime
+        // contribution, used for lightmapping) plus one Realtime sun at 0.40 under 'Realtime'.
+        // Prefer the realtime one: it's the light players actually see. Grabbing a baked one
+        // leaves the 0.40 realtime sun unmanaged and the ice washes out.
         static Light FindGameDirectional(GameObject stagedRoot)
         {
             var all = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            Light fallback = null;
+            Light activeBaked = null, inactiveFallback = null;
             foreach (var l in all)
             {
                 if (l == null || l.type != LightType.Directional) continue;
                 if (stagedRoot != null && l.transform.IsChildOf(stagedRoot.transform)) continue;
-                if (!l.gameObject.activeInHierarchy) { fallback = fallback ?? l; continue; }
-                return l;
+                if (!l.gameObject.activeInHierarchy) { inactiveFallback = inactiveFallback ?? l; continue; }
+                if (l.bakingOutput.lightmapBakeType == LightmapBakeType.Realtime) return l;
+                activeBaked = activeBaked ?? l;
             }
-            return fallback;
+            return activeBaked ?? inactiveFallback;
+        }
+
+        // b1153: with multiple game directionals in the scene, everything except the chosen
+        // MainSun must be turned off — ApplyGameLightPolicy intentionally skips directionals.
+        // Pass keep=null to disable every non-bundle directional (useGameDirectional=false).
+        static void DisableOtherGameDirectionals(GameObject stagedRoot, Light keep)
+        {
+            int disabled = 0;
+            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (l == null || l.type != LightType.Directional || l == keep) continue;
+                if (stagedRoot != null && l.transform.IsChildOf(stagedRoot.transform)) continue;
+                if (!l.enabled) continue;
+                VanillaSceneSnapshot.TrackLightModification(l);
+                l.enabled = false;
+                disabled++;
+            }
+            if (disabled > 0)
+                Debug.Log($"[SceneLoader] MainSun: disabled {disabled} other game directional(s)");
         }
 
         // Decide what to do with the game's non-directional point/spot lights (the directional is
@@ -750,6 +781,207 @@ namespace SceneryChanger.Services
             }
         }
 
+        // Targeted dump for objects whose name matches a test pattern (e.g. "Cube" for r_607-style
+        // bundle tests). The bright-emission dump filters by HDR>1 to keep noise down, which means
+        // test objects with low/LDR emission don't show up there. This complements it: dump every
+        // renderer whose name starts with a configured prefix, regardless of emission level, so we
+        // can see exactly what shader/keywords/color a "broken" test material has.
+        static void DumpNamedRenderers(GameObject root, params string[] namePrefixes)
+        {
+            try
+            {
+                int dumped = 0;
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    bool match = false;
+                    foreach (var prefix in namePrefixes)
+                    {
+                        if (r.name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { match = true; break; }
+                    }
+                    if (!match) continue;
+
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        var parentChain = new List<string>();
+                        var t = r.transform;
+                        for (int depth = 0; depth < 5 && t != null; depth++) { parentChain.Add(t.name); t = t.parent; }
+                        var hierarchy = string.Join(" < ", parentChain);
+
+                        if (m == null)
+                        {
+                            Debug.Log($"[SceneLoader][NamedDump] '{r.name}' (hier='{hierarchy}') mat=<null>");
+                            continue;
+                        }
+                        var em = m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : (Color?)null;
+                        var hasEmissionMap = m.HasProperty("_EmissionMap") ? (m.GetTexture("_EmissionMap") != null ? "yes" : "null") : "no-prop";
+                        var giFlags = m.globalIlluminationFlags;
+                        var keywords = string.Join(",", m.shaderKeywords);
+
+                        Debug.Log($"[SceneLoader][NamedDump] '{r.name}' (hier='{hierarchy}') " +
+                                  $"layer={r.gameObject.layer}({LayerMask.LayerToName(r.gameObject.layer)}) " +
+                                  $"active={r.gameObject.activeInHierarchy} enabled={r.enabled} " +
+                                  $"forceOff={r.forceRenderingOff} shadowMode={r.shadowCastingMode} " +
+                                  $"mat='{m.name}' shader='{m.shader?.name}' em={(em?.ToString() ?? "<no-prop>")} emMap={hasEmissionMap} " +
+                                  $"GI={giFlags} keywords=[{keywords}]");
+                        dumped++;
+                        if (dumped >= 30) { Debug.Log("[SceneLoader][NamedDump] (capped at 30 entries)"); return; }
+                    }
+                }
+                Debug.Log($"[SceneLoader][NamedDump] Total renderers matching prefixes [{string.Join(",", namePrefixes)}]: {dumped}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SceneLoader][NamedDump] failed: {e.Message}");
+            }
+        }
+
+        // Dump full state of every renderer whose material has bright emission (HDR>1) — useful
+        // when emission appears mechanically set up (keyword on, color non-black) but produces no
+        // visible glow in-game. The standard "first 5 samples" in RestoreEmissionKeyword can miss
+        // the renderer that's actually broken; this dumps every candidate so we can spot the
+        // outlier (wrong shader, wrong layer, forceRenderingOff, etc.) without guessing.
+        // Cheap because emission-color>1 materials are rare; if it ever gets noisy in a busy
+        // scene we'll add a config gate.
+        static void DumpBrightEmissionRenderers(GameObject root)
+        {
+            try
+            {
+                int dumped = 0;
+                var seenMaterials = new HashSet<Material>();
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null) continue;
+                        if (!m.HasProperty("_EmissionColor")) continue;
+                        var em = m.GetColor("_EmissionColor");
+                        if (em.maxColorComponent <= 1f) continue; // only HDR-bright ones
+                        if (!seenMaterials.Add(m) && dumped > 0)
+                        {
+                            // Still want to log shared-material reuse on a *different* renderer,
+                            // since the renderer state itself may be why it's invisible.
+                        }
+
+                        var parentChain = new List<string>();
+                        var t = r.transform;
+                        for (int depth = 0; depth < 5 && t != null; depth++) { parentChain.Add(t.name); t = t.parent; }
+                        var hierarchy = string.Join(" < ", parentChain);
+
+                        var hasEmissionMap = m.HasProperty("_EmissionMap") ? (m.GetTexture("_EmissionMap") != null ? "yes" : "null") : "no-prop";
+                        var giFlags = m.globalIlluminationFlags;
+                        var keywords = string.Join(",", m.shaderKeywords);
+
+                        Debug.Log($"[SceneLoader][EmissionDump] '{r.name}' (hier='{hierarchy}') " +
+                                  $"layer={r.gameObject.layer}({LayerMask.LayerToName(r.gameObject.layer)}) " +
+                                  $"active={r.gameObject.activeInHierarchy} enabled={r.enabled} " +
+                                  $"forceOff={r.forceRenderingOff} shadowMode={r.shadowCastingMode} " +
+                                  $"mat='{m.name}' shader='{m.shader?.name}' em={em} emMap={hasEmissionMap} " +
+                                  $"GI={giFlags} keywords=[{keywords}]");
+                        dumped++;
+                        if (dumped >= 30) { Debug.Log("[SceneLoader][EmissionDump] (capped at 30 entries)"); return; }
+                    }
+                }
+                Debug.Log($"[SceneLoader][EmissionDump] Total bright-emission renderers dumped: {dumped}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SceneLoader][EmissionDump] failed: {e.Message}");
+            }
+        }
+
+        // Re-enable the _EMISSION shader keyword on materials whose emission color is non-black.
+        // Unity's asset bundle pipeline frequently strips the _EMISSION variant or clears the
+        // keyword across the serialize/deserialize cycle, so a bundle author's emissive material
+        // can come out the other side with the color set but no visible glow. RebindShadersToGameRuntime
+        // already swapped each shader for the runtime instance (which has all variants compiled in),
+        // so by now Shader.Find has resolved a complete URP/Lit — we just need to flip the keyword
+        // back on. Also force GI flags to None: Baked emission requires lightmaps that don't ship
+        // with asset bundles, and Realtime requires Enlighten realtime GI which Puck doesn't run.
+        // Conservative: only touches materials with a non-black emission color, so we can't
+        // accidentally light up surfaces whose authors intentionally left emission "off".
+        static void RestoreEmissionKeyword(GameObject root)
+        {
+            try
+            {
+                int forcedOn = 0, alreadyOn = 0, blackSkipped = 0, noProperty = 0, mapBound = 0;
+                var seen = new HashSet<Material>();
+                var samples = new List<string>();
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null || !seen.Add(m)) continue;
+                        if (!m.HasProperty("_EmissionColor")) { noProperty++; continue; }
+
+                        var em = m.GetColor("_EmissionColor");
+                        if (em.maxColorComponent <= 0f) { blackSkipped++; continue; }
+
+                        bool wasEnabled = m.IsKeywordEnabled("_EMISSION");
+                        m.EnableKeyword("_EMISSION");
+                        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+
+                        // Diagnostic: keyword broadening reverted. If the runtime debug cubes
+                        // glow again after this revert, then enabling _METALLICSPECGLOSSMAP /
+                        // _OCCLUSIONMAP on bundle materials was somehow regressing emission
+                        // rendering globally (suspect: shader variant cache interaction).
+
+                        // URP/Lit and Complex Lit's emission code samples _EmissionMap and
+                        // multiplies by _EmissionColor. If the slot is null and the shader's
+                        // default-white binding didn't kick in (which happens after our runtime
+                        // shader swap in RebindShadersToGameRuntime), the sample returns black
+                        // and zeros out the emission no matter how bright the color is. Bind
+                        // Texture2D.whiteTexture so 1×emissionColor=emissionColor and the
+                        // emission path renders as authored.
+                        if (m.HasProperty("_EmissionMap") && m.GetTexture("_EmissionMap") == null)
+                        {
+                            m.SetTexture("_EmissionMap", Texture2D.whiteTexture);
+                            mapBound++;
+                        }
+
+                        if (wasEnabled) alreadyOn++;
+                        else forcedOn++;
+
+                        // Capture a handful of representative samples so r_607-style bundle
+                        // issues are diagnosable from logs alone (no Puck attach needed).
+                        if (samples.Count < 5)
+                            samples.Add($"'{m.name}' shader='{m.shader?.name ?? "<null>"}' em={em} wasEnabled={wasEnabled}");
+                    }
+                }
+                Debug.Log($"[SceneLoader] Emission restore: forcedOn={forcedOn} alreadyOn={alreadyOn} mapBound={mapBound} blackSkipped={blackSkipped} noEmissionProperty={noProperty}");
+                if (samples.Count > 0)
+                    Debug.Log($"[SceneLoader] Emission samples: {string.Join(" | ", samples)}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SceneLoader] Emission restore failed: {e.Message}");
+            }
+        }
+
+        // Flip renderPostProcessing on every Camera so URP actually runs the post-process stack
+        // (bloom, tonemapping, etc.). The toggle defaults off per-camera in URP, so without this
+        // any Volume the bundle ships — Bloom, color grading, vignette — silently does nothing.
+        // We only enable the per-camera flag; the bundle is responsible for providing the Volume.
+        static void EnableCameraPostProcessing()
+        {
+            try
+            {
+                int enabled = 0, already = 0, noData = 0;
+                foreach (var cam in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                {
+                    if (cam == null) continue;
+                    var data = cam.GetUniversalAdditionalCameraData();
+                    if (data == null) { noData++; continue; }
+                    if (data.renderPostProcessing) already++;
+                    else { data.renderPostProcessing = true; enabled++; }
+                }
+                Debug.Log($"[SceneLoader] Camera post-processing: enabled={enabled} already={already} noURPData={noData}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SceneLoader] EnableCameraPostProcessing failed: {e.Message}");
+            }
+        }
+
         static void DumpStagedRoot(GameObject root)
         {
             try
@@ -859,6 +1091,69 @@ namespace SceneryChanger.Services
             }
         }
 
+        // Escape hatch: set false to disable bundle crowd spawning entirely (vanilla crowd
+        // removal still runs). The b1153 "guy at center ice" was the scan matching Crowd*
+        // bundle names (reverted) and members facing backwards (fixed by the 180° flip).
+        const bool SpawnBundleCrowd = true;
+
+        // The crowd manager (CrowdManager on b1153+, SpectatorManager before) is a
+        // MonoBehaviourSingleton — DontDestroyOnLoad — so its density field OUTLIVES the scene.
+        // Bumping it to 1.0 for a custom arena and never restoring it meant every vanilla
+        // server visited afterwards spawned a spectator in every seat: 4x the crowd meshes,
+        // reported as "FPS tanks on vanilla servers after visiting a scenery server" (500->200,
+        // confirmed 2026-08-22 with FpsMeter). Save the vanilla value on first bump and put it
+        // back whenever the loaded scenery is torn down.
+        static float? _savedCrowdDensity;
+
+        // Reflection, not the manager's .Instance — MonoBehaviourSingleton<T>.Instance has been
+        // seen to throw TypeLoadException at runtime (generic inflation).
+        static Traverse ResolveCrowdDensityField()
+        {
+            var mgrType = AccessTools.TypeByName("CrowdManager")
+                          ?? AccessTools.TypeByName("SpectatorManager");
+            if (mgrType == null) return null;
+
+            var mgrObj = UnityEngine.Object.FindFirstObjectByType(mgrType);
+            if (mgrObj == null) return null;
+
+            var density = Traverse.Create(mgrObj).Field("crowdDensity");
+            if (!density.FieldExists())
+                density = Traverse.Create(mgrObj).Field("spectatorDensity");
+            return density.FieldExists() ? density : null;
+        }
+
+        static void BumpCrowdDensity()
+        {
+            try
+            {
+                var density = ResolveCrowdDensityField();
+                if (density == null) return;
+
+                if (!_savedCrowdDensity.HasValue)
+                    _savedCrowdDensity = density.GetValue<float>();
+                density.SetValue(1.0f);
+                Debug.Log($"[SceneLoader] Crowd density -> 1.0 (vanilla {_savedCrowdDensity.Value:F2} saved for restore)");
+            }
+            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Could not set crowd density: {e.Message}"); }
+        }
+
+        /// <summary>Puts the game's crowd density back to the pre-bump value. Safe to call when
+        /// nothing was bumped. Runs on every scenery teardown (unload + scene transition).</summary>
+        public static void RestoreCrowdDensity()
+        {
+            if (!_savedCrowdDensity.HasValue) return;
+            try
+            {
+                var density = ResolveCrowdDensityField();
+                if (density == null) return; // manager gone entirely; nothing to restore on
+
+                density.SetValue(_savedCrowdDensity.Value);
+                Debug.Log($"[SceneLoader] Crowd density restored to {_savedCrowdDensity.Value:F2}");
+                _savedCrowdDensity = null;
+            }
+            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Could not restore crowd density: {e.Message}"); }
+        }
+
         static IEnumerator SpawnSpectatorsFromStagedRoot(GameObject stagedRoot, int token)
         {
             Debug.Log($"[SceneLoader] Spectators: entry (token={token}, currentToken={RinkSceneState.CurrentLoadToken}, stagedRoot={(stagedRoot != null ? stagedRoot.name : "<null>")})");
@@ -867,29 +1162,50 @@ namespace SceneryChanger.Services
 
             yield return null; // let one frame settle so children are awake
 
-            var spectatorPositionType = AccessTools.TypeByName("SpectatorPosition");
+            // b1117: SpectatorPosition/SpectatorManager renamed to CrowdPosition/CrowdManager
+            // (density field spectatorDensity -> crowdDensity). Registration flow is unchanged:
+            // the component's Start() fires the position-spawned event and the manager spawns a
+            // member per position, gated by density — so density must be bumped BEFORE tagging.
+            // Resolve new names first, fall back to old ones so this works on both builds.
+            var spectatorPositionType = AccessTools.TypeByName("CrowdPosition")
+                                        ?? AccessTools.TypeByName("SpectatorPosition");
             if (spectatorPositionType == null)
             {
-                Debug.LogWarning("[SceneLoader] Type 'SpectatorPosition' not found at runtime; skipping spectators.");
+                Debug.LogWarning("[SceneLoader] Type 'CrowdPosition'/'SpectatorPosition' not found at runtime; skipping spectators.");
                 yield break;
             }
 
-            // Try to bump spectator density via reflection (don't touch SpectatorManager.Instance directly —
-            // MonoBehaviourSingleton<T>.Instance has been seen to throw TypeLoadException at runtime).
+            // b1153: vanilla CrowdPositions self-register on Start and CrowdManager spawns a
+            // "Crowd Member(Clone)" per position — name-based hiding can't catch these. Destroy
+            // the vanilla position components (everything outside the bundle root): OnDestroy
+            // fires the despawn event and CrowdManager removes the paired member itself.
             try
             {
-                var mgrType = AccessTools.TypeByName("SpectatorManager");
-                if (mgrType != null)
+                int removedVanilla = 0;
+                foreach (var obj in UnityEngine.Object.FindObjectsByType(spectatorPositionType, FindObjectsInactive.Include, FindObjectsSortMode.None))
                 {
-                    var mgrObj = UnityEngine.Object.FindFirstObjectByType(mgrType);
-                    if (mgrObj != null)
-                        Traverse.Create(mgrObj).Field("spectatorDensity").SetValue(1.0f);
+                    var comp = obj as Component;
+                    if (comp == null) continue;
+                    if (comp.transform.IsChildOf(stagedRoot.transform)) continue;
+                    UnityEngine.Object.Destroy(comp);
+                    removedVanilla++;
                 }
+                Debug.Log($"[SceneLoader] Spectators: removed {removedVanilla} vanilla crowd position(s)");
             }
-            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Could not set spectatorDensity: {e.Message}"); }
+            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Vanilla crowd cleanup failed: {e.Message}"); }
+
+            if (!SpawnBundleCrowd)
+            {
+                Debug.Log("[SceneLoader] Spectators: bundle crowd spawning disabled; skipping tagging");
+                yield break;
+            }
+
+            BumpCrowdDensity();
 
             // Walk the entire staged prefab and find any transform whose name starts with "Spectator"
-            // (excluding organizational parents named with Column/Row).
+            // (excluding organizational parents named with Column/Row). This is OUR bundle-authoring
+            // convention — the game's Spectator->Crowd rename does not apply to marker names, so do
+            // NOT match "Crowd*" here (a bundle audio node or group named Crowd* would spawn a stray).
             var allTransforms = stagedRoot.GetComponentsInChildren<Transform>(true);
             var spots = new List<Transform>();
             var nameSamples = new List<string>();
@@ -921,6 +1237,11 @@ namespace SceneryChanger.Services
                 yield break;
             }
 
+            // b1153: CrowdManager spawns the member with the marker's rotation, and the new
+            // "Crowd Member" prefab faces the opposite way to the old Spectator mesh — bundles
+            // were authored for the old facing, so flip each marker 180° when tagging.
+            bool flipForCrowd = spectatorPositionType.Name == "CrowdPosition";
+
             int tagged = 0, skipped = 0;
             foreach (var child in spots)
             {
@@ -929,10 +1250,12 @@ namespace SceneryChanger.Services
                 var plane = child.Find("Plane");
                 if (plane != null) UnityEngine.Object.Destroy(plane.gameObject);
 
+                if (flipForCrowd)
+                    child.rotation *= Quaternion.Euler(0f, 180f, 0f);
                 child.gameObject.AddComponent(spectatorPositionType);
                 tagged++;
             }
-            Debug.Log($"[SceneLoader] Spectators: tagged={tagged} alreadyTagged={skipped}");
+            Debug.Log($"[SceneLoader] Spectators: tagged={tagged} alreadyTagged={skipped} flipped={flipForCrowd}");
         }
 
         static IEnumerator SpawnSpectatorsWhenLocationsReady(int token, float timeoutSec)
@@ -965,8 +1288,7 @@ namespace SceneryChanger.Services
             if (!mgr) { Debug.LogWarning("[SceneLoader] SpectatorManager missing."); yield break; }
 
             // Bump density so most positions actually get a spectator (default is 0.25)
-            try { Traverse.Create(mgr).Field("spectatorDensity").SetValue(1.0f); }
-            catch (Exception e) { Debug.LogWarning($"[SceneLoader] Could not set spectatorDensity: {e.Message}"); }
+            BumpCrowdDensity();
 
             // PuckNew: spectators register themselves via SpectatorPosition.Start() ->
             // Event_OnSpectatorPositionSpawned -> SpectatorManager.RegisterSpectatorPosition.

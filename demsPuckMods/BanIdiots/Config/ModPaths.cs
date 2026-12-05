@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using System.Reflection;
+using PuckShared;
 using UnityEngine;
 
 namespace BanIdiots.Config
@@ -17,7 +17,10 @@ namespace BanIdiots.Config
     {
         public const string LogPrefix = "[BanIdiots]";
 
+        /// <summary>Folder holding the DLL and shipped defaults (the B&lt;version&gt; folder on B1494+).</summary>
         public static string ModDir { get; private set; }
+        /// <summary>Plugin / workshop item root above the version folders; home of .local.json and state files.</summary>
+        public static string RootDir { get; private set; }
         public static string ConfigPath { get; private set; }
         public static string WordsPath { get; private set; }
         public static string StrikesPath { get; private set; }
@@ -38,17 +41,22 @@ namespace BanIdiots.Config
         {
             try
             {
-                string assemblyPath = Assembly.GetExecutingAssembly().Location;
-                ModDir = Path.GetDirectoryName(assemblyPath) ?? ".";
-                ServerName = DeriveServerName(ModDir);
-                Debug.Log($"{LogPrefix} Mod dir: {ModDir} (server: {ServerName})");
+                // B1494+: the DLL and shipped defaults sit in <mod>/B<version>/; everything the
+                // admin edits or the mod persists lives one level up in the mod root so it
+                // survives the next version folder (and workshop updates, which never delete
+                // files they did not put there). PuckPaths.RootFile migrates files an older
+                // build left next to the DLL.
+                ModDir = PuckPaths.ModDir;
+                RootDir = PuckPaths.ModRootDir;
+                ServerName = DeriveServerName(RootDir);
+                Debug.Log($"{LogPrefix} Mod dir: {ModDir}, root: {RootDir} (server: {ServerName})");
 
                 ConfigPath = SeedLocal("BanIdiotsConfig.json", "BanIdiotsConfig.local.json");
                 WordsPath = SeedLocal("BanIdiotsWords.json", "BanIdiotsWords.local.json");
-                StrikesPath = Path.Combine(ModDir, "BanIdiotsStrikes.json");
-                TempBansPath = Path.Combine(ModDir, "BanIdiotsTempBans.json");
-                BanRecordsPath = Path.Combine(ModDir, "BanIdiotsBanRecords.json");
-                ActionLogPath = Path.Combine(ModDir, "BanIdiotsActions.log");
+                StrikesPath = PuckPaths.RootFile("BanIdiotsStrikes.json");
+                TempBansPath = PuckPaths.RootFile("BanIdiotsTempBans.json");
+                BanRecordsPath = PuckPaths.RootFile("BanIdiotsBanRecords.json");
+                ActionLogPath = PuckPaths.RootFile("BanIdiotsActions.log");
             }
             catch (Exception ex)
             {
@@ -69,18 +77,23 @@ namespace BanIdiots.Config
         /// Walks up from the mod folder past "Plugins" to the server install directory and
         /// uses its name. Falls back to the folder name if the layout is not what we expect.
         /// </summary>
-        private static string DeriveServerName(string modDir)
+        private static string DeriveServerName(string rootDir)
         {
             try
             {
-                DirectoryInfo dir = new DirectoryInfo(modDir);
+                DirectoryInfo dir = new DirectoryInfo(rootDir);
 
-                // <server>/Plugins/BanIdiots -> up two levels
-                if (dir.Parent != null &&
-                    string.Equals(dir.Parent.Name, "Plugins", StringComparison.OrdinalIgnoreCase) &&
-                    dir.Parent.Parent != null)
+                // Dev layout:      <server>/Plugins/BanIdiots
+                // Workshop layout: <server>/steamapps/workshop/content/2994020/<id>
+                // Either way the server install is the parent of the first "Plugins" or
+                // "steamapps" ancestor.
+                for (DirectoryInfo cursor = dir.Parent; cursor != null && cursor.Parent != null; cursor = cursor.Parent)
                 {
-                    return dir.Parent.Parent.Name;
+                    if (string.Equals(cursor.Name, "Plugins", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(cursor.Name, "steamapps", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return cursor.Parent.Name;
+                    }
                 }
 
                 return dir.Name;
@@ -98,7 +111,7 @@ namespace BanIdiots.Config
         private static string SeedLocal(string shippedName, string localName)
         {
             string shipped = Path.Combine(ModDir, shippedName);
-            string local = Path.Combine(ModDir, localName);
+            string local = PuckPaths.RootFile(localName);
 
             if (!File.Exists(local) && File.Exists(shipped))
             {

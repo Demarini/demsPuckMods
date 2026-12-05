@@ -104,7 +104,7 @@ namespace PuckAIPractice.Scenarios
                 return;
             }
 
-            var caller = PlayerManager.Instance?.GetPlayerByClientId(callerClientId);
+            var caller = PlayerRegistry.GetPlayerByClientId(callerClientId);
             if (caller == null || caller.PlayerBody == null)
             {
                 Debug.LogWarning($"[Scenario:gauntlet] Caller clientId={callerClientId} not spawned");
@@ -119,7 +119,7 @@ namespace PuckAIPractice.Scenarios
             Goalies.EndGoalieSession(GoalieSession.Both);
             ChaserSpawner.DespawnAll();
             DefenderSpawner.DespawnAll();
-            PuckManager.Instance?.Server_DespawnPucks(false);
+            EventManager.Trigger<PucksDespawnRequested>();
 
             _bots.Clear();
             _hasLastSpawnX = false;
@@ -159,7 +159,7 @@ namespace PuckAIPractice.Scenarios
 
             if (_spawnRate <= 0f) return;
 
-            var caller = PlayerManager.Instance?.GetPlayerByClientId(_callerClientId);
+            var caller = PlayerRegistry.GetPlayerByClientId(_callerClientId);
             if (caller == null || caller.PlayerBody == null) return;
 
             Vector3 playerPos = caller.PlayerBody.transform.position;
@@ -266,7 +266,7 @@ namespace PuckAIPractice.Scenarios
 
         private bool PuckHitWall(float wallFrontZ)
         {
-            var pucks = PuckManager.Instance?.GetPucks();
+            var pucks = PuckRegistry.GetPucks(false);
             if (pucks == null) return false;
             foreach (var p in pucks)
             {
@@ -279,7 +279,7 @@ namespace PuckAIPractice.Scenarios
         private void SendBotToStandby(BotEntry entry, int index)
         {
             float standbyX = (index % 2 == 0 ? -1f : 1f) * (3f + (index % 5));
-            entry.Player.PlayerBody.Server_Teleport(
+            BotPlayerFactory.Teleport(entry.Player.PlayerBody, 
                 new Vector3(standbyX, StandbyY, StandbyZ),
                 Quaternion.identity);
             entry.Active = false;
@@ -296,10 +296,10 @@ namespace PuckAIPractice.Scenarios
             var standby = _bots.FirstOrDefault(b => !b.Active && b.Player != null && b.Player.PlayerBody != null);
             if (standby != null)
             {
-                standby.Player.PlayerBody.Server_Teleport(spawnPos, spawnRot);
+                BotPlayerFactory.Teleport(standby.Player.PlayerBody, spawnPos, spawnRot);
                 // Clear any HasFallen the bot might be carrying from its
                 // previous active cycle (e.g. knocked over during contact).
-                standby.Player.PlayerBody.OnStandUp();
+                BotPlayerFactory.StandUp(standby.Player.PlayerBody);
                 standby.Active = true;
                 Debug.Log($"[Scenario:gauntlet] Reactivated standby bot at x={spawnX:F1} z={spawnZ:F1}");
             }
@@ -380,14 +380,14 @@ namespace PuckAIPractice.Scenarios
         {
             if (caller?.PlayerBody == null) return;
             Vector3 startPos = new Vector3(0f, _iceY, 0f);
-            caller.PlayerBody.Server_Teleport(startPos, Quaternion.LookRotation(Vector3.forward, Vector3.up));
+            BotPlayerFactory.Teleport(caller.PlayerBody, startPos, Quaternion.LookRotation(Vector3.forward, Vector3.up));
         }
 
         private void SpawnFreshPuck()
         {
-            PuckManager.Instance?.Server_DespawnPucks(false);
+            EventManager.Trigger<PucksDespawnRequested>();
             Vector3 puckPos = new Vector3(0f, _iceY, PuckSpawnAheadOfPlayer);
-            PuckManager.Instance?.Server_SpawnPuck(puckPos, Quaternion.identity, false);
+            EventManager.Trigger(new PuckSpawnRequested(puckPos, Quaternion.identity));
         }
 
         private void CreatePressureWall()
@@ -447,7 +447,7 @@ namespace PuckAIPractice.Scenarios
 
         private static float FindIceY(PlayerTeam team)
         {
-            var positions = Object.FindObjectsOfType<PlayerPosition>();
+            var positions = PlayerRegistry.GetPlayerPositions();
             var preferred = positions.FirstOrDefault(p => p.Team == team && p.Role == PlayerRole.Goalie);
             if (preferred != null) return preferred.transform.position.y;
             var any = positions.FirstOrDefault();

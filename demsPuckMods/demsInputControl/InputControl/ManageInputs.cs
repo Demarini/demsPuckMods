@@ -1,288 +1,79 @@
-﻿using demsInputControl.InputControl;
-using demsInputControl.Logging;
-using demsInputControl.Singletons;
-using HarmonyLib;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Unity.Netcode;
+using HarmonyLib;
 using UnityEngine;
-using UnityEngine.Windows;
+using demsInputControl.InputControl;
+using demsInputControl.Logging;
+using demsInputControl.Singletons;
 
 namespace demsInputControl
 {
-    [HarmonyPatch]
-    public static class NetworkedInputClientTickLogger
+    /// <summary>
+    /// Artificial input latency (DelayInputs config).
+    ///
+    /// B1494+ ships its own practice latency simulator: every input RPC goes through
+    /// PlayerInput.latencySimulator (InputLatencySimulator), which delays when
+    /// PracticeLatencyUtils.IsSimulating() and by SettingsManager.PracticeLatency milliseconds.
+    /// Instead of re-implementing the whole input tick as before, this layers the mod's latency
+    /// (base + per-send jitter + optional spike) onto that simulator with two small patches:
+    ///   - IsSimulating() → true while the mod's latency is active
+    ///   - SettingsManager.PracticeLatency getter → game value + mod latency while active
+    /// Side effect: while active, the SIMULATED PING slider in Settings shows the combined value.
+    /// </summary>
+    public static class ModLatency
     {
-        //static MethodBase TargetMethod()
-        //{
-        //    var genericType = typeof(NetworkedInput<bool>);
-        //    return genericType.GetMethod("ClientTick", BindingFlags.Public | BindingFlags.Instance);
-        //}
-
-        //static void Postfix(object __instance)
-        //{
-        //    Type type = __instance.GetType();
-
-        //    var clientVal = (bool)type.GetField("ClientValue").GetValue(__instance);
-        //    var lastSentVal = (bool)type.GetField("LastSentValue").GetValue(__instance);
-        //    var time = (double)type.GetField("LastSentTime").GetValue(__instance);
-
-        //    InputControlLogger.Log(LogCategory.RPC, "[Harmony][ClientTick] Called on NetworkedInput<bool>");
-        //    InputControlLogger.Log(LogCategory.RPC, $"  ClientValue: {clientVal}");
-        //    InputControlLogger.Log(LogCategory.RPC, $"  LastSentValue: {lastSentVal}");
-        //    InputControlLogger.Log(LogCategory.RPC, $"  LastSentTime: {time:F3}");
-
-        //    var hasChangedProp = type.GetProperty("HasChanged");
-        //    if (hasChangedProp != null)
-        //    {
-        //        bool hasChanged = (bool)hasChangedProp.GetValue(__instance);
-        //        InputControlLogger.Log(LogCategory.RPC, $"  HasChanged (after ClientTick): {hasChanged}");
-        //    }
-        //}
-    }
-    [HarmonyPatch(typeof(PlayerInput))]
-    public static class PlayerInputLatencyPatch
-    {
-        private static readonly Queue<float> recentDelays = new Queue<float>();
-        private const int delaySampleWindow = 10;
-
-        private static float lastDelay = 0f;
-        private static bool smoothingArmed = false;
-        private static float smoothingTriggerTime = 0f;
         private static float _pingSpikeEndTime = -1f;
         private static float _pingSpikeExtraLatency = 0f;
 
-        private static float CurrentDelay
+        public static bool IsActive
         {
             get
             {
-                float baseDelay = ConfigData.Instance.DelayInputs.ArtificialLatencyMs / 1000f;
-                float jitter = UnityEngine.Random.Range(-ConfigData.Instance.DelayInputs.JitterMs, ConfigData.Instance.DelayInputs.JitterMs) / 1000f;
+                var cfg = ConfigData.Instance?.DelayInputs;
+                if (cfg == null || cfg.ArtificialLatencyMs <= 0f) return false;
+                return !cfg.OnlyInPracticeMode || PracticeModeDetector.IsPracticeMode;
+            }
+        }
+
+        /// <summary>Extra latency in milliseconds for the next send: base + jitter + spike.</summary>
+        public static int CurrentExtraMs
+        {
+            get
+            {
+                var cfg = ConfigData.Instance.DelayInputs;
+                float jitter = UnityEngine.Random.Range(-cfg.JitterMs, cfg.JitterMs);
                 float extra = (Time.time <= _pingSpikeEndTime) ? _pingSpikeExtraLatency : 0f;
-                return baseDelay + jitter + extra;
+                return Mathf.Max(0, Mathf.RoundToInt(cfg.ArtificialLatencyMs + jitter + extra));
             }
         }
-        static float jitter = UnityEngine.Random.Range(-ConfigData.Instance.DelayInputs.JitterMs, ConfigData.Instance.DelayInputs.JitterMs);
-        private static readonly Queue<BufferedInput> inputQueue = new Queue<BufferedInput>();
 
-        private class BufferedInput
-        {
-            public Action Apply;
-            public float TimeToApply;
-        }
-
-        private static float lastServerValueLogTime = 0f;
-        private static float nextSpikeTime = 10f;
-        [HarmonyPatch(typeof(PlayerInput), "ClientTick")]
-        [HarmonyPrefix]
-        private static bool Prefix(PlayerInput __instance)
-        {
-            float now = Time.time;
-            if (now >= nextSpikeTime)
-            {
-                //SimulatePingSpike(100f, 0.1f); // 100ms spike for 0.05s
-                nextSpikeTime = now + 10f;
-            }
-            if (now - lastServerValueLogTime >= 0.5f)
-            {
-                InputControlLogger.Log(LogCategory.StopControl, $"Server Value (StopInput): {__instance.StopInput.ServerValue}");
-                InputControlLogger.Log(LogCategory.StopControl, $"Client Value (StopInput): {__instance.StopInput.ClientValue}");
-                InputControlLogger.Log(LogCategory.SprintControl, $"Server Value (SprintInput): {__instance.SprintInput.ServerValue}");
-                InputControlLogger.Log(LogCategory.SprintControl, $"Client Value (SprintInput): {__instance.SprintInput.ClientValue}");
-                lastServerValueLogTime = now;
-            }
-            QueueAllInputs(__instance);
-            ProcessQueue();
-
-            return false;
-        }
         public static void SimulatePingSpike(float extraLatencyMs = 100f, float durationSeconds = 0.05f)
         {
-            _pingSpikeExtraLatency = extraLatencyMs / 1000f;
+            _pingSpikeExtraLatency = extraLatencyMs;
             _pingSpikeEndTime = Time.time + durationSeconds;
             InputControlLogger.Log(LogCategory.PracticeModeDetection, $"[PingSpike] Simulating spike of +{extraLatencyMs}ms for {durationSeconds}s");
         }
-        private static void QueueAllInputs(PlayerInput input)
+    }
+
+    [HarmonyPatch(typeof(PracticeLatencyUtils), nameof(PracticeLatencyUtils.IsSimulating))]
+    public static class PracticeLatencyUtils_IsSimulating_Patch
+    {
+        static void Postfix(ref bool __result)
         {
-            bool shouldSimulateLatency = CurrentDelay > 0f && (!ConfigData.Instance.DelayInputs.OnlyInPracticeMode || PracticeModeDetector.IsPracticeMode);
-
-            void EnqueueOrApply(Action rpc, Action tick)
-            {
-                InputControlLogger.Log(LogCategory.PracticeModeDetection, $"Is Practice Mode: {PracticeModeDetector.IsPracticeMode}");
-
-                if (!shouldSimulateLatency)
-                {
-                    InputControlLogger.Log(LogCategory.PracticeModeDetection, "No Latency");
-                    rpc();
-                    tick();
-                }
-                else
-                {
-                    InputControlLogger.Log(LogCategory.PracticeModeDetection, "Latency");
-                    inputQueue.Enqueue(new BufferedInput
-                    {
-                        TimeToApply = Time.time + CurrentDelay,
-                        Apply = () => { rpc(); tick(); }
-                    });
-                }
-            }
-            if (input.MoveInput.HasChanged)
-            {
-                short x = NetworkingUtils.CompressFloatToShort(input.MoveInput.ClientValue.x, -1f, 1f);
-                short y = NetworkingUtils.CompressFloatToShort(input.MoveInput.ClientValue.y, -1f, 1f);
-
-                EnqueueOrApply(() =>
-                {
-                    input.Client_MoveInputRpc(x, y);
-                    input.MoveInput.ClientTick();
-                },
-                () => { });
-            }
-            if (input.StickRaycastOriginAngleInput.HasChanged)
-            {
-                Vector2 minAng = input.MinimumStickRaycastOriginAngle;
-                Vector2 maxAng = input.MaximumStickRaycastOriginAngle;
-                short x = NetworkingUtils.CompressFloatToShort(input.StickRaycastOriginAngleInput.ClientValue.x, minAng.x, maxAng.x);
-                short y = NetworkingUtils.CompressFloatToShort(input.StickRaycastOriginAngleInput.ClientValue.y, minAng.y, maxAng.y);
-                EnqueueOrApply(() => input.Client_RaycastOriginAngleInputRpc(x, y), () => input.StickRaycastOriginAngleInput.ClientTick());
-            }
-
-            if (input.LookAngleInput.HasChanged)
-            {
-                Vector2 minAng = input.MinimumLookAngle;
-                Vector2 maxAng = input.MaximumLookAngle;
-                short x = NetworkingUtils.CompressFloatToShort(input.LookAngleInput.ClientValue.x, minAng.x, maxAng.x);
-                short y = NetworkingUtils.CompressFloatToShort(input.LookAngleInput.ClientValue.y, minAng.y, maxAng.y);
-                EnqueueOrApply(() => input.Client_LookAngleInputRpc(x, y), () => input.LookAngleInput.ClientTick());
-            }
-
-            if (input.BladeAngleInput.HasChanged)
-            {
-                var val = input.BladeAngleInput.ClientValue;
-                EnqueueOrApply(() => input.Client_BladeAngleInputRpc(val), () => input.BladeAngleInput.ClientTick());
-            }
-
-            if (input.SlideInput.HasChanged)
-            {
-                var val = input.SlideInput.ClientValue;
-                EnqueueOrApply(() => input.Client_SlideInputRpc(val), () => input.SlideInput.ClientTick());
-            }
-
-            if (input.SprintInput.HasChanged)
-            {
-                InputControlLogger.Log(LogCategory.SprintControl, "Sprint Input Changed");
-                var val = input.SprintInput.ClientValue;
-                EnqueueOrApply(() => input.Client_SprintInputRpc(val), () => input.SprintInput.ClientTick());
-            }
-
-            if (input.TrackInput.HasChanged)
-            {
-                var val = input.TrackInput.ClientValue;
-                EnqueueOrApply(() => input.Client_TrackInputRpc(val), () => input.TrackInput.ClientTick());
-            }
-
-            if (input.LookInput.HasChanged)
-            {
-                var val = input.LookInput.ClientValue;
-                EnqueueOrApply(() => input.Client_LookInputRpc(val), () => input.LookInput.ClientTick());
-            }
-
-            if (input.JumpInput.HasChanged)
-            {
-                EnqueueOrApply(() => input.Client_JumpInputRpc(), () => input.JumpInput.ClientTick());
-            }
-            InputControlLogger.Log(LogCategory.StopControl, $"Stop Has Changed {input.StopInput.HasChanged}");
-            InputControlLogger.Log(LogCategory.StopControl, $"Client Value {input.StopInput.ClientValue}");
-            InputControlLogger.Log(LogCategory.StopControl, $"Last Value {input.StopInput.LastSentValue}");
-
-            if (input.StopInput.HasChanged && !StopOverridePatch.ShouldForceStopInputChanged)
-            {
-                InputControlLogger.Log(LogCategory.StopControl, "Queuing manual StopInput change");
-                var stopVal = input.StopInput.ClientValue;
-                EnqueueOrApply(() => input.Client_StopInputRpc(stopVal), () => input.StopInput.ClientTick());
-            }
-
-            if (StopOverridePatch.ShouldForceStopInputChanged)
-            {
-                InputControlLogger.Log(LogCategory.StopControl, "Stop Input Has Changed");
-                StopOverridePatch.LastForceStopInput = StopOverridePatch.ShouldForceStopInput;
-                var forceStop = StopOverridePatch.ShouldForceStopInput;
-                EnqueueOrApply(() => input.Client_StopInputRpc(forceStop), () => { });
-                InputControlLogger.Log(LogCategory.StopControl, $"Sending Stop Input {StopOverridePatch.ShouldForceStopInput}");
-                InputControlLogger.Log(LogCategory.StopControl, $"Server Value {input.StopInput.ServerValue}");
-            }
-            if (input.TwistLeftInput.HasChanged)
-            {
-                EnqueueOrApply(() => input.Client_TwistLeftInputRpc(), () => input.TwistLeftInput.ClientTick());
-            }
-
-            if (input.TwistRightInput.HasChanged)
-            {
-                EnqueueOrApply(() => input.Client_TwistRightInputRpc(), () => input.TwistRightInput.ClientTick());
-            }
-
-            if (input.DashLeftInput.HasChanged)
-            {
-                EnqueueOrApply(() => input.Client_DashLeftInputRpc(), () => input.DashLeftInput.ClientTick());
-            }
-
-            if (input.DashRightInput.HasChanged)
-            {
-                EnqueueOrApply(() => input.Client_DashRightInputRpc(), () => input.DashRightInput.ClientTick());
-            }
-
-            if (input.ExtendLeftInput.HasChanged)
-            {
-                var val = input.ExtendLeftInput.ClientValue;
-                EnqueueOrApply(() => input.Client_ExtendLeftInputRpc(val), () => input.ExtendLeftInput.ClientTick());
-            }
-
-            if (input.ExtendRightInput.HasChanged)
-            {
-                var val = input.ExtendRightInput.ClientValue;
-                EnqueueOrApply(() => input.Client_ExtendRightInputRpc(val), () => input.ExtendRightInput.ClientTick());
-            }
-
-            if (input.LateralLeftInput.HasChanged)
-            {
-                var val = input.LateralLeftInput.ClientValue;
-                EnqueueOrApply(() => input.Client_LateralLeftInputRpc(val), () => input.LateralLeftInput.ClientTick());
-            }
-
-            if (input.LateralRightInput.HasChanged)
-            {
-                var val = input.LateralRightInput.ClientValue;
-                EnqueueOrApply(() => input.Client_LateralRightInputRpc(val), () => input.LateralRightInput.ClientTick());
-            }
-
-            if (input.TalkInput.HasChanged)
-            {
-                var val = input.TalkInput.ClientValue;
-                EnqueueOrApply(() => input.Client_TalkInputRpc(val), () => input.TalkInput.ClientTick());
-            }
-        }
-        public static void EnqueueCustomInput(PlayerInput input, Action rpc)
-        {
-            float jitter = UnityEngine.Random.Range(-ConfigData.Instance.DelayInputs.JitterMs, ConfigData.Instance.DelayInputs.JitterMs);
-            float delay = (ConfigData.Instance.DelayInputs.ArtificialLatencyMs + jitter) / 1000f;
-
-            inputQueue.Enqueue(new BufferedInput
-            {
-                TimeToApply = Time.time + delay,
-                Apply = rpc
-            });
-        }
-        private static void ProcessQueue()
-        {
-            while (inputQueue.Count > 0 && Time.time >= inputQueue.Peek().TimeToApply)
-            {
-                inputQueue.Dequeue().Apply?.Invoke();
-            }
+            if (!__result && ModLatency.IsActive) __result = true;
         }
     }
+
+    [HarmonyPatch(typeof(SettingsManager), nameof(SettingsManager.PracticeLatency), MethodType.Getter)]
+    public static class SettingsManager_PracticeLatency_Patch
+    {
+        static void Postfix(ref int __result)
+        {
+            if (ModLatency.IsActive) __result += ModLatency.CurrentExtraMs;
+        }
+    }
+
     [HarmonyPatch(typeof(Movement), "FixedUpdate")]
     public static class MovementFixedUpdateLogger
     {
@@ -296,19 +87,19 @@ namespace demsInputControl
 
         static void Prefix(Movement __instance)
         {
+            if (!InputControlLogger.IsEnabled(LogCategory.Velocity)) return;
+
             if (!StateCache.TryGetValue(__instance, out var cache))
             {
                 cache = new MovementStateCache();
                 StateCache.Add(__instance, cache);
             }
-
             if (__instance == null || __instance.Rigidbody == null)
                 return;
 
             Vector3 worldVel = __instance.Rigidbody.linearVelocity;
             Vector3 localVel = __instance.MovementDirection.InverseTransformVector(worldVel);
             InputControlLogger.Log(LogCategory.Velocity, $"LocalVelocity.z: {localVel.z:F3}, WorldVelocity: {worldVel}");
-
             InputControlLogger.Log(LogCategory.Velocity, $"MoveForwards: {__instance.MoveForwards}, MoveBackwards: {__instance.MoveBackwards}");
 
             var flags = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -319,26 +110,22 @@ namespace demsInputControl
             Vector3 forward = __instance.MovementDirection.forward;
             Vector3 velocityDir = worldVel.normalized;
             float dot = Vector3.Dot(forward, velocityDir);
-
             Debug.DrawRay(__instance.transform.position, forward * 3f, Color.green);
             Debug.DrawRay(__instance.transform.position, velocityDir * 3f, Color.red);
             InputControlLogger.Log(LogCategory.Velocity, $"forward: {forward}");
             InputControlLogger.Log(LogCategory.Velocity, $"Dot(forward, velocity): {dot:F3}");
-
             if (dot < 0f)
             {
-                InputControlLogger.LogWarning(LogCategory.Velocity, "\uD83D\uDEA8 Velocity is opposite of forward direction — may be canceling out!");
+                InputControlLogger.LogWarning(LogCategory.Velocity, "🚨 Velocity is opposite of forward direction — may be canceling out!");
             }
 
             bool currentForward = __instance.IsMovingForwards;
             bool currentBackward = __instance.IsMovingBackwards;
-
             if (currentForward != cache.LastForward)
             {
                 InputControlLogger.Log(LogCategory.Velocity, $"IsMovingForwards changed to {currentForward}");
                 cache.LastForward = currentForward;
             }
-
             if (currentBackward != cache.LastBackward)
             {
                 InputControlLogger.Log(LogCategory.Velocity, $"IsMovingBackwards changed to {currentBackward}");

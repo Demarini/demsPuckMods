@@ -1,9 +1,7 @@
-using HarmonyLib;
+using System;
+using System.Linq;
 using PuckAIPractice.Singletons;
 using PuckAIPractice.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -15,13 +13,6 @@ namespace PuckAIPractice.GoalieNew
         {
             if (!NetworkManager.Singleton.IsServer) return null;
 
-            var playerManager = PlayerManager.Instance;
-            if (playerManager == null)
-            {
-                Debug.LogWarning("[GoalieNew] PlayerManager not ready");
-                return null;
-            }
-
             GoalieRegistryNew.CleanupDestroyed();
             if (GoalieRegistryNew.HasGoalieForTeam(team))
             {
@@ -29,7 +20,7 @@ namespace PuckAIPractice.GoalieNew
                 return null;
             }
 
-            var position = FindGoaliePosition(team);
+            var position = BotPlayerFactory.FindPosition(team, PlayerRole.Goalie);
             if (position == null)
             {
                 Debug.LogWarning($"[GoalieNew] No PlayerPosition with Role=Goalie on team {team}");
@@ -37,71 +28,35 @@ namespace PuckAIPractice.GoalieNew
             }
             if (position.IsClaimed)
             {
-                Debug.LogWarning($"[GoalieNew] {team} goalie position already claimed by {position.ClaimedByPlayer?.Username.Value}");
+                Debug.LogWarning($"[GoalieNew] {team} goalie position already claimed by {position.ClaimedByPlayer?.Username}");
                 return null;
             }
 
-            var prefab = Traverse.Create(playerManager).Field("playerPrefab").GetValue<Player>();
-            if (prefab == null)
-            {
-                Debug.LogError("[GoalieNew] playerPrefab missing");
-                return null;
-            }
-
-            var playerObj = UnityEngine.Object.Instantiate(prefab);
-            var netObj = playerObj.GetComponent<NetworkObject>();
             var clientId = GoalieRegistryNew.AllocateClientId();
-
-            netObj.SpawnWithOwnership(clientId, true);
-
-            var player = playerObj.GetComponent<Player>();
-            player.Username.Value = $"demGoalie_{team}";
-            player.Number.Value = 30;
-            player.CustomizationState.Value = BotCustomization.BuildFromSettings();
-            player.Server_SetGameState(team: team, role: PlayerRole.Goalie);
+            var player = BotPlayerFactory.Spawn(clientId, $"demGoalie_{team}", 30, team, PlayerRole.Goalie, BotCustomization.BuildFromSettings(), "[GoalieNew]");
+            if (player == null) return null;
 
             position.Server_Claim(player);
 
-            // Compute the saving-mode default pose explicitly: at the
-            // GoalieAINew.DefaultDepth off the goal line, X=0, facing into
-            // the rink. The PlayerPosition's transform sits on the goal
-            // mouth itself (depth 0). Keep this in sync with the
-            // GoalieAINew.DefaultDepth default — if they diverge, the
-            // goalie trips Positioning on spawn and skates to the AI's
-            // target depth.
-            float netZ = team == PlayerTeam.Blue ? 40.23f : -40.23f;
-            Vector3 inRinkDir = team == PlayerTeam.Blue ? Vector3.back : Vector3.forward;
-            Vector3 spawnPos = new Vector3(
-                0f,
-                position.transform.position.y,
-                netZ) + inRinkDir * 2f;
+            // B1494+: net position and facing from the scene (GoalRegistry), not the old ±40.23 constants.
+            Vector3 inRinkDir = RinkGeometry.InRinkDirection(team);
+            Vector3 spawnPos = RinkGeometry.NetCenter(team, position.transform.position.y) + inRinkDir * 2f;
             Quaternion spawnRot = Quaternion.LookRotation(inRinkDir, Vector3.up);
 
             player.Server_SpawnCharacter(spawnPos, spawnRot, PlayerRole.Goalie);
-
             if (player.PlayerBody != null)
             {
-                player.PlayerBody.Server_Teleport(spawnPos, spawnRot);
-                player.PlayerBody.OnStandUp();
+                BotPlayerFactory.Teleport(player.PlayerBody, spawnPos, spawnRot);
+                BotPlayerFactory.StandUp(player.PlayerBody);
             }
-
             if (ConfigData.Instance.RandomizeBotAppearance)
-            {
-                player.CustomizationState.Value = BotCustomization.BuildRandom(player);
-            }
+                BotCustomization.ApplyRandom(player);
 
             var ai = player.gameObject.AddComponent<GoalieAINew>();
             ai.ControlledPlayer = player;
             ai.Team = team;
-
-            // Goalies should never flop — permanent topple immunity matches
-            // their role and is what the gauntlet bots already use.
             var topple = player.gameObject.AddComponent<BotTopplePreventer>();
             topple.Bind(player.PlayerBody);
-
-            // Brief kinematic + AI-pause window after spawn so PhysX can't
-            // launch the body on spawn-frame collider overlap with the net
-            // frame. See BotSpawnSettler.
             var settler = player.gameObject.AddComponent<BotSpawnSettler>();
             settler.Begin(player.PlayerBody?.Rigidbody, ai, 0.2f);
 
@@ -111,84 +66,38 @@ namespace PuckAIPractice.GoalieNew
                 Team = team,
                 ClientId = clientId,
             });
-
             Debug.Log($"[GoalieNew] Spawned at {team} goalie position (clientId={clientId}, pos={position.transform.position})");
             return player;
         }
 
-        // Spawns a goalie at center ice (0, y, 0) facing +Z with the
-        // GoalieMeasure harness attached instead of GoalieAINew. Despawns
-        // any existing goalie first so the harness always runs on a clean
-        // slate. Skips PlayerPosition.Server_Claim — center ice isn't on
-        // a position and we don't want to occupy the real goalie slot.
         public static Player SpawnForMeasurement(string testName)
         {
             if (!NetworkManager.Singleton.IsServer) return null;
 
-            var playerManager = PlayerManager.Instance;
-            if (playerManager == null)
-            {
-                Debug.LogWarning("[GoalieMeasure] PlayerManager not ready");
-                return null;
-            }
-
-            // Clean slate: any existing goalie (real or prior measurement)
-            // is despawned first so we don't stack bots or hit the
-            // HasGoalieForTeam guard.
             DespawnAll();
-
-            // Y of ice surface — use any goalie PlayerPosition as reference.
-            // The X/Z of the goalie position transform sits on the goal
-            // mouth, but the Y matches the rink height we want.
-            var refPosition = FindGoaliePosition(PlayerTeam.Blue) ?? FindGoaliePosition(PlayerTeam.Red);
+            var refPosition = BotPlayerFactory.FindPosition(PlayerTeam.Blue, PlayerRole.Goalie) ?? BotPlayerFactory.FindPosition(PlayerTeam.Red, PlayerRole.Goalie);
             float yIce = refPosition != null ? refPosition.transform.position.y : 0f;
 
-            var prefab = Traverse.Create(playerManager).Field("playerPrefab").GetValue<Player>();
-            if (prefab == null)
-            {
-                Debug.LogError("[GoalieMeasure] playerPrefab missing");
-                return null;
-            }
-
-            var playerObj = UnityEngine.Object.Instantiate(prefab);
-            var netObj = playerObj.GetComponent<NetworkObject>();
             var clientId = GoalieRegistryNew.AllocateClientId();
-
-            netObj.SpawnWithOwnership(clientId, true);
-
-            var player = playerObj.GetComponent<Player>();
-            player.Username.Value = "demGoalieMeasure";
-            player.Number.Value = 99;
-            player.CustomizationState.Value = BotCustomization.BuildFromSettings();
-            player.Server_SetGameState(team: PlayerTeam.Blue, role: PlayerRole.Goalie);
+            var player = BotPlayerFactory.Spawn(clientId, "demGoalieMeasure", 99, PlayerTeam.Blue, PlayerRole.Goalie, BotCustomization.BuildFromSettings(), "[GoalieMeasure]");
+            if (player == null) return null;
 
             Vector3 spawnPos = new Vector3(0f, yIce, 0f);
             Quaternion spawnRot = Quaternion.LookRotation(Vector3.forward, Vector3.up);
-
             player.Server_SpawnCharacter(spawnPos, spawnRot, PlayerRole.Goalie);
-
             if (player.PlayerBody != null)
             {
-                player.PlayerBody.Server_Teleport(spawnPos, spawnRot);
-                player.PlayerBody.OnStandUp();
+                BotPlayerFactory.Teleport(player.PlayerBody, spawnPos, spawnRot);
+                BotPlayerFactory.StandUp(player.PlayerBody);
             }
-
             if (ConfigData.Instance.RandomizeBotAppearance)
-            {
-                player.CustomizationState.Value = BotCustomization.BuildRandom(player);
-            }
+                BotCustomization.ApplyRandom(player);
 
             var measure = player.gameObject.AddComponent<GoalieMeasure>();
             measure.ControlledPlayer = player;
             measure.TestName = testName;
-
             var topple = player.gameObject.AddComponent<BotTopplePreventer>();
             topple.Bind(player.PlayerBody);
-
-            // Same spawn-launch protection used by the other spawners. The
-            // settler re-enables GoalieMeasure when its 0.2s window expires;
-            // GoalieMeasure.OnEnable resets its settle clock so the full 1s
-            // measurement settle runs AFTER the settler has released.
             var settler = player.gameObject.AddComponent<BotSpawnSettler>();
             settler.Begin(player.PlayerBody?.Rigidbody, measure, 0.2f);
 
@@ -198,7 +107,6 @@ namespace PuckAIPractice.GoalieNew
                 Team = PlayerTeam.Blue,
                 ClientId = clientId,
             });
-
             Debug.Log($"[GoalieMeasure] Spawned at center ice for test '{testName}' (clientId={clientId})");
             return player;
         }
@@ -235,15 +143,11 @@ namespace PuckAIPractice.GoalieNew
             {
                 if (e.Player != null)
                 {
-                    var pos = FindGoaliePosition(e.Team);
+                    var pos = BotPlayerFactory.FindPosition(e.Team, PlayerRole.Goalie);
                     if (pos != null && pos.ClaimedByPlayer == e.Player)
-                    {
                         pos.Server_Unclaim();
-                    }
-                    e.Player.Server_DespawnCharacter();
                     e.Player.Server_SetGameState(team: PlayerTeam.None);
-                    PlayerManager.Instance.RemovePlayer(e.Player);
-                    e.Player.NetworkObject.Despawn(true);
+                    BotPlayerFactory.Despawn(e.Player, "[GoalieNew]");
                 }
                 GoalieRegistryNew.Unregister(e.ClientId);
                 Debug.Log($"[GoalieNew] Despawned {e.Team} goalie");
@@ -255,12 +159,6 @@ namespace PuckAIPractice.GoalieNew
                 GoalieRegistryNew.Unregister(e.ClientId);
                 return false;
             }
-        }
-
-        private static PlayerPosition FindGoaliePosition(PlayerTeam team)
-        {
-            return UnityEngine.Object.FindObjectsOfType<PlayerPosition>()
-                .FirstOrDefault(p => p.Team == team && p.Role == PlayerRole.Goalie);
         }
     }
 }

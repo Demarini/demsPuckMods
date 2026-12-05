@@ -52,9 +52,18 @@
     <Compile Include="Config\ModConfig.cs" />
     <Compile Include="Models\ModalDoc.cs" />
     <Compile Include="Models\ModalPrefs.cs" />
-    <Compile Include="Patches\PracticeModeDetector.cs" />
-    <Compile Include="Patches\UIChatControllerPatch.cs" />
+    <Compile Include="Patches\MotdChatPatch.cs" />
     <Compile Include="Singletons\ConfigData.cs" />
+    <!-- Shared helpers compiled into this assembly (the loader only loads the first DLL in the version folder) -->
+    <Compile Include="..\PuckUtilities\Shared\PuckSingletons.cs">
+      <Link>Shared\PuckSingletons.cs</Link>
+    </Compile>
+    <Compile Include="..\PuckUtilities\Shared\PuckChatCommands.cs">
+      <Link>Shared\PuckChatCommands.cs</Link>
+    </Compile>
+    <Compile Include="..\PuckUtilities\Shared\PuckPaths.cs">
+      <Link>Shared\PuckPaths.cs</Link>
+    </Compile>
     <Compile Include="MOTDInitialize.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Singletons\MOTDSettings.cs" />
@@ -70,7 +79,7 @@
   </ItemGroup>
   <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\MOTD</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\MOTD\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <MakeDir Directories="$(TargetDir)" />
     <!-- Copy the DLL -->

@@ -60,7 +60,7 @@
   </ItemGroup>
   <Target Name="PostBuildMoveDll" AfterTargets="Build" Condition="Exists('$(PuckInstallDir)')">
     <PropertyGroup>
-      <TargetDir>$(PuckInstallDir)\Plugins\TestProject</TargetDir>
+      <TargetDir>$(PuckInstallDir)\Plugins\TestProject\$(PuckBuildVersion)</TargetDir>
     </PropertyGroup>
     <MakeDir Directories="$(TargetDir)" />
     <!-- Copy the DLL -->

@@ -1,3 +1,4 @@
+using PuckShared;
 using System;
 using System.Reflection;
 using BanIdiots.Config;
@@ -43,7 +44,7 @@ namespace BanIdiots.Patches
                 Player player = ResolveSender(networkManager, rpcParams.Receive.SenderClientId);
                 if (player == null) return true;
 
-                string steamId = player.SteamId.Value.ToString();
+                string steamId = player.SteamId;
 
                 // Tell VoteGuard this player has actually spoken, which is what lifts the
                 // "silent newcomer" protection. Quick chat does not count - a canned
@@ -52,7 +53,7 @@ namespace BanIdiots.Patches
                 // talks is still known to have talked.
                 if (!isQuickChat) VoteGuard.OnPlayerSpoke(steamId);
                 if (ConfigData.Instance.IsExempt(steamId)) return true;
-                if (ConfigData.Instance.ExemptAdmins && player.AdminLevel.Value > 0) return true;
+                if (ConfigData.Instance.ExemptAdmins && player.AdminLevel > 0) return true;
 
                 WordMatch match = WordList.Match(content);
                 if (match == null) return true;

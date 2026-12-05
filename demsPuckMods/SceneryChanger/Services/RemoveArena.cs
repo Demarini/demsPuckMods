@@ -11,6 +11,24 @@ namespace SceneryChanger.Services
 {
     public class RemoveArena
     {
+        // B1551 added wall decoration to the stock hangar (string-scan of Puck_Data/level1: Advertisements,
+        // Banners, Decals, Frames). They are not children of "Hangar", so they survived the name lists and
+        // showed up inside custom arenas. Matched only for objects in the vanilla level scene, never for the
+        // custom map's own hierarchy, because names like "Frame" are far too generic to nuke globally.
+        private static readonly List<string> vanillaDecorationNames = new List<string>()
+        {
+        "Advertisements",
+        "Advertisement",
+        "Banners",
+        "Banner",
+        "Decals",
+        "Frames",
+        "Frame",
+        "Posters",
+        "Poster"
+        };
+        private const string VanillaLevelScene = "level_default";
+
         //Toaster da legend found these object names! Going through that scene hierarchy would have been a pain, ty!
         private static List<string> hangarObjectNames = new List<string>()
         {
@@ -33,19 +51,32 @@ namespace SceneryChanger.Services
         {
         "Pillars",
         "Glass",
+        // b1153: renamed alongside the "Boards"->"Barrier" layer change
+        // (confirmed via string scan of Puck_Data/level1)
+        "Barrier Pillars",
+        "Barrier Glass",
         };
 
         private static List<string> scoreboardObjectNames = new List<string>()
         {
         "scoreboard",
         "Scoreboard",
-        "Scoreboard (1)"
+        "Scoreboard (1)",
+        // b1153 names (confirmed via string scan of Puck_Data/level1)
+        "Scoreboard Blue",
+        "Scoreboard Red"
         };
 
         private static List<string> spectatorObjectNames = new List<string>()
         {
         "Spectator",
         "Spectator(Clone)",
+        // b1153: Spectator* classes renamed Crowd* — spawned members instantiate the
+        // "Crowd Member" prefab (confirmed via string scan of sharedassets0.assets).
+        "Crowd",
+        "Crowd(Clone)",
+        "Crowd Member",
+        "Crowd Member(Clone)",
         "spectator_booth",
         "Spectator Booth 1",
         "Spectator Booth 2",
@@ -80,7 +111,10 @@ namespace SceneryChanger.Services
             new Regex(@"^Reflection\s+Probe$", RegexOptions.IgnoreCase),
             new Regex(@"^Spectator\s+Camera\s+Spline$", RegexOptions.IgnoreCase),
             new Regex(@"^Spectator\s+Booth\s+\d+$", RegexOptions.IgnoreCase),
-            new Regex(@"^Scoreboard(\s*\(\d+\))?$", RegexOptions.IgnoreCase),
+            // b1117 Crowd renames — scene object names unverified, kept alongside the old ones
+            new Regex(@"^Crowd\s+Camera\s+Spline$", RegexOptions.IgnoreCase),
+            new Regex(@"^Crowd\s+Booth\s+\d+$", RegexOptions.IgnoreCase),
+            new Regex(@"^Scoreboard(\s+(Blue|Red))?(\s*\(\d+\))?$", RegexOptions.IgnoreCase),
         };
         private static List<GameObject> hangarObjects = new List<GameObject>();
         private static List<GameObject> spectatorObjects = new List<GameObject>();
@@ -114,6 +148,11 @@ namespace SceneryChanger.Services
                 {
                     hangarObjects.Add(gameObject);
                 }
+                else if (vanillaDecorationNames.Contains(gameObject.name) && gameObject.scene.IsValid() && gameObject.scene.name == VanillaLevelScene)
+                {
+                    hangarObjects.Add(gameObject);
+                    Debug.Log($"[RemoveArena] Vanilla decoration '{gameObject.name}' (parent '{gameObject.transform.parent?.name ?? "<root>"}') queued with the hangar");
+                }
                 if (glassObjectNames.Contains(gameObject.name))
                 {
                     glassObjects.Add(gameObject);
@@ -127,10 +166,13 @@ namespace SceneryChanger.Services
                     spectatorObjects.Add(gameObject);
                 }
             }
-            totalObjectList.AddRange(hangarObjects); 
-            //totalObjectList.AddRange(glassObjects); 
+            totalObjectList.AddRange(hangarObjects);
+            //totalObjectList.AddRange(glassObjects);
             totalObjectList.AddRange(scoreboardObjects);
             totalObjectList.AddRange(spectatorObjects);
+            // A zero here means the game renamed scene objects again (b1153 renamed
+            // Glass/Pillars to Barrier Glass/Barrier Pillars) — hide calls silently no-op.
+            Debug.Log($"[RemoveArena] Matched objects: hangar={hangarObjects.Count} glass={glassObjects.Count} scoreboard={scoreboardObjects.Count} spectator={spectatorObjects.Count}");
         }
         public static void HideEverythingExceptRink(Scene scene)
         {

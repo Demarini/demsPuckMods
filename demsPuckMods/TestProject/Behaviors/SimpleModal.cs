@@ -22,6 +22,7 @@ namespace MOTD.Behaviors
     {
         static GameObject _go;
         static Impl _impl;
+        public static bool IsInstalled => _impl != null;
 
         public static void Install()
         {
@@ -158,23 +159,12 @@ namespace MOTD.Behaviors
         Action _discordHandler;
         Action _actionHandler;
         string _closeBtnBaseText = "CLOSE";
-        static System.Reflection.PropertyInfo _uiMgrInstanceProp;
-        static System.Reflection.PropertyInfo _rootVeProp;
-
+        // B1494+: UIManager (Puck.UI) has no public Instance anymore; PuckSingletons reads the
+        // private singleton field. RootVisualElement is a public field, so the call is typed.
         static VisualElement GetUIRoot()
         {
-            if (_uiMgrInstanceProp == null)
-            {
-                var uiMgrType = HarmonyLib.AccessTools.TypeByName("UIManager");
-                if (uiMgrType == null) return null;
-                _uiMgrInstanceProp = uiMgrType.BaseType?.GetProperty("Instance",
-                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.FlattenHierarchy);
-                _rootVeProp = uiMgrType.GetProperty("RootVisualElement",
-                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            }
-            var instance = _uiMgrInstanceProp?.GetValue(null);
-            if (instance == null) return null;
-            return _rootVeProp?.GetValue(instance) as VisualElement;
+            var uiManager = PuckShared.PuckSingletons.Get<UIManager>();
+            return uiManager?.RootVisualElement;
         }
 
         void Awake()

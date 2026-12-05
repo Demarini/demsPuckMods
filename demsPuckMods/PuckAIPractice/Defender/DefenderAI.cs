@@ -260,7 +260,7 @@ namespace PuckAIPractice.Defender
         private void CreateDebugMarker()
         {
             debugMarker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            debugMarker.name = $"DefenderHomeMarker_{(ControlledPlayer != null ? ControlledPlayer.Username.Value.ToString() : "unknown")}";
+            debugMarker.name = $"DefenderHomeMarker_{(ControlledPlayer != null ? ControlledPlayer.Username.ToString() : "unknown")}";
             var col = debugMarker.GetComponent<Collider>();
             if (col != null) Destroy(col);
             // Default cylinder is 2 units tall, radius 0.5. Scale: thin pole 4m tall.
@@ -281,7 +281,7 @@ namespace PuckAIPractice.Defender
         // (local +Y → world ±X). For world Z, rotate 90° around X.
         private void CreateDebugRadiusLines()
         {
-            string botName = ControlledPlayer != null ? ControlledPlayer.Username.Value.ToString() : "unknown";
+            string botName = ControlledPlayer != null ? ControlledPlayer.Username.ToString() : "unknown";
 
             debugRadiusLineX = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             debugRadiusLineX.name = $"DefenderRadiusLineX_{botName}";
@@ -366,7 +366,7 @@ namespace PuckAIPractice.Defender
             var body = ControlledPlayer.PlayerBody;
             if (input == null || body == null) return;
 
-            var target = PlayerManager.Instance.GetPlayerByClientId(TargetClientId);
+            var target = PlayerRegistry.GetPlayerByClientId(TargetClientId);
 
             // Recompute the dynamic home (StaticHome + lateral shift toward player)
             // before any patrol/chase/zone logic reads HomePosition.
@@ -790,7 +790,7 @@ namespace PuckAIPractice.Defender
 
             UpdateChaseSlide(input, absAngle, cutDetected);
 
-            float stamina = body.Stamina.Value;
+            float stamina = body.Stamina;
             if (isSprinting)
             {
                 // Sprint during a slide is wasted — sliding kills traction.
@@ -1004,8 +1004,7 @@ namespace PuckAIPractice.Defender
 
         private Puck PickFocusPuck(Vector3 targetPos)
         {
-            if (PuckManager.Instance == null) return null;
-            var pucks = PuckManager.Instance.GetPucks(false);
+            var pucks = PuckRegistry.GetPucks(false);
             if (pucks == null || pucks.Count == 0) return null;
 
             Puck best = null;

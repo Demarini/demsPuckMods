@@ -1,10 +1,9 @@
+using System;
+using HarmonyLib;
+using UnityEngine;
+using demsInputControl.Logging;
 using demsInputControl.Singletons;
 using demsInputControl.Utils;
-using demsInputControl.Logging;
-using HarmonyLib;
-using System.Reflection;
-using Unity.Netcode;
-using UnityEngine;
 
 namespace demsInputControl.InputControl
 {
@@ -14,14 +13,13 @@ namespace demsInputControl.InputControl
 
         public static bool TryFind()
         {
-            foreach (var pb in UnityEngine.Object.FindObjectsOfType<PlayerBody>())
+            // B1494+: the static PlayerRegistry tracks the local player; no scene scan needed.
+            var body = PlayerRegistry.LocalPlayer?.PlayerBody;
+            if (body != null)
             {
-                if (pb?.Player != null && pb.Player.IsLocalPlayer)
-                {
-                    Cached = pb;
-                    InputControlLogger.Log(LogCategory.StopControl, $"[InputControl] Found local player: {pb.name}");
-                    return true;
-                }
+                Cached = body;
+                InputControlLogger.Log(LogCategory.StopControl, $"[InputControl] Found local player: {body.name}");
+                return true;
             }
             return false;
         }
@@ -35,12 +33,10 @@ namespace demsInputControl.InputControl
         public static bool LastForceStopInput = false;
         public static bool ShouldForceStopInput = false;
         public static StopDirection CurrentStopDirection = StopDirection.None;
+
         public static bool ShouldForceStopInputChanged
         {
-            get
-            {
-                return LastForceStopInput != ShouldForceStopInput;
-            }
+            get { return LastForceStopInput != ShouldForceStopInput; }
         }
 
         [HarmonyPatch(typeof(PlayerBody), "FixedUpdate")]
@@ -55,46 +51,52 @@ namespace demsInputControl.InputControl
             {
                 TimePassed += Time.fixedDeltaTime;
                 FixedUpdateCount++;
-                if (FixedUpdateCount > UpdatePerFrame)
-                {
-                    FixedUpdateCount = 0;
-                    if (__instance != null)
-                    {
-                        InputControlLogger.Log(LogCategory.StopControl, "Instance isn't null");
-                        if (__instance.Player != null)
-                        {
-                            if (__instance.Player.IsLocalPlayer)
-                            {
-                                LocalPlayerLocator.TryFind();
-                                if (__instance.Rigidbody == null)
-                                {
-                                    InputControlLogger.Log(LogCategory.StopControl, "Rigid Body Null");
-                                }
-                                else
-                                {
-                                    InputControlLogger.Log(LogCategory.StopControl, "Rigid Body Not Null");
-                                    InputControlLogger.Log(LogCategory.StopControl, $"Rigid Body Velo: {__instance.Rigidbody.linearVelocity}");
-                                }
-                                LocalVelocityTracker.Update(__instance);
-                                TimePassed = 0;
-                            }
-                            else
-                            {
-                                InputControlLogger.Log(LogCategory.StopControl, "Not Local Player");
-                            }
-                        }
-                        else
-                        {
-                            InputControlLogger.Log(LogCategory.StopControl, "Player Is Null");
-                        }
-                    }
-                    else
-                    {
-                        if (LocalPlayerLocator.Cached == null)
-                            LocalPlayerLocator.TryFind();
+                if (FixedUpdateCount <= UpdatePerFrame) return;
+                FixedUpdateCount = 0;
 
-                        LocalVelocityTracker.Update(__instance);
-                    }
+                if (__instance == null)
+                {
+                    if (LocalPlayerLocator.Cached == null)
+                        LocalPlayerLocator.TryFind();
+                    LocalVelocityTracker.Update(__instance);
+                    return;
+                }
+
+                // PlayerBody.Player is a plain field again in B1494+ but can still be null briefly after spawn.
+                var player = __instance.Player;
+                if (player == null)
+                {
+                    InputControlLogger.Log(LogCategory.StopControl, "Player Is Null");
+                    return;
+                }
+                if (!player.IsLocalPlayer)
+                    return;
+
+                LocalPlayerLocator.TryFind();
+                if (__instance.Rigidbody == null)
+                    InputControlLogger.Log(LogCategory.StopControl, "Rigid Body Null");
+                else
+                    InputControlLogger.Log(LogCategory.StopControl, $"Rigid Body Velo: {__instance.Rigidbody.linearVelocity}");
+                LocalVelocityTracker.Update(__instance);
+                TimePassed = 0;
+            }
+        }
+
+        /// <summary>
+        /// PlayerInput.Update runs UpdateInputs (reads the keyboard into *.ClientValue) and then
+        /// ClientTick (sends whatever HasChanged). Forcing the stop key on between those two steps
+        /// lets the game's own tick and latency simulator deliver it, instead of the mod sending
+        /// RPCs itself as it did before B1494.
+        /// </summary>
+        [HarmonyPatch(typeof(PlayerInput), "UpdateInputs")]
+        public static class PlayerInputUpdateInputsPatch
+        {
+            public static void Postfix(PlayerInput __instance)
+            {
+                if (IsAutoStopping && ShouldForceStopInput)
+                {
+                    LastForceStopInput = ShouldForceStopInput;
+                    __instance.StopInput.ClientValue = true;
                 }
             }
         }
@@ -104,7 +106,7 @@ namespace demsInputControl.InputControl
         {
             public static void Postfix(PlayerInput __instance)
             {
-                if (!StopOverridePatch.IsAutoStopping)
+                if (!IsAutoStopping)
                     return;
 
                 float localZVel = LocalVelocityTracker.LastLocalZVelocity;
@@ -113,12 +115,12 @@ namespace demsInputControl.InputControl
                 bool holdingForward = __instance.MoveInput.ClientValue.y > 0.15f;
                 bool holdingBackward = __instance.MoveInput.ClientValue.y < -0.15f;
                 bool almostStopped = Mathf.Abs(localZVel) < veloBeforeStopping;
+
                 switch (CurrentStopDirection)
                 {
                     case StopDirection.FromBackwardToForward:
                         clearStop = (localZVel > veloBeforeStopping && !holdingBackward) || (almostStopped && holdingForward);
                         break;
-
                     case StopDirection.FromForwardToBackward:
                         clearStop = (localZVel < veloBeforeStopping * -1 && !holdingForward) || (almostStopped && holdingBackward);
                         break;
@@ -127,10 +129,12 @@ namespace demsInputControl.InputControl
                     clearStop = true;
                 if (!holdingForward && !holdingBackward && almostStopped)
                     clearStop = true;
+
                 if (clearStop)
                 {
                     IsAutoStopping = false;
                     ShouldForceStopInput = false;
+                    LastForceStopInput = false;
                     CurrentStopDirection = StopDirection.None;
                     __instance.StopInput.ClientValue = false;
                 }
@@ -144,26 +148,31 @@ namespace demsInputControl.InputControl
             InputControlLogger.Log(LogCategory.StopControl, "[InputControl] MoveInputRPC");
             var forceStopConfig = ConfigData.Instance.ForceStopWhenChangingDirection;
             if (forceStopConfig == null) return true;
+            if (!forceStopConfig.ForceStopWhenBackwardsToForwards && !forceStopConfig.ForceStopWhenForwardsToBackwards) return true;
 
             InputControlLogger.Log(LogCategory.StopControl, $"Player Local Velocity Z {LocalVelocityTracker.LastLocalZVelocity}");
             Vector2 inputDir = new Vector2(
-                NetworkingUtils.DecompressShortToFloat(x, -1f, 1f),
-                NetworkingUtils.DecompressShortToFloat(y, -1f, 1f));
+                NetworkUtils.DecompressShortToFloat(x, -1f, 1f),
+                NetworkUtils.DecompressShortToFloat(y, -1f, 1f));
 
-            float tickRate = __instance.TickRate > 0 ? __instance.TickRate : 200;
+            // PlayerInput.TickRate is gone; inputs tick at the server frame rate the client was told about.
+            int frameRate = GlobalStateManager.Server.FrameRate;
+            float tickRate = frameRate > 0 ? frameRate : 200f;
             float tickInterval = 1f / tickRate;
             float now = Time.time;
+
             bool pressingForward = inputDir.y > 0.15f;
             bool pressingBackward = inputDir.y < -0.15f;
             float localZVelocity = LocalVelocityTracker.LastLocalZVelocity;
             bool movingBackwards = localZVelocity < -0.15f;
             bool movingForwards = localZVelocity > 0.15f;
-            bool shouldStop =
-                (ConfigData.Instance.ForceStopWhenChangingDirection.ForceStopWhenBackwardsToForwards && movingBackwards && pressingForward) ||
-                (ConfigData.Instance.ForceStopWhenChangingDirection.ForceStopWhenForwardsToBackwards && movingForwards && pressingBackward);
 
+            bool shouldStop =
+                (forceStopConfig.ForceStopWhenBackwardsToForwards && movingBackwards && pressingForward) ||
+                (forceStopConfig.ForceStopWhenForwardsToBackwards && movingForwards && pressingBackward);
             InputControlLogger.Log(LogCategory.StopControl, $"Player Input Dir Y {inputDir.y}");
             InputControlLogger.Log(LogCategory.StopControl, $"Should Stop {shouldStop}");
+
             const float AutoStopTriggerMinSpeed = 1.0f;
             if (Mathf.Abs(localZVelocity) < AutoStopTriggerMinSpeed)
                 shouldStop = false;
@@ -173,51 +182,27 @@ namespace demsInputControl.InputControl
                 if (now - lastStopTime >= tickInterval)
                 {
                     ShouldForceStopInput = true;
-                    InputControlLogger.Log(LogCategory.StopControl, "ShoudlForceStopInput True");
+                    InputControlLogger.Log(LogCategory.StopControl, "ShouldForceStopInput True");
                     if (movingBackwards && pressingForward)
                         CurrentStopDirection = StopDirection.FromBackwardToForward;
                     else if (movingForwards && pressingBackward)
                         CurrentStopDirection = StopDirection.FromForwardToBackward;
                     else
                         CurrentStopDirection = StopDirection.None;
-
                     __instance.StopInput.ClientValue = true;
                     lastStopTime = now;
                     IsAutoStopping = true;
                 }
             }
-            else
+            else if (IsAutoStopping)
             {
-                if (IsAutoStopping)
-                {
-                    IsAutoStopping = false;
-                    ShouldForceStopInput = false;
-                    CurrentStopDirection = StopDirection.None;
-                    __instance.StopInput.ClientValue = false;
-                }
+                IsAutoStopping = false;
+                ShouldForceStopInput = false;
+                LastForceStopInput = false;
+                CurrentStopDirection = StopDirection.None;
+                __instance.StopInput.ClientValue = false;
             }
-
             return true;
-        }
-
-        [HarmonyPatch(typeof(PlayerInput), "Client_StopInputRpc")]
-        [HarmonyPrefix]
-        public static bool Prefix(PlayerInput __instance, bool value)
-        {
-            return true;
-        }
-    }
-
-    [HarmonyPatch(typeof(PlayerBody), "HandleInputs")]
-    public static class HandleInputsLoggerPatch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(PlayerBody __instance)
-        {
-            var movement = __instance.Movement;
-            if (movement == null) return;
-
-            Vector3 velocity = movement.Rigidbody?.linearVelocity ?? Vector3.zero;
         }
     }
 

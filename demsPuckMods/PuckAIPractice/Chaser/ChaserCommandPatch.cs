@@ -1,59 +1,45 @@
-using HarmonyLib;
 using System;
 using System.Collections.Generic;
+using PuckAIPractice.Utilities;
+using PuckShared;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace PuckAIPractice.Chaser
 {
-    [HarmonyPatch]
-    public static class ChaserCommandPatch
+    /// <summary>/chaser &lt;LW|C|RW|LD|RD&gt; | /chaser clear [position]. Host only. (ChatCommand registration, B1494+.)</summary>
+    public static class ChaserCommands
     {
         private static readonly HashSet<string> AllowedPositions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "LW", "C", "RW", "LD", "RD"
         };
 
-        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
-        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
-        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
-        // builds (GameModeManager.RegisterGameModes registers exactly these two).
-        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        public static void Register()
         {
-            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
-            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            PuckChatCommands.Register(new ChatCommand(new[] { "/chaser" }, "<LW|C|RW|LD|RD> | clear [position]",
+                "Spawn a puck-chasing bot opposite you (host only)", Run, PlayerPermission.Everyone, 0));
         }
 
-        [HarmonyPrefix]
-        public static bool Prefix(Dictionary<string, object> message)
+        static void Run(Player player, string[] args)
         {
-            var command = (string)message["command"];
-            if (command != "/chaser") return true;
-
-            // Host-only — random clients shouldn't be able to spawn bots on
-            // a real server. The host (LocalClientId on the server) is the
-            // only one with permission.
             var nm = NetworkManager.Singleton;
-            var senderId = (ulong)message["clientId"];
+            ulong senderId = player.OwnerClientId;
             if (nm == null || !nm.IsServer || senderId != nm.LocalClientId)
             {
                 Debug.Log($"[Chaser] /chaser ignored: caller {senderId} is not host");
-                return false;
+                return;
             }
-
             Debug.Log("[Chaser] /chaser received");
 
-            var args = (string[])message["args"];
             if (args == null || args.Length < 1)
             {
-                Debug.Log("[Chaser] usage: /chaser <LW|C|RW|LD|RD> | /chaser clear [position]");
-                return false;
+                // Legacy no-arg form: one chaser attacker for blue (what ProcessChatCommands used to do).
+                BotSpawning.SpawnChaser(PlayerTeam.Blue, PlayerRole.Attacker);
+                return;
             }
 
             var first = args[0].ToUpperInvariant();
-
             if (first == "CLEAR")
             {
                 if (args.Length >= 2)
@@ -62,7 +48,7 @@ namespace PuckAIPractice.Chaser
                     if (!AllowedPositions.Contains(targetPos))
                     {
                         Debug.Log($"[Chaser] invalid position '{args[1]}'. Allowed: LW, C, RW, LD, RD");
-                        return false;
+                        return;
                     }
                     ChaserSpawner.DespawnAt(targetPos);
                 }
@@ -70,22 +56,18 @@ namespace PuckAIPractice.Chaser
                 {
                     ChaserSpawner.DespawnAll();
                 }
-                return false;
+                return;
             }
 
             if (!AllowedPositions.Contains(first))
             {
                 Debug.Log($"[Chaser] invalid position '{args[0]}'. Allowed: LW, C, RW, LD, RD");
-                return false;
+                return;
             }
 
-            var callerId = (ulong)message["clientId"];
-            var caller = PlayerManager.Instance.GetPlayerByClientId(callerId);
-            var callerTeam = caller != null ? caller.Team : PlayerTeam.Blue;
+            var callerTeam = player.Team;
             var botTeam = (callerTeam == PlayerTeam.Red) ? PlayerTeam.Blue : PlayerTeam.Red;
-
-            ChaserSpawner.Spawn(botTeam, first, callerId);
-            return false;
+            ChaserSpawner.Spawn(botTeam, first, senderId);
         }
     }
 }

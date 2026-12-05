@@ -17,21 +17,53 @@ namespace SceneryChanger.Services
             var res = new BundleResolveResult();
             if (string.IsNullOrWhiteSpace(bundleName) || string.IsNullOrWhiteSpace(dllDir)) return res;
 
-            // Folders to search:
-            // 1) <dllDir>/AssetBundles
-            // 2) <dllDir>/../*/AssetBundles
+            // Folders to search, in order:
+            // 1) <dllDir>/AssetBundles                      (bundles shipped with this mod)
+            // 2) <modRoot>/AssetBundles                     (mod root above the B<version> folder)
+            // 3) <modRoot>/../*/AssetBundles and <modRoot>/../*/B*/AssetBundles
+            //    (sibling plugins / workshop items such as SceneryMaps; since B1494 an item's content
+            //     may sit in its own B<version> folder)
+            // 4) <SteamLibrary>/steamapps/workshop/content/2994020/*/(B*/)AssetBundles
+            //    (workshop items while this mod runs from Plugins/ for dev testing)
+            // Before B1494 the DLL sat in the item root, so "<dllDir>/../*" was the item list; with the DLL
+            // in <item>/B1551/ that walk only saw the version folder and other items' maps were invisible.
             var folders = new List<string>();
+            void AddBundleFolders(string owner)
+            {
+                if (string.IsNullOrEmpty(owner) || !Directory.Exists(owner)) return;
+                var ab = Path.Combine(owner, "AssetBundles");
+                if (Directory.Exists(ab) && !folders.Contains(ab)) folders.Add(ab);
+                foreach (var version in SafeGetDirectories(owner))
+                {
+                    var name = Path.GetFileName(version);
+                    if (name.Length < 2 || (name[0] != 'B' && name[0] != 'b') || !name.Substring(1).All(char.IsDigit)) continue;
+                    var vab = Path.Combine(version, "AssetBundles");
+                    if (Directory.Exists(vab) && !folders.Contains(vab)) folders.Add(vab);
+                }
+            }
+            void AddSiblings(string containerDir)
+            {
+                if (string.IsNullOrEmpty(containerDir) || !Directory.Exists(containerDir)) return;
+                foreach (var child in SafeGetDirectories(containerDir)) AddBundleFolders(child);
+            }
+
             var localAB = Path.Combine(dllDir, "AssetBundles");
             if (Directory.Exists(localAB)) folders.Add(localAB);
 
-            var parent = Directory.GetParent(dllDir)?.FullName;
-            if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
+            string modRoot = PuckShared.PuckPaths.ModRootDir;
+            AddBundleFolders(modRoot);
+            AddSiblings(Directory.GetParent(modRoot)?.FullName);
+
+            try
             {
-                foreach (var child in SafeGetDirectories(parent))
-                {
-                    var abFolder = Path.Combine(child, "AssetBundles");
-                    if (Directory.Exists(abFolder)) folders.Add(abFolder);
-                }
+                // <game>/../../workshop/content/2994020 for the client; <server>/steamapps/workshop/content/2994020 on a dedicated box
+                string gameDir = PuckShared.PuckPaths.GameDir;
+                AddSiblings(Path.GetFullPath(Path.Combine(gameDir, "..", "..", "workshop", "content", "2994020")));
+                AddSiblings(Path.Combine(gameDir, "steamapps", "workshop", "content", "2994020"));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[BundleResolver] workshop dir probe failed: {e.Message}");
             }
 
             // Build candidate names in *preference order*

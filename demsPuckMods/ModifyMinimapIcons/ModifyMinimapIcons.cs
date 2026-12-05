@@ -1,8 +1,8 @@
 using HarmonyLib;
-using Newtonsoft.Json;
+using PuckShared;
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -19,214 +19,140 @@ namespace ModifyMinimapIcons
         }
     }
 
+    /// <summary>
+    /// Runs after UIMinimap.Update (B1494+, Puck.UI). The game translates each player row's Root and
+    /// rotates its Body every tick; we only tint and scale the Body, and repaint the puck dot.
+    /// </summary>
     [HarmonyPatch(typeof(UIMinimap), "Update")]
     public static class MinimapPlayerIconPatch
     {
-        private static int lastMinimapId = -1;
-        private static object CachedLocalPlayer;
-        private static readonly Dictionary<ulong, int> pendingRemovals = new Dictionary<ulong, int>();
+        private static UIMinimap lastMinimap;
+        private static PlayerBody cachedLocalBody;
+
+        // Puck dots are painted with generateVisualContent (black circle) rather than a background
+        // color, so recoloring means swapping in our own painter once per element.
+        private static readonly ConditionalWeakTable<VisualElement, object> paintedPucks = new ConditionalWeakTable<VisualElement, object>();
 
         public static void ResetCache()
         {
-            CachedLocalPlayer = null;
-            pendingRemovals.Clear();
+            cachedLocalBody = null;
         }
 
-        // Returns the IDictionary entry key (PlayerBody object) matching local client.
-        // b897: PlayerBody.Player is now a property that lazily resolves NetworkObjectReference
-        // and returns null until the sync completes. PlayerBody itself is a NetworkBehaviour, so
-        // its OwnerClientId is valid from spawn — use it directly instead of .Player.OwnerClientId.
-        private static object FindLocalPlayer(IDictionary playerMap)
+        private static PlayerBody FindLocalBody(UIMinimap minimap)
         {
+            if (NetworkManager.Singleton == null) return null;
             ulong localId = NetworkManager.Singleton.LocalClientId;
+            if (cachedLocalBody != null && cachedLocalBody.OwnerClientId == localId) return cachedLocalBody;
 
-            var cachedNb = CachedLocalPlayer as NetworkBehaviour;
-            if (cachedNb == null || cachedNb.OwnerClientId != localId)
-                CachedLocalPlayer = null;
-
-            foreach (DictionaryEntry entry in playerMap)
+            // PlayerBody is a NetworkBehaviour, so OwnerClientId is valid from spawn even while
+            // PlayerBody.Player is still null (see b897 notes).
+            cachedLocalBody = null;
+            foreach (var row in PuckMinimap.PlayerRows(minimap))
             {
-                var nb = entry.Key as NetworkBehaviour;
-                if (nb != null && nb.OwnerClientId == localId)
-                {
-                    if (CachedLocalPlayer != entry.Key)
-                        CachedLocalPlayer = entry.Key;
-                    return CachedLocalPlayer;
-                }
+                if (row.PlayerBody.OwnerClientId == localId) { cachedLocalBody = row.PlayerBody; break; }
             }
-
-            CachedLocalPlayer = null;
-            return null;
+            return cachedLocalBody;
         }
 
-        // b897 fallback: try the .Player property/field first, then PlayerManager lookup by
-        // OwnerClientId. Returns null only if the player truly can't be resolved.
-        private static Player ResolvePlayer(object playerBodyObj)
+        private static Player ResolvePlayer(PlayerBody body)
         {
-            var p = Traverse.Create(playerBodyObj).Property("Player").GetValue<Player>();
-            if (p != null) return p;
-            p = Traverse.Create(playerBodyObj).Field("Player").GetValue<Player>();
-            if (p != null) return p;
-            var nb = playerBodyObj as NetworkBehaviour;
-            var pm = MonoBehaviourSingleton<PlayerManager>.Instance;
-            if (nb != null && pm != null)
-                return pm.GetPlayerByClientId(nb.OwnerClientId);
-            return null;
+            return body.Player ?? PlayerRegistry.GetPlayerByClientId(body.OwnerClientId);
         }
 
         [HarmonyPostfix]
         public static void Postfix(UIMinimap __instance)
         {
-            if (__instance.GetInstanceID() != lastMinimapId)
+            if (!ReferenceEquals(__instance, lastMinimap))
             {
-                lastMinimapId = __instance.GetInstanceID();
-                CachedLocalPlayer = null;
-                pendingRemovals.Clear();
+                lastMinimap = __instance;
+                cachedLocalBody = null;
             }
-
             var cfg = ConfigData.Instance;
+            float minimapScale = MinimapValues.CurrentScale > 0f ? MinimapValues.CurrentScale : 1f;
 
-            // Dictionary<PlayerBody, VisualElement> — accessed via IDictionary so the patch class
-            // doesn't need a compile-time PlayerBody type reference.
-            var playerMap = Traverse.Create(__instance).Field("playerBodyVisualElementMap").GetValue<object>() as IDictionary;
-            var puckMap   = Traverse.Create(__instance).Field("puckVisualElementMap").GetValue<object>() as IDictionary;
+            PlayerBody localBody = FindLocalBody(__instance);
+            PlayerTeam localTeam = PuckMinimap.LocalTeam;
+            bool isSpectator = localTeam != PlayerTeam.Red && localTeam != PlayerTeam.Blue;
 
-            if (playerMap == null || playerMap.Count == 0)
+            foreach (var row in PuckMinimap.PlayerRows(__instance))
             {
-                CachedLocalPlayer = null;
-                pendingRemovals.Clear();
-                return;
-            }
-
-            foreach (DictionaryEntry entry in playerMap)
-            {
-                var playerBodyObj = entry.Key;
-                var icon = entry.Value as VisualElement;
-                var nb = playerBodyObj as NetworkBehaviour;
-                var pbComp = playerBodyObj as Component;
-
-                if (nb == null || pbComp?.transform == null || icon == null || icon.panel == null)
-                {
-                    ulong id = nb?.OwnerClientId ?? 0;
-                    if (!pendingRemovals.ContainsKey(id)) pendingRemovals[id] = 0;
-                    pendingRemovals[id]++;
-                }
-                else
-                {
-                    ulong id = nb.OwnerClientId;
-                    if (pendingRemovals.ContainsKey(id)) pendingRemovals.Remove(id);
-                }
-            }
-
-            object localPlayerObj = FindLocalPlayer(playerMap);
-            if (localPlayerObj == null || NetworkManager.Singleton == null)
-            {
-                CachedLocalPlayer = null;
-                return;
-            }
-
-            bool isSpectator = (__instance.Team != PlayerTeam.Red && __instance.Team != PlayerTeam.Blue);
-
-            foreach (DictionaryEntry entry in playerMap)
-            {
-                var playerBodyObj = entry.Key;
-                var icon = entry.Value as VisualElement;
-                var nbEntry = playerBodyObj as NetworkBehaviour;
-
-                if (nbEntry == null || icon == null || icon.panel == null) continue;
-
-                VisualElement body = icon.Query<VisualElement>("Body");
+                var body = row.Body;
                 if (body == null || body.panel == null) continue;
 
                 var texture = body.resolvedStyle.backgroundImage.texture;
                 if (texture != null) body.style.backgroundImage = new StyleBackground(texture);
 
-                bool isLocal = (playerBodyObj == localPlayerObj);
-
-                // Team is derived from the Player; if Player can't be resolved (e.g. AI bot
-                // with no real Player NetworkObject), skip team-dependent styling for that icon.
-                var player = ResolvePlayer(playerBodyObj);
-                if (player == null && !isLocal) continue;
+                bool isLocal = localBody != null && ReferenceEquals(row.PlayerBody, localBody);
+                var player = ResolvePlayer(row.PlayerBody);
+                if (player == null && !isLocal) continue; // bots without a Player: leave the game's styling
                 PlayerTeam targetTeam = player != null ? player.Team : PlayerTeam.None;
-                float finalScale = 1f;
 
+                float finalScale = 1f;
                 if (isLocal)
                 {
                     if (cfg.usePlayerColor)
                         body.style.unityBackgroundImageTintColor = new StyleColor(ConfigData.HexToColor(cfg.playerColor));
                     finalScale = cfg.playerScalingFactor;
                     if (cfg.pulsePlayerIcon)
-                    {
-                        float pulse = (Mathf.Sin(Time.time * cfg.playerPulseSpeed) + 1f) * 0.5f;
-                        finalScale += pulse * cfg.playerPulseStrength;
-                    }
+                        finalScale += Pulse(cfg.playerPulseSpeed) * cfg.playerPulseStrength;
                 }
                 else if (isSpectator)
                 {
-                    Color teamColor = (targetTeam == PlayerTeam.Red)
-                        ? ConfigData.HexToColor(cfg.redTeamColor)
-                        : ConfigData.HexToColor(cfg.blueTeamColor);
-                    body.style.unityBackgroundImageTintColor = new StyleColor(teamColor);
-                    finalScale = (targetTeam == PlayerTeam.Red ? cfg.teamScalingFactor : cfg.opponentScalingFactor);
+                    body.style.unityBackgroundImageTintColor = new StyleColor(TeamFallbackColor(cfg, targetTeam));
+                    finalScale = targetTeam == PlayerTeam.Red ? cfg.teamScalingFactor : cfg.opponentScalingFactor;
+                }
+                else if (targetTeam == localTeam)
+                {
+                    body.style.unityBackgroundImageTintColor = new StyleColor(cfg.useTeamColor
+                        ? ConfigData.HexToColor(cfg.teamColor)
+                        : TeamFallbackColor(cfg, localTeam));
+                    finalScale = cfg.teamScalingFactor;
+                    if (cfg.pulseTeamIcon)
+                        finalScale += Pulse(cfg.teamPulseSpeed) * cfg.teamPulseStrength;
                 }
                 else
                 {
-                    if (targetTeam == __instance.Team)
-                    {
-                        if (cfg.useTeamColor)
-                            body.style.unityBackgroundImageTintColor = new StyleColor(ConfigData.HexToColor(cfg.teamColor));
-                        else
-                        {
-                            Color fallback = (__instance.Team == PlayerTeam.Red)
-                                ? ConfigData.HexToColor(cfg.redTeamColor)
-                                : ConfigData.HexToColor(cfg.blueTeamColor);
-                            body.style.unityBackgroundImageTintColor = new StyleColor(fallback);
-                        }
-                        finalScale = cfg.teamScalingFactor;
-                        if (cfg.pulseTeamIcon)
-                        {
-                            float pulse = (Mathf.Sin(Time.time * cfg.teamPulseSpeed) + 1f) * 0.5f;
-                            finalScale += pulse * cfg.teamPulseStrength;
-                        }
-                    }
-                    else
-                    {
-                        if (cfg.useOpponentColor)
-                            body.style.unityBackgroundImageTintColor = new StyleColor(ConfigData.HexToColor(cfg.opponentColor));
-                        else
-                        {
-                            Color fallback = (targetTeam == PlayerTeam.Red)
-                                ? ConfigData.HexToColor(cfg.redTeamColor)
-                                : ConfigData.HexToColor(cfg.blueTeamColor);
-                            body.style.unityBackgroundImageTintColor = new StyleColor(fallback);
-                        }
-                        finalScale = cfg.opponentScalingFactor;
-                        if (cfg.pulseOpponentIcon)
-                        {
-                            float pulse = (Mathf.Sin(Time.time * cfg.opponentPulseSpeed) + 1f) * 0.5f;
-                            finalScale += pulse * cfg.opponentPulseStrength;
-                        }
-                    }
+                    body.style.unityBackgroundImageTintColor = new StyleColor(cfg.useOpponentColor
+                        ? ConfigData.HexToColor(cfg.opponentColor)
+                        : TeamFallbackColor(cfg, targetTeam));
+                    finalScale = cfg.opponentScalingFactor;
+                    if (cfg.pulseOpponentIcon)
+                        finalScale += Pulse(cfg.opponentPulseSpeed) * cfg.opponentPulseStrength;
                 }
 
-                float minimapScale = MinimapValues.CurrentScale;
-                // b897: use modern style.scale API. The obsolete VisualElement.transform.scale
-                // path may no-op in this Unity version.
-                body.style.scale = new StyleScale(new Scale(new Vector3(finalScale * minimapScale, finalScale * minimapScale, 1f)));
+                float s = cfg.scaleWithMinimap ? finalScale * minimapScale : finalScale;
+                body.style.scale = new StyleScale(new Scale(new Vector3(s, s, 1f)));
             }
 
-            if (puckMap != null)
+            Color puckColor = ConfigData.HexToColor(cfg.puckColor);
+            foreach (var puckRow in PuckMinimap.PuckRows(__instance))
             {
-                foreach (DictionaryEntry entry in puckMap)
+                var root = puckRow.Value;
+                var dot = root.Q(null, "minimapPuck") ?? root;
+                if (!paintedPucks.TryGetValue(dot, out _))
                 {
-                    var puck = entry.Key as Puck;
-                    var value = entry.Value as VisualElement;
-                    if (puck == null || value == null) continue;
-                    float minimapScale = MinimapValues.CurrentScale;
-                    value.style.scale = new StyleScale(new Scale(new Vector3(cfg.puckScale * .9f * minimapScale, cfg.puckScale * minimapScale, 1f)));
-                    value.style.backgroundColor = new StyleColor(ConfigData.HexToColor(cfg.puckColor));
+                    paintedPucks.Add(dot, null);
+                    dot.generateVisualContent = ctx => DrawPuckDot(ctx, puckColor);
                 }
+                dot.MarkDirtyRepaint();
+                float ps = cfg.scaleWithMinimap ? cfg.puckScale * minimapScale : cfg.puckScale;
+                root.style.scale = new StyleScale(new Scale(new Vector3(ps * 0.9f, ps, 1f)));
             }
+        }
+
+        private static float Pulse(float speed) => (Mathf.Sin(Time.time * speed) + 1f) * 0.5f;
+
+        private static Color TeamFallbackColor(ConfigData cfg, PlayerTeam team)
+        {
+            return ConfigData.HexToColor(team == PlayerTeam.Red ? cfg.redTeamColor : cfg.blueTeamColor);
+        }
+
+        private static void DrawPuckDot(MeshGenerationContext context, Color color)
+        {
+            Rect rect = context.visualElement.contentRect;
+            if (rect.width <= 0f || rect.height <= 0f) return;
+            // Same shape the game draws (UIUtils.FillCircle), configured color.
+            UIUtils.FillCircle(context.painter2D, rect.center, Mathf.Min(rect.width, rect.height) / 2f, color);
         }
     }
 
@@ -236,26 +162,25 @@ namespace ModifyMinimapIcons
 
         public bool OnEnable()
         {
-            ModConfig.Initialize();
-            ConfigData.Load();
             try
             {
+                ModConfig.Initialize();
+                ConfigData.Load();
                 harmony.PatchAll();
                 Debug.Log("[ModifyMinimapIcons] Enabled");
+                return true;
             }
             catch (Exception e)
             {
-                // Surface failures explicitly — the previous silent catch hid the b897 PlayerBody.Player
-                // regression for an entire game build. Don't go back to swallowing.
-                Debug.LogError("[ModifyMinimapIcons] PatchAll failed: " + e);
+                // Surface failures explicitly — a silent catch hid the b897 PlayerBody.Player regression for a whole build.
+                Debug.LogError("[ModifyMinimapIcons] OnEnable failed: " + e);
                 return false;
             }
-            return true;
         }
 
         public bool OnDisable()
         {
-            try { harmony.UnpatchSelf(); }
+            try { harmony.UnpatchSelf(); MinimapPlayerIconPatch.ResetCache(); }
             catch (Exception e) { Debug.LogError("[ModifyMinimapIcons] UnpatchSelf failed: " + e); return false; }
             return true;
         }

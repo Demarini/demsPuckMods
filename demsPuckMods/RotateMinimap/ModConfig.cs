@@ -1,11 +1,9 @@
-﻿
 using System.IO;
-using System.Reflection;
 using Newtonsoft.Json;
+using PuckShared;
 
 namespace RotateMinimap
 {
-
     public class ConfigData
     {
         private static ConfigData _instance;
@@ -19,7 +17,9 @@ namespace RotateMinimap
                 return _instance;
             }
         }
+
         private static string ConfigPath => ModConfig.ConfigPath;
+
         public static void Load()
         {
             if (!File.Exists(ConfigPath))
@@ -27,10 +27,9 @@ namespace RotateMinimap
                 // If missing, let ModConfig handle initialization
                 ModConfig.Initialize();
             }
-
             try
             {
-                _instance = JsonConvert.DeserializeObject<ConfigData>(File.ReadAllText(ConfigPath));
+                _instance = JsonConvert.DeserializeObject<ConfigData>(File.ReadAllText(ConfigPath)) ?? new ConfigData();
             }
             catch
             {
@@ -39,14 +38,15 @@ namespace RotateMinimap
                 Save();
             }
         }
+
         public static void Save()
         {
             if (_instance == null)
                 return;
-
             string json = JsonConvert.SerializeObject(_instance, Formatting.Indented);
             File.WriteAllText(ConfigPath, json);
         }
+
         public bool CenterOnPlayer { get; set; }
     }
 
@@ -56,33 +56,22 @@ namespace RotateMinimap
 
         public static void Initialize()
         {
-            // Hardcode the game directory (Steam always puts it here for this title)
-            string steamLibrary = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), @"..\..\..\.."));
-            string gameDir = Path.Combine(steamLibrary, "common", "Puck");
-
-            // Make sure the config directory exists
-            string configDir = Path.Combine(gameDir, "config");
+            // Game dir comes from Application.dataPath (PuckPaths); walking "..\..\..\.." up from the DLL
+            // stopped working once the mod lived in the workshop folder / B<version> subfolder.
+            string configDir = PuckPaths.ConfigDir;
             if (!Directory.Exists(configDir))
                 Directory.CreateDirectory(configDir);
 
-            // The final config path where we will load/save settings
             ConfigPath = Path.Combine(configDir, "RotateMinimapConfig.json");
 
-            // Default config shipped with the mod (inside Workshop folder, next to DLL)
-            string defaultConfig = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "RotateMinimapConfig.json");
-
-            // If the config doesn't exist in <Puck>/config, copy the default one
+            // Default config shipped with the mod, next to the DLL
+            string defaultConfig = Path.Combine(PuckPaths.ModDir, "RotateMinimapConfig.json");
             if (!File.Exists(ConfigPath))
             {
                 if (File.Exists(defaultConfig))
-                {
                     File.Copy(defaultConfig, ConfigPath);
-                }
                 else
-                {
-                    // Generate a basic one if no default is present
                     File.WriteAllText(ConfigPath, "{ \"centerOnPlayer\": true }");
-                }
             }
         }
 
@@ -90,7 +79,6 @@ namespace RotateMinimap
         {
             if (!File.Exists(ConfigPath))
                 Initialize();
-
             return File.ReadAllText(ConfigPath);
         }
 

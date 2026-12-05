@@ -1,13 +1,10 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
+using PuckShared;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using UnityEngine;
 using PuckAIPractice.Singletons;
+
 namespace PuckAIPractice.Config
 {
     public static class ModConfig
@@ -18,14 +15,12 @@ namespace PuckAIPractice.Config
         {
             try
             {
-                string assemblyPath = Assembly.GetExecutingAssembly().Location;
-                Debug.Log($"[PuckAIPractice] Mod assembly path: {assemblyPath}");
-                Debug.Log("-----");
-                string steamLibrary = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(assemblyPath), @"..\..\..\.."));
-                string gameDir = Path.Combine(steamLibrary, "common", "Puck");
-                Debug.Log($"[PuckAIPractice] Resolved gameDir: {gameDir}");
-
-                string configDir = Path.Combine(gameDir, "config");
+                // Game dir via Application.dataPath (PuckPaths). The old "..\..\..\.." walk from the DLL
+                // created literal backslash directories on Linux servers and breaks again now that the DLL
+                // lives in <mod>/B1551/ (Plugins or workshop alike).
+                string configDir = PuckPaths.ConfigDir;
+                Debug.Log($"[PuckAIPractice] Mod dir: {PuckPaths.ModDir}");
+                Debug.Log($"[PuckAIPractice] Config dir: {configDir}");
                 if (!Directory.Exists(configDir))
                 {
                     Debug.Log("[PuckAIPractice] Creating config directory...");
@@ -35,9 +30,8 @@ namespace PuckAIPractice.Config
                 ConfigPath = Path.Combine(configDir, "PuckAIPracticeConfig.json");
                 Debug.Log($"[PuckAIPractice] Final ConfigPath: {ConfigPath}");
 
-                string defaultConfig = Path.Combine(Path.GetDirectoryName(assemblyPath), "PuckAIPracticeConfig.json");
+                string defaultConfig = Path.Combine(PuckPaths.ModDir, "PuckAIPracticeConfig.json");
                 Debug.Log($"[PuckAIPractice] Looking for default config at: {defaultConfig}");
-
                 if (!File.Exists(ConfigPath))
                 {
                     if (File.Exists(defaultConfig))

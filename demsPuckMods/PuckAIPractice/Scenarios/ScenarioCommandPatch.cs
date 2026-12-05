@@ -1,69 +1,51 @@
-using HarmonyLib;
-using System.Collections.Generic;
+using System;
+using PuckShared;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace PuckAIPractice.Scenarios
 {
-    [HarmonyPatch]
-    public static class ScenarioCommandPatch
+    /// <summary>/scenario &lt;name&gt; [args] | /scenario stop; /sr (restart). Host only. (ChatCommand registration, B1494+.)</summary>
+    public static class ScenarioCommands
     {
-        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
-        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
-        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
-        // builds (GameModeManager.RegisterGameModes registers exactly these two).
-        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        public static void Register()
         {
-            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
-            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            PuckChatCommands.Register(new ChatCommand(new[] { "/scenario" }, "<rush|gauntlet|gauntletchallenge> [args] | stop",
+                "Start or stop a practice scenario (host only)", RunScenario, PlayerPermission.Everyone, 1));
+            PuckChatCommands.Register(new ChatCommand(new[] { "/sr" }, "",
+                "Restart the last practice scenario (host only)", RunRestart, PlayerPermission.Everyone, 0));
         }
 
-        [HarmonyPrefix]
-        public static bool Prefix(Dictionary<string, object> message)
+        static bool IsHost(Player player, string command)
         {
-            var command = (string)message["command"];
-            var callerId = (ulong)message["clientId"];
-
-            // /scenario gauntlet would tear down the rink in a live match —
-            // host-only for both /scenario and /sr.
-            bool isOurCommand = (command == "/sr") || (command == "/scenario");
-            if (!isOurCommand) return true;
-
             var nm = NetworkManager.Singleton;
-            if (nm == null || !nm.IsServer || callerId != nm.LocalClientId)
+            if (nm == null || !nm.IsServer || player.OwnerClientId != nm.LocalClientId)
             {
-                Debug.Log($"[Scenario] '{command}' ignored: caller {callerId} is not host");
+                Debug.Log($"[Scenario] '{command}' ignored: caller {player.OwnerClientId} is not host");
                 return false;
             }
+            return true;
+        }
 
-            if (command == "/sr")
-            {
-                ScenarioManager.Restart(callerId);
-                return false;
-            }
+        static void RunRestart(Player player, string[] args)
+        {
+            if (!IsHost(player, "/sr")) return;
+            ScenarioManager.Restart(player.OwnerClientId);
+        }
 
-            if (command != "/scenario") return true;
-
-            var args = (string[])message["args"];
-            if (args == null || args.Length < 1)
-            {
-                Debug.Log("[Scenario] usage: /scenario <name> | /scenario stop");
-                return false;
-            }
+        static void RunScenario(Player player, string[] args)
+        {
+            if (!IsHost(player, "/scenario")) return;
 
             var first = args[0].ToUpperInvariant();
             if (first == "STOP")
             {
                 ScenarioManager.Stop();
-                return false;
+                return;
             }
-
             var rest = new string[args.Length - 1];
-            System.Array.Copy(args, 1, rest, 0, rest.Length);
-            ScenarioManager.StartByName(first, callerId, rest);
-            return false;
+            Array.Copy(args, 1, rest, 0, rest.Length);
+            ScenarioManager.StartByName(first, player.OwnerClientId, rest);
         }
     }
 }

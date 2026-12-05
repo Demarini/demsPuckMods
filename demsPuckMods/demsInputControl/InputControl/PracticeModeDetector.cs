@@ -1,12 +1,12 @@
+using System;
+using PuckShared;
 using Unity.Netcode;
 
 namespace demsInputControl.InputControl
 {
     public static class PracticeModeDetector
     {
-        // Practice mode = the local player is hosting a server whose ServerConfig name is "PRACTICE".
-        // IsHost gate is required because ServerConfig is local host state and isn't reset when a
-        // client joins a remote server — without this it stays at "PRACTICE" forever after a practice session.
+        /// <summary>True while this client hosts a practice session.</summary>
         public static bool IsPracticeMode
         {
             get
@@ -14,10 +14,12 @@ namespace demsInputControl.InputControl
                 var nm = NetworkManager.Singleton;
                 if (nm == null || !nm.IsHost) return false;
 
-                var sm = ServerManager.Instance;
-                return sm != null
-                    && sm.ServerConfig != null
-                    && sm.ServerConfig.name == "PRACTICE";
+                // B1494+: ServerManager has no public Instance; the practice server is the host's own
+                // ServerManager whose config selects the "practice" game mode.
+                var config = PuckSingletons.Get<ServerManager>()?.ServerConfig;
+                if (config == null) return false;
+                return string.Equals(config.gameMode, "practice", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(config.name, "PRACTICE", StringComparison.OrdinalIgnoreCase);
             }
         }
     }

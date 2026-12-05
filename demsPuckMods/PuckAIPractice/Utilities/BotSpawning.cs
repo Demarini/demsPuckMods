@@ -1,16 +1,10 @@
-﻿using HarmonyLib;
 using PuckAIPractice.AI;
 using PuckAIPractice.GameModes;
 using PuckAIPractice.Patches;
 using PuckAIPractice.Singletons;
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Unity.Collections;
-using Unity.Mathematics.Geometry;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -18,32 +12,27 @@ namespace PuckAIPractice.Utilities
 {
     public static class BotSpawning
     {
-        static Vector3 redGoal = new Vector3(0.0f, 0f, -40.23f);
-        static Vector3 blueGoal = new Vector3(0.0f, 0f, 40.23f);
-        static Player redGoalie = null;
-        static Player blueGoalie = null;
+        // B1494+: net positions from the scene (GoalRegistry); the old ±40.23 constants were off on B1551.
+        static Vector3 redGoal => RinkGeometry.GoalCenter(PlayerTeam.Red);
+        static Vector3 blueGoal => RinkGeometry.GoalCenter(PlayerTeam.Blue);
         static bool blueGoalieSpawned;
         static bool redGoalieSpawned;
         static int botIndex = 0;
+
+        // Fake client ids stay in the 7777777+ range the robot-look patch and registries expect. The game's
+        // own bots start at 100000 and count up; no realistic overlap.
+        static ulong FakeClientIdFor(PlayerTeam team) => 7777777UL + (ulong)(team == PlayerTeam.Red ? 1 : 0);
+
+        static bool CanSpawn()
+        {
+            return NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer
+                && (PracticeModeDetector.IsPracticeMode || NetworkManager.Singleton.IsServer);
+        }
+
         public static void SpawnChaser(PlayerTeam team, PlayerRole role)
         {
-            if (!PracticeModeDetector.IsPracticeMode && !NetworkManager.Singleton.IsServer)
-            {
-                return;
-            }
-            var playerManager = PlayerManager.Instance;
-            if (playerManager == null)
-            {
-                //Debug.LogError("[FAKE_SPAWN] PlayerManager.Instance was null!");
-                return;
-            }
+            if (!CanSpawn()) return;
 
-            // Reject duplicate spawn: if a bot for this team already exists in the
-            // registry, a 2nd SpawnWithOwnership call would create an orphan
-            // NetworkObject sharing the same fake clientId — the registry's
-            // OwnerClientId-uniqueness check then silently drops the new entry,
-            // and the orphan sticks around with its own GoalieAI until the next
-            // phase cleanup ("stacked goalies in the net" bug).
             FakePlayerRegistry.CleanupDestroyed();
             if (FakePlayerRegistry.HasBotForTeam(team))
             {
@@ -51,49 +40,22 @@ namespace PuckAIPractice.Utilities
                 return;
             }
 
-            var prefab = Traverse.Create(playerManager).Field("playerPrefab").GetValue<Player>();
-            if (prefab == null)
-            {
-                //Debug.LogError("[FAKE_SPAWN] Could not access playerPrefab from PlayerManager!");
-                return;
-            }
-            //Debug.Log("Got player instance?");
-            var playerObj = UnityEngine.Object.Instantiate(prefab);
-            var netObj = playerObj.GetComponent<NetworkObject>();
-
-            ulong fakeClientId = 7777777UL + (ulong)(team == PlayerTeam.Red ? 1 : 0);
+            ulong fakeClientId = FakeClientIdFor(team);
             botIndex++;
             FakePlayerRegistry.ReserveFakeClientId(fakeClientId);
-            netObj.SpawnWithOwnership(fakeClientId, true);
 
-            var player = playerObj.GetComponent<Player>();
-            player.Username.Value = $"demBot_Chaser";
-            player.Server_SetGameState(team: team, role: role);
-            player.Number.Value = 7;
-            player.CustomizationState.Value = BotCustomization.BuildFromSettings();
+            var player = BotPlayerFactory.Spawn(fakeClientId, "demBot_Chaser", 7, team, role, BotCustomization.BuildFromSettings(), "[BotSpawning]");
+            if (player == null) return;
             FakePlayerRegistry.Register(player, team);
-            var position = GetNextUnclaimedPosition(player.Team, player.Role);
+
+            var position = BotPlayerFactory.FindUnclaimedPosition(player.Team, player.Role);
             if (position != null)
                 position.Server_Claim(player);
-            //Goalies.GoaliesAreRunning = true;
-            //NetworkBehaviourSingleton<UIScoreboard>.Instance.RemovePlayer(player);
-            //NetworkBehaviourSingleton<PlayerManager>.Instance.RemovePlayer(player);
-            //Debug.Log($"Player Count: {PlayerManager.Instance.GetPlayers(false).Count}");
-            //UIScoreboard.Instance.UpdateServer(NetworkBehaviourSingleton<ServerManager>.Instance.Server, PlayerManager.Instance.GetPlayers(false).Count);
-            //DetectPositions.UpdateLabel(player);
-            //Debug.Log($"[FAKE_SPAWN] Spawned {player.Username.Value} as {player.Role.Value} on {player.Team.Value}");
         }
+
         public static void SpawnFakePlayer(int index, PlayerRole role, PlayerTeam team)
         {
-            if (!PracticeModeDetector.IsPracticeMode && !NetworkManager.Singleton.IsServer)
-            {
-                return;
-            }
-            var playerManager = PlayerManager.Instance;
-            if (playerManager == null)
-            {
-                return;
-            }
+            if (!CanSpawn()) return;
 
             FakePlayerRegistry.CleanupDestroyed();
             if (FakePlayerRegistry.HasBotForTeam(team))
@@ -102,144 +64,80 @@ namespace PuckAIPractice.Utilities
                 return;
             }
 
-            var prefab = Traverse.Create(playerManager).Field("playerPrefab").GetValue<Player>();
-            if (prefab == null)
-            {
-                return;
-            }
-            var playerObj = UnityEngine.Object.Instantiate(prefab);
-            var netObj = playerObj.GetComponent<NetworkObject>();
-
-            ulong fakeClientId = 7777777UL + (ulong)(team == PlayerTeam.Red ? 1 : 0);
+            ulong fakeClientId = FakeClientIdFor(team);
             botIndex++;
             FakePlayerRegistry.ReserveFakeClientId(fakeClientId);
-            netObj.SpawnWithOwnership(fakeClientId, true);
 
-            var player = playerObj.GetComponent<Player>();
-            player.Username.Value = $"demBot{team.ToString()}_{(team == PlayerTeam.Red ? GoalieSettings.InstanceRed.Difficulty.ToString() : GoalieSettings.InstanceBlue.Difficulty.ToString())}";
-            player.Server_SetGameState(team: team, role: role);
-            player.Number.Value = 7;
-            player.CustomizationState.Value = BotCustomization.BuildFromSettings();
-            var position = GetNextUnclaimedPosition(player.Team, player.Role);
-            //player.PlayerPosition = new PlayerPosition();
-            //player.PlayerPosition.Name = "G";
-        //    MonoBehaviourSingleton<EventManager>.Instance.TriggerEvent("Event_OnPlayerPositionChanged", new Dictionary<string, object>
-        //{
-        //    {
-        //        "player",
-        //        player
-        //    },
-        //    {
-        //        "oldPlayerPosition",
-        //        position
-        //    },
-        //    {
-        //        "newPlayerPosition",
-        //        position
-        //    }
-        //});
+            string difficulty = team == PlayerTeam.Red ? GoalieSettings.InstanceRed.Difficulty.ToString() : GoalieSettings.InstanceBlue.Difficulty.ToString();
+            var player = BotPlayerFactory.Spawn(fakeClientId, $"demBot{team}_{difficulty}", 7, team, role, BotCustomization.BuildFromSettings(), "[BotSpawning]");
+            if (player == null) return;
+
+            var position = BotPlayerFactory.FindUnclaimedPosition(player.Team, player.Role);
+            if (position != null)
+                position.Server_Claim(player);
+
             FakePlayerRegistry.Register(player, team);
             Goalies.GoaliesAreRunning = true;
 
-            if (NetworkManager.Singleton.IsServer)
+            // Claiming the position above already made the game spawn the body at the G position (its
+            // HandlePlayerPositionChanged → PreparePlayerForGamePhase path, synchronous in Warmup/FaceOff,
+            // after spawnDelay during Play). That is the same placement every later face-off uses, so the
+            // first spawn no longer differs from the rest: the old code spawned at a hard-coded goal
+            // constant plus DistanceFromNet, which put the first bot well out of its crease on B1551.
+            if (!player.IsCharacterSpawned)
             {
-                if (playerObj.IsCharacterSpawned)
-                    playerObj.Server_DespawnCharacter();
-                playerObj.Server_SpawnCharacter(new Vector3(0, 0, 0), new Quaternion(0, 0, 0, 0), role);
+                Vector3 neutralForward = RinkGeometry.InRinkDirection(team);
+                Vector3 spawnPos = position != null ? position.transform.position : (team == PlayerTeam.Red ? redGoal : blueGoal) + neutralForward;
+                Quaternion spawnRot = position != null ? position.transform.rotation : Quaternion.LookRotation(neutralForward, Vector3.up);
+                if (GlobalStateManager.GameState.Phase != GamePhase.Play) // during Play the game spawns it after spawnDelay
+                    player.Server_SpawnCharacter(spawnPos, spawnRot, role);
             }
 
-            if (ConfigData.Instance.RandomizeBotAppearance)
+            if (ConfigData.Instance.RandomizeBotAppearance && player.PlayerBody != null)
             {
-                player.CustomizationState.Value = BotCustomization.BuildRandom(player);
+                // Customization is server-owned state now; BuildRandom reads the spawned meshes for valid ids.
+                BotCustomization.ApplyRandom(player);
             }
 
-            var body = player.PlayerBody;
-            if (body != null)
-            {
-                Vector3 neutralForward = (player.Team == PlayerTeam.Red) ? Vector3.forward : Vector3.back;
-                Vector3 adjustedPosition = (team == PlayerTeam.Red ? redGoal : blueGoal) + neutralForward * (team == PlayerTeam.Red ? GoalieSettings.InstanceRed.DistanceFromNet : GoalieSettings.InstanceBlue.DistanceFromNet);
-                adjustedPosition.y = player.transform.position.y;
-                player.transform.position = adjustedPosition;
-                body.Rigidbody.position = adjustedPosition;
-                body.Rigidbody.isKinematic = true;
-            }
+            // Per-body setup (kinematic rigidbody) is done by GoalieAI.InitializeBody whenever it binds a
+            // body, since the game replaces the body at every face-off anyway.
 
-            var ai = player.NetworkObject.gameObject.AddComponent<GoalieAI>();
+            var ai = player.gameObject.AddComponent<GoalieAI>();
             ai.controlledPlayer = player;
             ai.team = player.Team;
-            ai.puckTransform = PuckManager.Instance
-                .GetPlayerPuck(NetworkManager.Singleton.LocalClientId)
-                ?.transform;
-
-            PlayerManager.Instance.RemovePlayer(player);
-            try
-            {
-                UIManager.Instance.Scoreboard.StyleServer(ServerManager.Instance.Server.Value, PlayerManager.Instance.GetPlayers(false).Count);
-            }
-            catch { }
-            //DetectPositions.UpdateLabel(player);
-            //Debug.Log($"[FAKE_SPAWN] Spawned {player.Username.Value} as {player.Role.Value} on {player.Team.Value}");
+            ai.puckTransform = PuckRegistry.GetPlayerPuck(NetworkManager.Singleton.LocalClientId)?.transform;
         }
-        private static PlayerPosition GetNextUnclaimedPosition(PlayerTeam team, PlayerRole? role = null)
-        {
-            var positions = UnityEngine.Object.FindObjectsOfType<PlayerPosition>();
-            if (positions == null || positions.Length == 0)
-                return null;
 
-            foreach (var pos in positions)
-            {
-                if (pos.Team == team && !pos.IsClaimed && (!role.HasValue || pos.Role == role.Value))
-                    return pos;
-            }
-
-            //Debug.LogWarning($"[FAKE_SPAWN] No available position found for team {team} and role {role}");
-            return null;
-        }
         public static void DespawnBots(GoalieSession type)
         {
-            //Debug.Log("Started Despawn Bots");
             HashSet<Player> players = FakePlayerRegistry.All.ToHashSet<Player>();
-            if (players == null)
-            {
-                //Debug.Log("No Bots in Registry");
-            }
             foreach (Player p in players)
             {
                 var botTeam = FakePlayerRegistry.GetTeam(p);
                 if (type == GoalieSession.Blue && botTeam == PlayerTeam.Blue)
-                {
                     Despawn(p);
-                }
                 else if (type == GoalieSession.Red && botTeam == PlayerTeam.Red)
-                {
                     Despawn(p);
-                }
                 else if (type == GoalieSession.Both)
-                {
                     Despawn(p);
-                }
-
             }
-            //Debug.Log("Finished Despawning Bots");
         }
+
         public static void Despawn(Player p)
         {
             FakePlayerRegistry.Unregister(p);
             try
             {
-                p.Server_DespawnCharacter();
-                p.Server_SetGameState(team: PlayerTeam.None);
-                PlayerManager.Instance.RemovePlayer(p);
-                p.NetworkObject.Despawn(true);
+                if (p != null)
+                    p.Server_SetGameState(team: PlayerTeam.None);
+                BotPlayerFactory.Despawn(p, "[BotSpawning]");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 Debug.Log($"[BotSpawning] Despawn error: {ex.Message}");
             }
         }
-        // Scenarios (e.g. gauntlet) set this to skip the auto goalie-spawn
-        // tick — DetectPositions runs every 10 frames and would otherwise
-        // refill any empty goalie slot a second after we despawned them.
+
         public static bool SuppressAutoGoalieSpawn { get; set; } = false;
 
         public static void DetectOpenGoalAndSpawnBot()
@@ -247,75 +145,85 @@ namespace PuckAIPractice.Utilities
             if (SuppressAutoGoalieSpawn) return;
             FakePlayerRegistry.CleanupDestroyed();
 
-            List<Player> players = PlayerManager.Instance.GetPlayers(false);
+            // PlayerRegistry now includes bots (ours and the game's); only real goalies count as "goal covered".
+            var players = PlayerRegistry.GetPlayers(false);
             bool hasBlueGoalie = false;
             bool hasRedGoalie = false;
             bool hasRedBot = false;
             bool hasBlueBot = false;
             Player blueBot = null;
             Player redBot = null;
+
             List<Player> bots = FakePlayerRegistry.All.ToList();
             foreach (Player b in bots)
             {
                 if (b == null) continue;
                 var botTeam = FakePlayerRegistry.GetTeam(b);
-                if (botTeam == PlayerTeam.Blue)
-                {
-                    hasBlueBot = true;
-                    blueBot = b;
-                }
-                else if (botTeam == PlayerTeam.Red)
-                {
-                    hasRedBot = true;
-                    redBot = b;
-                }
+                if (botTeam == PlayerTeam.Blue) { hasBlueBot = true; blueBot = b; }
+                else if (botTeam == PlayerTeam.Red) { hasRedBot = true; redBot = b; }
             }
+
             foreach (Player p in players)
             {
-                if (p.Role == PlayerRole.Goalie && p.IsSpawned && p.PlayerBody != null)
+                if (p == null || FakePlayerRegistry.IsFake(p)) continue;
+                // A human who holds the goalie position counts even before the game spawns the body
+                // (spawnDelay), otherwise the bot would respawn into that gap and re-take the slot.
+                bool holdsGoalieSlot = p.PlayerPosition != null && p.PlayerPosition.Role == PlayerRole.Goalie && p.PlayerPosition.ClaimedByPlayer == p;
+                bool hasGoalieBody = p.Role == PlayerRole.Goalie && p.IsSpawned && p.PlayerBody != null;
+                if (holdsGoalieSlot || hasGoalieBody)
                 {
-                    if (p.Team == PlayerTeam.Red)
-                    {
-                        hasRedGoalie = true;
-                    }
-                    else
-                    {
-                        hasBlueGoalie = true;
-                    }
+                    if (p.Team == PlayerTeam.Red) hasRedGoalie = true;
+                    else hasBlueGoalie = true;
                 }
             }
+
             if (hasBlueGoalie)
             {
-                if (hasBlueBot)
-                {
-                    BotSpawning.Despawn(blueBot);
-                    blueGoalieSpawned = false;
-                }
+                if (hasBlueBot) { Despawn(blueBot); blueGoalieSpawned = false; }
+            }
+            else if (!hasBlueBot)
+            {
+                SpawnFakePlayer(0, PlayerRole.Goalie, PlayerTeam.Blue);
+                blueGoalieSpawned = true;
             }
             else
             {
-                if (!hasBlueBot)
-                {
-                    BotSpawning.SpawnFakePlayer(0, PlayerRole.Goalie, PlayerTeam.Blue);
-                    blueGoalieSpawned = true;
-                }
+                ReclaimPositionIfLost(blueBot, PlayerTeam.Blue);
             }
+
             if (hasRedGoalie)
             {
-                if (hasRedBot)
-                {
-                    BotSpawning.Despawn(redBot);
-                    redGoalieSpawned = false;
-                }
+                if (hasRedBot) { Despawn(redBot); redGoalieSpawned = false; }
+            }
+            else if (!hasRedBot)
+            {
+                SpawnFakePlayer(1, PlayerRole.Goalie, PlayerTeam.Red);
+                redGoalieSpawned = true;
             }
             else
             {
-                if (!hasRedBot)
-                {
-                    BotSpawning.SpawnFakePlayer(1, PlayerRole.Goalie, PlayerTeam.Red);
-                    redGoalieSpawned = true;
-                }
+                ReclaimPositionIfLost(redBot, PlayerTeam.Red);
             }
+        }
+
+        /// <summary>
+        /// B1494+: on /start (and at period / game resets) the game unclaims every PlayerPosition and sends
+        /// players back through position select; humans re-pick, bots cannot. A bot without a position is
+        /// never respawned by the game (StandardGameMode spawns characters only for players in Play phase
+        /// with a position), so it stayed bodiless until something destroyed it. Re-claiming the goalie slot
+        /// makes the game's HandlePlayerPositionChanged → PreparePlayerForGamePhase path respawn the bot the
+        /// same way it respawns a human who picked a position.
+        /// </summary>
+        private static void ReclaimPositionIfLost(Player bot, PlayerTeam team)
+        {
+            if (bot == null || !bot.IsSpawned) return;
+            if (bot.PlayerPosition != null && bot.PlayerPosition.ClaimedByPlayer == bot) return;
+
+            var position = BotPlayerFactory.FindUnclaimedPosition(team, PlayerRole.Goalie);
+            if (position == null) return; // a human is taking the slot; the next pass sees a real goalie and despawns the bot
+
+            Debug.Log($"[BotSpawning] {team} goalie bot lost its position (game reset); re-claiming {position.Name}");
+            position.Server_Claim(bot);
         }
     }
 }

@@ -1,15 +1,9 @@
-﻿using HarmonyLib;
-using Newtonsoft.Json.Linq;
+using System;
+using System.Linq;
 using PuckAIPractice.AI;
 using PuckAIPractice.GameModes;
 using PuckAIPractice.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Unity.Mathematics.Geometry;
-using Unity.Netcode;
+using PuckShared;
 using UnityEngine;
 
 namespace PuckAIPractice.Patches
@@ -20,208 +14,100 @@ namespace PuckAIPractice.Patches
         public static int TotalVotes { get; set; } = 0;
         public static int VotesNeeded { get; set; } = 0;
     }
-    [HarmonyPatch]
-    public static class GoaliesCommandPatch
+
+    /// <summary>
+    /// /chaser (legacy no-arg form), /goalies &lt;difficulty&gt;, /goalie &lt;difficulty&gt; &lt;red|blue&gt;, /endgoaliesession.
+    /// B1494+: registered as ChatCommand records through PuckChatCommands instead of a prefix on
+    /// BaseGameMode&lt;T&gt;.Event_Server_OnChatCommand. Practice-only, like before. The no-arg "/chaser"
+    /// is now served by ChaserCommands (which also handles the positional form) to avoid a duplicate name.
+    /// </summary>
+    public static class GoaliesCommands
     {
-        // Puck b897 (2026-05-22): Event_Server_OnChatCommand moved from
-        // VoteManagerController to BaseGameMode<TConfig>. Harmony's MonoMod detour can
-        // ONLY patch closed-generic IL bodies — patch each concrete game mode the game
-        // builds (GameModeManager.RegisterGameModes registers exactly these two).
-        // Note: the old patch reached __instance.voteManager via Traverse for a
-        // commented-out Server_CreateVote/SubmitVote path. Both the vote API
-        // (Server_CreateVote → Server_AddVote) and that field's location changed
-        // (now BaseGameMode<>.VoteManager, Pascal-case). If that path is ever
-        // revived, fetch via Traverse.Create(__instance).Field("VoteManager")
-        // against the new BaseGameMode<> instance and switch to Server_AddVote.
-        static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        public static void Register()
         {
-            yield return AccessTools.Method(typeof(BaseGameMode<PublicGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
-            yield return AccessTools.Method(typeof(BaseGameMode<CompetitiveGameModeConfig>),
-                "Event_Server_OnChatCommand", new[] { typeof(Dictionary<string, object>) });
+            PuckChatCommands.Register(new ChatCommand(new[] { "/goalies" }, "<easy|normal|hard|end>",
+                "Spawn AI goalies on both nets (practice)", RunGoalies, PlayerPermission.Everyone, 1));
+            PuckChatCommands.Register(new ChatCommand(new[] { "/goalie" }, "<easy|normal|hard|end> <red|blue>",
+                "Spawn an AI goalie on one net (practice)", RunGoalie, PlayerPermission.Everyone, 2));
+            PuckChatCommands.Register(new ChatCommand(new[] { "/endgoaliesession" }, "",
+                "Remove the AI goalies (practice)", RunEnd, PlayerPermission.Everyone, 0));
         }
 
-        [HarmonyPrefix]
-        public static bool Prefix(Dictionary<string, object> message)
+        static bool PracticeOnly(Player player)
         {
-            if (!PracticeModeDetector.IsPracticeMode)
-            {
-                return true;
-            }
-            string command = (string)message["command"];
-            ulong clientId = (ulong)message["clientId"];
-            string[] parsedCommand = (string[])message["args"];
-            Player playerByClientId = PlayerManager.Instance.GetPlayerByClientId(clientId);
-            VoteChatCommandHelper.VotesNeeded = Mathf.RoundToInt((float)PlayerManager.Instance.GetPlayers(false).Count / 2f + 0.5f);
+            if (PracticeModeDetector.IsPracticeMode) return true;
+            PuckSingletons.Get<ChatManager>()?.Server_SendErrorMessage("Goalie bots are only available while hosting practice", player.OwnerClientId);
+            return false;
+        }
 
-            if(command == "/chaser" && parsedCommand.Count() == 0)
-            {
-                BotSpawning.SpawnChaser(PlayerTeam.Blue, PlayerRole.Attacker);
-            }
-            else if (command == "/goalies" && parsedCommand.Count() == 1)
-            {
-                // Dead vote-creation path removed during b897 migration — it relied on the
-                // old VoteManagerController.voteManager field path and Server_CreateVote/
-                // SubmitVote APIs, all of which were rewritten. See class-level note.
-                Player player = PlayerManager.Instance.GetPlayerByUsername("dem", false);
-                List<string> goalieData = new List<string>() { "both", parsedCommand[0] };
-                Player sender = PlayerManager.Instance.GetPlayerByClientId(clientId);
-                if (sender != null)
-                {
-                    return SpawnGoaliesBasedOffCommand(parsedCommand[0], GoalieSession.Both);
-                }
-            }
-            else if (command == "/goalie" && parsedCommand.Count() == 2) 
-            {
-                //Debug.Log("[GOALIES] Custom command triggered!");
-                //Debug.Log(parsedCommand.Count());
-                // You can extract the caller ID if needed
-                Player sender = PlayerManager.Instance.GetPlayerByClientId(clientId);
-                //Debug.Log($"[GOALIES] Command issued by {sender.Username.Value}");
-                if (sender != null)
-                {
-                    GoalieSession type = GoalieSession.Red;
-                    if (parsedCommand[1].ToLower() == "red")
-                    {
-                        type = GoalieSession.Red;
-                    }
-                    else if (parsedCommand[1].ToLower() == "blue")
-                    {
-                        type = GoalieSession.Blue;
-                    }
-                    else
-                    {
-                        return true;
-                    }
-                    return SpawnGoaliesBasedOffCommand(parsedCommand[0], type);
-                }
-            }
-            else if (command == "/endgoaliesession")
-            {
-                //Debug.Log("End Goalie Session");
-                Goalies.EndGoalieSession(GoalieSession.Both);
-            }
+        static void RunGoalies(Player player, string[] args)
+        {
+            if (!PracticeOnly(player)) return;
+            VoteChatCommandHelper.VotesNeeded = Mathf.RoundToInt((float)PlayerRegistry.GetPlayers(false).Count / 2f + 0.5f);
+            SpawnGoaliesBasedOffCommand(args[0], GoalieSession.Both);
+        }
+
+        static void RunGoalie(Player player, string[] args)
+        {
+            if (!PracticeOnly(player)) return;
+            GoalieSession type;
+            string team = args[1].ToLowerInvariant();
+            if (team == "red") type = GoalieSession.Red;
+            else if (team == "blue") type = GoalieSession.Blue;
             else
             {
-                return true;
+                PuckSingletons.Get<ChatManager>()?.Server_SendErrorMessage("Usage: /goalie <easy|normal|hard|end> <red|blue>", player.OwnerClientId);
+                return;
             }
-                 // Not our command, continue with original method
-            return false; // Skip original voting logic
+            SpawnGoaliesBasedOffCommand(args[0], type);
         }
+
+        static void RunEnd(Player player, string[] args)
+        {
+            if (!PracticeOnly(player)) return;
+            Goalies.EndGoalieSession(GoalieSession.Both);
+        }
+
         public static void ApplyGoalieSettings(string difficulty, GoalieSession type)
         {
-            if (difficulty.ToLower() == "easy")
+            GoalieDifficulty? level = null;
+            switch (difficulty.ToLower())
             {
-                if (type == GoalieSession.Red)
-                {
-                    GoalieSettings.InstanceRed.ApplyDifficulty(GoalieDifficulty.Easy);
-                }
-                else if (type == GoalieSession.Blue)
-                {
-                    GoalieSettings.InstanceBlue.ApplyDifficulty(GoalieDifficulty.Easy);
-                }
-                else
-                {
-                    GoalieSettings.InstanceRed.ApplyDifficulty(GoalieDifficulty.Easy);
-                    GoalieSettings.InstanceBlue.ApplyDifficulty(GoalieDifficulty.Easy);
-                }
+                case "easy": level = GoalieDifficulty.Easy; break;
+                case "normal": level = GoalieDifficulty.Normal; break;
+                case "hard": level = GoalieDifficulty.Hard; break;
             }
-            else if (difficulty.ToLower() == "normal")
-            {
-                if (type == GoalieSession.Red)
-                {
-                    GoalieSettings.InstanceRed.ApplyDifficulty(GoalieDifficulty.Normal);
-                }
-                else if (type == GoalieSession.Blue)
-                {
-                    GoalieSettings.InstanceBlue.ApplyDifficulty(GoalieDifficulty.Normal);
-                }
-                else
-                {
-                    GoalieSettings.InstanceRed.ApplyDifficulty(GoalieDifficulty.Normal);
-                    GoalieSettings.InstanceBlue.ApplyDifficulty(GoalieDifficulty.Normal);
-                }
-            }
-            else if (difficulty.ToLower() == "hard")
-            {
-                if (type == GoalieSession.Red)
-                {
-                    GoalieSettings.InstanceRed.ApplyDifficulty(GoalieDifficulty.Hard);
-                }
-                else if (type == GoalieSession.Blue)
-                {
-                    GoalieSettings.InstanceBlue.ApplyDifficulty(GoalieDifficulty.Hard);
-                }
-                else
-                {
-                    GoalieSettings.InstanceRed.ApplyDifficulty(GoalieDifficulty.Hard);
-                    GoalieSettings.InstanceBlue.ApplyDifficulty(GoalieDifficulty.Hard);
-                }
-            }
+            if (level == null) return;
+
+            if (type == GoalieSession.Red || type == GoalieSession.Both)
+                GoalieSettings.InstanceRed.ApplyDifficulty(level.Value);
+            if (type == GoalieSession.Blue || type == GoalieSession.Both)
+                GoalieSettings.InstanceBlue.ApplyDifficulty(level.Value);
         }
+
+        /// <summary>Returns true when the argument was not understood (kept from the old prefix's contract).</summary>
         public static bool SpawnGoaliesBasedOffCommand(string difficulty, GoalieSession type)
         {
-            
+            string d = difficulty.ToLower();
+            bool known = d == "easy" || d == "normal" || d == "hard";
+
             if (!Goalies.GoaliesAreRunning)
             {
+                if (!known) return true;
                 ApplyGoalieSettings(difficulty, type);
-                if (difficulty.ToLower() == "easy")
-                {
-                    Goalies.GoaliesAreRunning = true;
-                    //Goalies.StartGoalieSessionViaCoroutine(type);
-                }
-                else if (difficulty.ToLower() == "normal")
-                {
-                    Goalies.GoaliesAreRunning = true;
-                    //Goalies.StartGoalieSessionViaCoroutine(type);
-                }
-                else if (difficulty.ToLower() == "hard")
-                {
-                    Goalies.GoaliesAreRunning = true;
-                    //Goalies.StartGoalieSessionViaCoroutine(type);
-                }
-                else
-                {
-                    return true;
-                }
+                Goalies.GoaliesAreRunning = true;
+                return false;
             }
-            else
-            {
-                if (difficulty.ToLower() != "end")
-                {
-                    Goalies.GoaliesAreRunning = false;
-                    ApplyGoalieSettings(difficulty, type);
-                    if (difficulty.ToLower() == "easy")
-                    {
-                        //BotSpawning.DespawnBots(type);
-                        Goalies.EndGoalieSession(type);
-                        //Goalies.StartGoalieSessionViaCoroutine(type);
-                        Goalies.GoaliesAreRunning = true;
-                    }
-                    else if (difficulty.ToLower() == "normal")
-                    {
-                        //BotSpawning.DespawnBots(type);
-                        Goalies.EndGoalieSession(type);
-                        //Goalies.StartGoalieSessionViaCoroutine(type)
-                        //Goalies.GoaliesAreRunning = true;;
-                    }
-                    else if (difficulty.ToLower() == "hard")
-                    {
-                        //BotSpawning.DespawnBots(type);
-                        Goalies.EndGoalieSession(type);
-                        //Goalies.StartGoalieSessionViaCoroutine(type);
-                        Goalies.GoaliesAreRunning = true;
-                    }
-                    else
-                    {
-                        return true;
-                    }
-                }
-                else
-                {
-                    //Goalies.EndGoalieSession(type);
-                }
-            }
+
+            if (d == "end") return false;
+            if (!known) return true;
+
+            Goalies.GoaliesAreRunning = false;
+            ApplyGoalieSettings(difficulty, type);
+            Goalies.EndGoalieSession(type);
+            // The original left "normal" with GoaliesAreRunning = false and set it true for easy/hard;
+            // DetectOpenGoalAndSpawnBot respawns the goalie either way, so keep that behaviour.
+            if (d != "normal") Goalies.GoaliesAreRunning = true;
             return false;
         }
     }

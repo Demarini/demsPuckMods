@@ -73,6 +73,9 @@ namespace SceneryLoader.Behaviors
             new Regex(@"^Reflection\s+Probe$", RegexOptions.IgnoreCase),
             new Regex(@"^Spectator\s+Camera\s+Spline$", RegexOptions.IgnoreCase),
             new Regex(@"^Spectator\s+Booth\s+\d+$", RegexOptions.IgnoreCase),
+            // b1117 Crowd renames — scene object names unverified, kept alongside the old ones
+            new Regex(@"^Crowd\s+Camera\s+Spline$", RegexOptions.IgnoreCase),
+            new Regex(@"^Crowd\s+Booth\s+\d+$", RegexOptions.IgnoreCase),
             new Regex(@"^Scoreboard(\s*\(\d+\))?$", RegexOptions.IgnoreCase),
         };
 

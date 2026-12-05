@@ -75,11 +75,8 @@ namespace PuckAIPractice.Scenarios
         {
             try
             {
-                var ui = UIManager.Instance;
-                if (ui == null) return false;
-                var chat = ui.Chat;
-                if (chat == null) return false;
-                return chat.IsFocused;
+                // B1494+: UIManager has no Chat; a focused chat box blocks game input through the UI state.
+                return GlobalStateManager.UIState.IsGameInputBlocked;
             }
             catch
             {

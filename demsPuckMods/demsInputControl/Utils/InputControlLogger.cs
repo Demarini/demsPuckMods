@@ -26,6 +26,9 @@ namespace demsInputControl.Logging
             Debug.LogError($"[InputControl][{category}] {message}");
         }
 
+        /// <summary>Lets hot paths skip building log strings when the category is off.</summary>
+        public static bool IsEnabled(LogCategory category) => ShouldLog(category);
+
         private static bool ShouldLog(LogCategory category)
         {
             var logConfig = ConfigData.Instance.Logging;

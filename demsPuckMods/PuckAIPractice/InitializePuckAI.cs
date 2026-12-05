@@ -1,20 +1,18 @@
-﻿using DG.Tweening.Core.Easing;
 using HarmonyLib;
-using PuckAIPractice.GameModes;
-using PuckAIPractice.Utilities;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Data;
-using Unity.Collections;
-using Unity.Netcode;
-using UnityEngine;
-using UnityEngine.UIElements;
-using static UnityEngine.EventSystems.EventTrigger;
-using PuckAIPractice.Config;
-using PuckAIPractice.Singletons;
 using PuckAIPractice.AI;
+using PuckAIPractice.Chaser;
+using PuckAIPractice.Config;
+using PuckAIPractice.Defender;
+using PuckAIPractice.GameModes;
+using PuckAIPractice.GoalieNew;
+using PuckAIPractice.Patches;
 using PuckAIPractice.Scenarios;
+using PuckAIPractice.Singletons;
+using PuckAIPractice.Utilities;
+using PuckShared;
+using System;
+using UnityEngine;
+
 namespace PuckAIPractice
 {
     public class InitializePuckAI : IPuckPlugin
@@ -35,21 +33,28 @@ namespace PuckAIPractice
                 Goalies.GoaliesAreRunning = true;
                 GoalieSettings.InstanceBlue.ApplyDifficulty(ConfigData.Instance.BlueGoalieDefaultDifficulty);
                 GoalieSettings.InstanceRed.ApplyDifficulty(ConfigData.Instance.RedGoalieDefaultDifficulty);
-                // SuppressAutoGoalieSpawn intentionally NOT set here — defaults to false in
-                // BotSpawning.cs so the legacy DetectOpenGoalAndSpawnBot loop auto-fills
-                // empty goalie slots. GauntletScenario still toggles the flag locally
-                // (set on start, cleared on stop) to disable the loop during a run.
-                // /goalieNew, /chaser, /defender etc. remain available as opt-in overrides.
+
                 harmony.PatchAll();
-                //HarmonyLogger.PatchSpecificMethods(harmony, typeof(Player), new List<string>() { "OnNetworkSpawn", "OnNetworkPostSpawn", "Client_SetPlayerStateRpc", "Server_RespawnCharacter", "Server_DespawnCharacter" });
-                //HarmonyLogger.PatchAllMethods(harmony, typeof(UIManager));
+
+                // B1494+: typed events replace the string event system and the *Controller patch targets.
+                PhaseChangeHooks.Subscribe();
+                SessionLifecycleHooks.Subscribe();
+                PositionClaimHooks.Subscribe();
+
+                // B1494+: chat commands are ChatCommand records on the game mode's router (PuckChatCommands),
+                // not prefixes on BaseGameMode<T>.Event_Server_OnChatCommand.
+                GoaliesCommands.Register();
+                ChaserCommands.Register();
+                DefenderCommands.Register();
+                GoalieNewCommands.Register();
+                PuckTeleportCommands.Register();
+                ScenarioCommands.Register();
             }
             catch (Exception e)
             {
-                Debug.LogError($"[PuckAIPractice] Harmony patch failed: {e}");
+                Debug.LogError($"[PuckAIPractice] OnEnable failed: {e}");
                 return false;
             }
-
             return true;
         }
 
@@ -57,162 +62,107 @@ namespace PuckAIPractice
         {
             try
             {
+                PuckChatCommands.UnregisterAll();
+                PhaseChangeHooks.Unsubscribe();
+                SessionLifecycleHooks.Unsubscribe();
+                PositionClaimHooks.Unsubscribe();
                 harmony.UnpatchSelf();
             }
             catch (Exception e)
             {
-                Debug.LogError($"[PuckAIPractice] Harmony unpatch failed: {e}");
+                Debug.LogError($"[PuckAIPractice] OnDisable failed: {e}");
                 return false;
             }
-
             return true;
         }
     }
-    [HarmonyPatch(typeof(GameManager), "OnGameStateChanged")]
-    public static class PhaseChangePatch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(GameManager __instance, GameState oldGameState, GameState newGameState)
-        {
-            if (oldGameState.Phase == newGameState.Phase)
-                return;
 
-            // Step 3: pause the real bot while the replay copy is on the ice.
-            if (newGameState.Phase == GamePhase.Replay)
+    /// <summary>
+    /// Lets a human take the net from a goalie bot. Since B1494 our bots claim the goalie PlayerPosition
+    /// (that is what makes the game respawn them at face-offs), and the game refuses a claim request for
+    /// a position somebody else holds. Mods subscribe before the game mode does, so this listener runs
+    /// first: it despawns our bot (which unclaims the slot) and the game mode's own handler then claims
+    /// it for the human in the same dispatch. The periodic goalie check sees a real goalie afterwards.
+    /// </summary>
+    public static class PositionClaimHooks
+    {
+        static readonly EventListener listener = new EventListener();
+        static bool subscribed;
+
+        public static void Subscribe()
+        {
+            if (subscribed) return;
+            listener.Subscribe<PlayerPositionClaimRequested>(OnPlayerPositionClaimRequested);
+            subscribed = true;
+        }
+
+        public static void Unsubscribe()
+        {
+            if (!subscribed) return;
+            listener.Dispose();
+            subscribed = false;
+        }
+
+        static void OnPlayerPositionClaimRequested(PlayerPositionClaimRequested message)
+        {
+            try
             {
-                foreach (Player bot in FakePlayerRegistry.All)
-                {
-                    var ai = bot.NetworkObject.GetComponent<GoalieAI>();
-                    if (ai != null) ai.enabled = false;
-                }
+                var player = message.Player;
+                var position = message.PlayerPosition;
+                if (player == null || position == null || !position.IsClaimed) return;
+                if (FakePlayerRegistry.IsFake(player)) return;
+                var holder = position.ClaimedByPlayer;
+                if (holder == null || !FakePlayerRegistry.IsFake(holder)) return;
+                if (position.Team != player.Team) return;
+
+                Debug.Log($"[PuckAIPractice] {player.Username} wants {position.Team} {position.Name}; yielding the goalie bot");
+                BotSpawning.Despawn(holder);
             }
-            else if (oldGameState.Phase == GamePhase.Replay)
+            catch (Exception e)
             {
-                foreach (Player bot in FakePlayerRegistry.All)
-                {
-                    var ai = bot.NetworkObject.GetComponent<GoalieAI>();
-                    if (ai != null) ai.enabled = true;
-                }
+                Debug.LogError($"[PuckAIPractice] PositionClaimHooks failed: {e}");
             }
         }
     }
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateJerseySkin")]
-    //public static class LogJerseySkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(PlayerTeam team, PlayerRole role, string value)
-    //    {
-    //        if (team == PlayerTeam.Blue)
-    //        {
-    //            Debug.Log($"[SkinChange] Jersey ({role}): {value}");
-    //        }
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateStickSkin")]
-    //public static class LogStickSkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(PlayerTeam team, PlayerRole role, string value)
-    //    {
-    //        if (team == PlayerTeam.Blue)
-    //        {
-    //            Debug.Log($"[SkinChange] Stick ({role}): {value}");
-    //        }
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateVisorSkin")]
-    //public static class LogVisorSkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(PlayerTeam team, PlayerRole role, string value)
-    //    {
-    //        if (team == PlayerTeam.Blue)
-    //        {
-    //            Debug.Log($"[SkinChange] Visor ({role}): {value}");
-    //        }
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateBeard")]
-    //public static class LogBeardSkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(string value)
-    //    {
-    //        Debug.Log($"[SkinChange] Beard: {value}");
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateMustache")]
-    //public static class LogMustacheSkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(string value)
-    //    {
-    //        Debug.Log($"[SkinChange] Mustache: {value}");
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateStickBladeSkin")]
-    //public static class LogSitckBladeTapeSkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(PlayerTeam team, PlayerRole role, string value)
-    //    {
-    //        if (team == PlayerTeam.Blue)
-    //        {
-    //            Debug.Log($"[SkinChange] SitckBladeTape ({role}): {value}");
-    //        }
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateStickShaftSkin")]
-    //public static class LogSitckShaftTapeSkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(PlayerTeam team, PlayerRole role, string value)
-    //    {
-    //        if (team == PlayerTeam.Blue)
-    //        {
-    //            Debug.Log($"[SkinChange] SitckShaftTape ({role}): {value}");
-    //        }
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManager), "UpdateCountry")]
-    //public static class LogCountrySkinChange
-    //{
-    //    [HarmonyPostfix]
-    //    public static void Postfix(string value)
-    //    {
-    //        Debug.Log($"[SkinChange] Country: {value}");
-    //    }
-    //}
-    //[HarmonyPatch(typeof(SettingsManagerController), "Event_Client_OnAppearanceStickSkinChanged")]
-    //public static class OverrideAppearanceStickSkinPreview
-    //{
-    //    [HarmonyPrefix]
-    //    public static bool Prefix(object __instance, Dictionary<string, object> message)
-    //    {
-    //        var team = (PlayerTeam)message["team"];
-    //        var role = (PlayerRole)message["role"];
-    //        var value = (string)message["value"];
 
-    //        // Custom override: convert camouflage to digital for goalies
-    //        if (value == "camouflage_attacker")
-    //        {
-    //            Debug.Log("[SkinOverride] Replacing 'camouflage_attacker' with 'digital_goalie' for Goalie");
-    //            value = "digital_goalie";
-    //        }
+    /// <summary>Pause the goalie AI during replays (was a postfix on GameManager.OnGameStateChanged).</summary>
+    public static class PhaseChangeHooks
+    {
+        static readonly EventListener listener = new EventListener();
+        static bool subscribed;
 
-    //        // Use Traverse to get the private settingsManager field
-    //        var settingsManager = Traverse.Create(__instance).Field("settingsManager").GetValue() as SettingsManager;
+        public static void Subscribe()
+        {
+            if (subscribed) return;
+            listener.Subscribe<GameStateChanged>(OnGameStateChanged);
+            subscribed = true;
+        }
 
-    //        if (settingsManager != null)
-    //        {
-    //            settingsManager.UpdateStickSkin(team, role, value);
-    //        }
-    //        else
-    //        {
-    //            Debug.LogWarning("[SkinOverride] Could not access settingsManager");
-    //        }
+        public static void Unsubscribe()
+        {
+            if (!subscribed) return;
+            listener.Dispose();
+            subscribed = false;
+        }
 
-    //        return false; // Skip original method
-    //    }
-    //}
+        static void OnGameStateChanged(GameStateChanged message)
+        {
+            GameState oldGameState = message.OldGameState;
+            GameState newGameState = message.NewGameState;
+            if (oldGameState.Phase == newGameState.Phase)
+                return;
+
+            bool enable;
+            if (newGameState.Phase == GamePhase.Replay) enable = false;
+            else if (oldGameState.Phase == GamePhase.Replay) enable = true;
+            else return;
+
+            foreach (Player bot in FakePlayerRegistry.All)
+            {
+                if (bot == null) continue;
+                var ai = bot.GetComponent<GoalieAI>();
+                if (ai != null) ai.enabled = enable;
+            }
+        }
+    }
 }
