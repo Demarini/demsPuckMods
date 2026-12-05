@@ -65,7 +65,7 @@ Ports 7777-7782 UDP are open. If adding more servers, remember to open both the 
 
 ## Nightly Restart (installed 2026-10-20)
 
-`puck-nightly-restart.timer` fires daily at **11:00 UTC** (~7am ET, the traffic low: ~7 joins/day across both servers in that hour) and runs `/usr/local/bin/puck-nightly-restart.sh`, which restarts `puck@server1`, waits 10 minutes, then restarts `puck@server2`. Skips any server that isn't active, so it ignores server3 while stopped.
+`puck-nightly-restart.timer` fires daily at **11:00 UTC** (~7am ET, the traffic low: ~7 joins/day across both servers in that hour) and runs `/usr/local/bin/puck-nightly-restart.sh`, which restarts `puck@server1`, `puck@server2` and (since 2026-12-05) `puck@server3` in turn, waiting 10 minutes between servers. It skips any server that is not active, so a stopped server3 is simply ignored.
 
 ```bash
 systemctl list-timers puck-nightly-restart.timer     # next/last run
@@ -73,7 +73,7 @@ journalctl -t puck-nightly-restart                   # what it did (logs RSS at 
 systemctl disable --now puck-nightly-restart.timer   # turn it off
 ```
 
-server3 was stopped on 2026-10-20 (already `disabled`); start it with `systemctl start puck@server3` when needed.
+server3 was stopped on 2026-10-20 and re-enabled on 2026-12-05 as the public beta-branch server (B1551 dedicated build, no password, `systemctl enable`d); stop it again with `systemctl stop puck@server3` when the beta is over.
 
 ## Game Binary
 
