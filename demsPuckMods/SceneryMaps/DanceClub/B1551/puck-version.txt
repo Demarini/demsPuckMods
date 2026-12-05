@@ -1,0 +1,2 @@
+Puck B1551 compatibility marker for this SceneryLoader map item.
+The asset bundles live in ..\AssetBundles; SceneryLoader resolves them from the item root.

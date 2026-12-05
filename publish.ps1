@@ -330,6 +330,23 @@ function Publish-Map {
         return
     }
 
+    # Since Puck B1494 every workshop item, asset-only maps included, is checked for a B<version>\
+    # content folder; without one the new loader marks the item incompatible and a server cannot
+    # require it. Maps keep their bundles in the item root (SceneryLoader's resolver looks there),
+    # so the version folder only needs to exist. A small marker file keeps SteamCMD from dropping
+    # the empty directory. The live build ignores subfolders entirely.
+    $mapVersionDir = Join-Path $contentFolder (Get-PuckBuildVersion)
+    if (-not (Test-Path $mapVersionDir)) { New-Item -ItemType Directory -Force $mapVersionDir | Out-Null }
+    @(
+        "Puck $(Get-PuckBuildVersion) compatibility marker for this SceneryLoader map item."
+        "The asset bundles live in ..\AssetBundles; SceneryLoader resolves them from the item root."
+    ) | Out-File -FilePath (Join-Path $mapVersionDir "puck-version.txt") -Encoding ascii
+    Write-Host "  Version folder: $(Get-PuckBuildVersion)\ (marker only; bundles stay in the item root)" -ForegroundColor DarkGray
+    $localLeaks = @(Get-ChildItem $contentFolder -Recurse -Filter '*.local.json' -File)
+    if ($localLeaks.Count -gt 0) {
+        Write-Host "  WARNING: *.local.json in map source would be published: $($localLeaks.Name -join ', ')" -ForegroundColor Yellow
+    }
+
     $isCreate = (-not $Map.publishedfileid) -or ($Map.publishedfileid -eq "")
 
     $vdfPath = Join-Path $config.steamcmd_path "map_$MapName.vdf"
