@@ -5,10 +5,10 @@ using UnityEngine;
 
 public static class VideoClipManager
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly HashSet<StreamingVideoPlayer> players = new HashSet<StreamingVideoPlayer>();
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static GameObject host;
 
 	public static void Dispose()

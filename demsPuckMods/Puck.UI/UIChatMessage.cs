@@ -15,17 +15,18 @@ public class UIChatMessage
 
 	private Tween blurTween;
 
-	private double expiryTimestamp => ChatMessage.Timestamp + (double)(ExpiryTime * 1000f);
+	private double expiresAt;
 
-	private float expiresInTime => (float)(expiryTimestamp - TimeUtils.GetTimestamp()) / 1000f;
+	private float expiresInTime => (float)(expiresAt - TimeManager.AppTime);
 
-	private bool isExpired => TimeUtils.GetTimestamp() > expiryTimestamp;
+	private bool isExpired => TimeManager.AppTime > expiresAt;
 
 	public UIChatMessage(ChatMessage chatMessage, VisualElement visualElement, float expiryTime = 5f)
 	{
 		ChatMessage = chatMessage;
 		VisualElement = visualElement;
 		ExpiryTime = expiryTime;
+		expiresAt = TimeManager.AppTime + GetSecondsLeftSinceSent();
 		label = VisualElement.Query<Label>();
 		Focus();
 		StartExpiryTween();
@@ -56,9 +57,14 @@ public class UIChatMessage
 	private void StartExpiryTween()
 	{
 		blurTween?.Kill();
-		blurTween = DOVirtual.DelayedCall(expiresInTime, delegate
+		blurTween = TimeManager.Delay(expiresInTime, delegate
 		{
 			Blur();
-		});
+		}, Clock.App);
+	}
+
+	private double GetSecondsLeftSinceSent()
+	{
+		return (ChatMessage.Timestamp + (double)ExpiryTime * 1000.0 - TimeUtils.GetTimestamp()) / 1000.0;
 	}
 }

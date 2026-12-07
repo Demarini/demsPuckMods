@@ -28,9 +28,11 @@ public class TableRows<TKey>
 
 	private Predicate<TKey> filter;
 
-	public int Count => rows.Count;
+	private Action<TKey> rowClicked;
 
-	public event Action<TKey> RowClicked;
+	private Predicate<TKey> isRowClickable;
+
+	public int Count => rows.Count;
 
 	public event Action<TKey, VisualElement, Vector2> RowContextClicked;
 
@@ -74,6 +76,12 @@ public class TableRows<TKey>
 	public void SetFilter(Predicate<TKey> predicate)
 	{
 		filter = predicate;
+	}
+
+	public void BindClick(Action<TKey> onClick, Predicate<TKey> isClickable = null)
+	{
+		rowClicked = onClick;
+		isRowClickable = isClickable;
 	}
 
 	public bool Contains(TKey key)
@@ -189,6 +197,7 @@ public class TableRows<TKey>
 				value.Update(key, visualElement);
 			}
 		}
+		row.EnableInClassList("clickable", IsClickable(key));
 		updateRow?.Invoke(key, row);
 		ApplyFilter(key, row);
 	}
@@ -238,9 +247,25 @@ public class TableRows<TKey>
 		return num;
 	}
 
+	private bool IsClickable(TKey key)
+	{
+		if (rowClicked != null)
+		{
+			if (isRowClickable != null)
+			{
+				return isRowClickable(key);
+			}
+			return true;
+		}
+		return false;
+	}
+
 	private void OnRowClicked(ClickEvent clickEvent, TKey key)
 	{
-		this.RowClicked?.Invoke(key);
+		if (IsClickable(key))
+		{
+			rowClicked(key);
+		}
 	}
 
 	private void OnRowPointerUp(PointerUpEvent pointerUpEvent, TKey key)

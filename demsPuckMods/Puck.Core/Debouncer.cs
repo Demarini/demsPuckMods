@@ -5,22 +5,25 @@ public class Debouncer
 {
 	private readonly float delaySeconds;
 
+	private readonly Clock clock;
+
 	private Tween delayTween;
 
 	private Action pendingAction;
 
 	public bool IsPending => delayTween.IsActive();
 
-	public Debouncer(float delaySeconds)
+	public Debouncer(float delaySeconds, Clock clock)
 	{
 		this.delaySeconds = delaySeconds;
+		this.clock = clock;
 	}
 
 	public void Run(Action action)
 	{
 		Cancel();
 		pendingAction = action;
-		delayTween = DOVirtual.DelayedCall(delaySeconds, RunPendingAction);
+		delayTween = TimeManager.Delay(delaySeconds, RunPendingAction, clock);
 	}
 
 	public void Flush()

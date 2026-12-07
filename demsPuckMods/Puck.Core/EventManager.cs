@@ -8,7 +8,7 @@ public static class EventManager
 {
 	private static class Channel<T>
 	{
-		[NoAutoStaticsCleanup]
+		[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 		internal static Action<T>[] Listeners;
 
 		internal static readonly EventScope Scope;
@@ -24,13 +24,13 @@ public static class EventManager
 		}
 	}
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("EventManager");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly List<Action> channelClearers = new List<Action>();
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	public static int ListenerCount { get; private set; }
 
 	public static void Initialize()

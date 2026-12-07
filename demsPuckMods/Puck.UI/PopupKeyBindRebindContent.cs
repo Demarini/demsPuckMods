@@ -66,7 +66,7 @@ public class PopupKeyBindRebindContent : BasePopupContent
 
 	private void UpdateConfirmBar()
 	{
-		float x = ((State.Phase == KeyBindRebindPhase.Confirming) ? Mathf.Clamp01((State.ConfirmsAt - Time.unscaledTime) / 1f) : 1f);
+		float x = ((State.Phase == KeyBindRebindPhase.Confirming) ? Mathf.Clamp01((float)(State.ConfirmsAt - TimeManager.AppTime) / 1f) : 1f);
 		confirmBarFill.style.scale = new Scale(new Vector2(x, 1f));
 	}
 

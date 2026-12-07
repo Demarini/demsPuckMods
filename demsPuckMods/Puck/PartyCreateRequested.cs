@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020000CF RID: 207
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct PartyCreateRequested
 {
 }

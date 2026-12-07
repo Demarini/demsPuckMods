@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020000AE RID: 174
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ProbesRequested
 {
 }

@@ -40,13 +40,13 @@ public class ProfanityMatcher
 
 	private readonly record struct CompiledPattern(string Phrase, Regex Regex);
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Dictionary<int, double> BlacklistDuplicateThresholds = ((IEnumerable<char>)"beolsg").ToDictionary((Func<char, int>)((char letter) => letter), (Func<char, double>)((char letter) => 2.0));
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Func<int, int?> ToAsciiLowerCase = (int codePoint) => (codePoint >= 65 && codePoint <= 90) ? (codePoint ^ 0x20) : codePoint;
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Dictionary<int, double> WhitelistDuplicateThresholds = new Dictionary<int, double> { { 32, 1.0 } };
 
 	private static readonly string[] SpecialPatternCharacters = new string[4] { "[", "]", "?", "|" };

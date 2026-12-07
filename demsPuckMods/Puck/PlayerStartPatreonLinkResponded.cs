@@ -1,0 +1,1 @@
+public readonly record struct PlayerStartPatreonLinkResponded(PlayerStartPatreonLinkRequest Request, PlayerStartPatreonLinkResponse Response);

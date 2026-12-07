@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000432 RID: 1074
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ServerTerminationRequested : IServerEvent
 {
 }

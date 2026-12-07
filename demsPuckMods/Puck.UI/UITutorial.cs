@@ -14,8 +14,6 @@ public class UITutorial : UIView
 
 	private const string StepCheckFlashClass = "flash";
 
-	private const long StepCheckFlashMilliseconds = 800L;
-
 	private const int MinimumStepsForDots = 2;
 
 	private const string PreviewClass = "preview";
@@ -27,8 +25,6 @@ public class UITutorial : UIView
 	private ControlText headlineText;
 
 	private VisualElement stepCheck;
-
-	private IVisualElementScheduledItem stepCheckFade;
 
 	private VisualElement detailsContainer;
 
@@ -180,11 +176,6 @@ public class UITutorial : UIView
 		card = base.View.Q<Window>("Tutorial");
 		headlineText = card.Q<ControlText>("TutorialHeadlineText");
 		stepCheck = card.Q("TutorialStepCheck");
-		stepCheckFade = stepCheck.schedule.Execute((Action)delegate
-		{
-			stepCheck.RemoveFromClassList("flash");
-		});
-		stepCheckFade.Pause();
 		detailsContainer = card.Q("TutorialDetails");
 		choiceBar = card.Q<ChoiceBar>("TutorialChoices");
 		sliderContainer = card.Q("TutorialSlider");
@@ -292,6 +283,7 @@ public class UITutorial : UIView
 		}
 		IReadOnlyList<string> readOnlyList5 = readOnlyList4;
 		card.EnableInClassList("preview", IsPreviewShown);
+		stepCheck.EnableInClassList("flash", flag3);
 		card.Title = (flag ? lesson.Title : "TUTORIAL");
 		headlineText.Text = (flag ? objective.Instruction : "Tutorial complete! Press {Pause} at any time to head back to the main menu");
 		card.Detail = (flag ? $"LESSON {tutorialProgress.LessonIndex + 1} / {TutorialLessonCatalog.Lessons.Count}" : string.Empty);
@@ -353,8 +345,6 @@ public class UITutorial : UIView
 
 	private void OnTutorialStepCompleted(TutorialStepCompleted message)
 	{
-		stepCheck.AddToClassList("flash");
-		stepCheckFade.ExecuteLater(800L);
 		EventManager.Trigger(new UISoundPlayRequested(UISound.Success));
 	}
 

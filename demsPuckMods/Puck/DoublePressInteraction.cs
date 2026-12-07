@@ -1,10 +1,15 @@
-﻿using System;
 using UnityEngine.InputSystem;
 
-// Token: 0x02000281 RID: 641
 public class DoublePressInteraction : IInputInteraction
 {
-	// Token: 0x060014C1 RID: 5313 RVA: 0x00031D1C File Offset: 0x0002FF1C
+	public float maxTapDuration = 0.2f;
+
+	public float pressThreshold = 0.5f;
+
+	public float releaseThreshold = 0.5f;
+
+	private bool released;
+
 	public void Process(ref InputInteractionContext context)
 	{
 		if (context.timerHasExpired)
@@ -12,49 +17,33 @@ public class DoublePressInteraction : IInputInteraction
 			context.Canceled();
 			return;
 		}
-		InputActionPhase phase = context.phase;
-		if (phase != InputActionPhase.Waiting)
+		switch (context.phase)
 		{
-			if (phase != InputActionPhase.Started)
+		case InputActionPhase.Waiting:
+			if (context.ReadValue<float>() > pressThreshold)
 			{
-				return;
+				context.Started();
+				context.SetTimeout(maxTapDuration);
 			}
-			if (this.released)
+			break;
+		case InputActionPhase.Started:
+			if (released)
 			{
-				if (context.ReadValue<float>() > this.pressThreshold)
+				if (context.ReadValue<float>() > pressThreshold)
 				{
 					context.Performed();
-					return;
 				}
 			}
-			else if (context.ReadValue<float>() < this.releaseThreshold)
+			else if (context.ReadValue<float>() < releaseThreshold)
 			{
-				this.released = true;
+				released = true;
 			}
-		}
-		else if (context.ReadValue<float>() > this.pressThreshold)
-		{
-			context.Started();
-			context.SetTimeout(this.maxTapDuration);
-			return;
+			break;
 		}
 	}
 
-	// Token: 0x060014C2 RID: 5314 RVA: 0x00031D9B File Offset: 0x0002FF9B
 	public void Reset()
 	{
-		this.released = false;
+		released = false;
 	}
-
-	// Token: 0x04000775 RID: 1909
-	public float maxTapDuration = 0.2f;
-
-	// Token: 0x04000776 RID: 1910
-	public float pressThreshold = 0.5f;
-
-	// Token: 0x04000777 RID: 1911
-	public float releaseThreshold = 0.5f;
-
-	// Token: 0x04000778 RID: 1912
-	private bool released;
 }

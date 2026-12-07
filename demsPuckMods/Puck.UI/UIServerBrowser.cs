@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 public class UIServerBrowser : UIView
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIServerBrowser");
 
 	private const int SortDebounceMs = 200;
@@ -93,7 +93,7 @@ public class UIServerBrowser : UIView
 		serverRows.BindSort("Ping", ComparePing);
 		serverRows.SetTieBreaker(CompareServerNames);
 		serverRows.SetFilter(IsServerShown);
-		serverRows.RowClicked += OnClickServer;
+		serverRows.BindClick(OnClickServer);
 	}
 
 	protected override void HandleShown()

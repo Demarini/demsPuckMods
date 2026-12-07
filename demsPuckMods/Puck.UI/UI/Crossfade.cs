@@ -205,7 +205,7 @@ public class Crossfade : VisualElement
 		return DOVirtual.Float(child.style.opacity.value, opacity, 0.2f, delegate(float value)
 		{
 			child.style.opacity = value;
-		});
+		}).SetClock(Clock.App);
 	}
 
 	private void SetChildActive(VisualElement child, bool isActive)

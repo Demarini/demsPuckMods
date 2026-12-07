@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000099 RID: 153
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct BackendConnected
 {
 }

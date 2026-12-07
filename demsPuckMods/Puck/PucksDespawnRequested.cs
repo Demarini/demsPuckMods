@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020003B8 RID: 952
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct PucksDespawnRequested : IServerEvent
 {
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Runtime.CompilerServices;
 using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
@@ -5,11 +6,11 @@ using UnityEngine;
 
 public class NetworkBehaviourSingleton<T> : NetworkBehaviour where T : NetworkBehaviour
 {
-	[AutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
 	private static T instance;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
 	{
 		instance = null;
 	}, "NetworkBehaviourSingleton_T_");
@@ -18,12 +19,12 @@ public class NetworkBehaviourSingleton<T> : NetworkBehaviour where T : NetworkBe
 	{
 		if (instance != null && instance != this)
 		{
-			Object.Destroy(base.gameObject);
+			UnityEngine.Object.Destroy(base.gameObject);
 		}
 		else if (instance == null)
 		{
 			instance = this as T;
-			Object.DontDestroyOnLoad(base.gameObject);
+			UnityEngine.Object.DontDestroyOnLoad(base.gameObject);
 		}
 	}
 

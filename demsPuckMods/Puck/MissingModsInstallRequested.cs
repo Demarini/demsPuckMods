@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020001E4 RID: 484
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct MissingModsInstallRequested
 {
 }

@@ -120,7 +120,7 @@ public class CurvedSlider : Slider
 
 		public override void Deserialize(object obj)
 		{
-			base.Deserialize(obj);
+			((BaseSlider<float>.UxmlSerializedData)this).Deserialize(obj);
 			CurvedSlider curvedSlider = (CurvedSlider)obj;
 			if (UnityEngine.UIElements.UxmlSerializedData.ShouldWriteAttributeValue(Floor_UxmlAttributeFlags))
 			{
@@ -454,7 +454,7 @@ public class CurvedSlider : Slider
 
 	private void UpdateDisplay()
 	{
-		base.label = valueLabel;
+		((AbstractBaseField)this).label = valueLabel;
 		int num = SliderToValue(value);
 		string valueWithoutNotify = ((num == int.MaxValue) ? ceilingLabel : ((num == 0 && !string.IsNullOrEmpty(zeroLabel)) ? zeroLabel : (string.IsNullOrEmpty(unit) ? $"{num}" : string.Format("{0}{1}{2}", num, "\u00a0", unit))));
 		inputField.SetValueWithoutNotify(valueWithoutNotify);

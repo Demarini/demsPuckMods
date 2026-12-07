@@ -1,33 +1,42 @@
-﻿using System;
-
-// Token: 0x02000382 RID: 898
 public static class PlayerPropUtils
 {
-	// Token: 0x06001F7B RID: 8059 RVA: 0x000556F0 File Offset: 0x000538F0
 	public static bool ArePlayerPropsAllowed(Player player)
 	{
-		PlayerPropAllowance playerPropAllowance = GlobalStateManager.GameModeClientConfig.PlayerPropAllowance;
-		bool flag;
-		if (playerPropAllowance != PlayerPropAllowance.Warmup)
+		if (GlobalStateManager.GameModeClientConfig.PlayerPropAllowance switch
 		{
-			flag = (playerPropAllowance == PlayerPropAllowance.Always);
-		}
-		else
+			PlayerPropAllowance.Always => 1, 
+			PlayerPropAllowance.Warmup => (GlobalStateManager.GameState.Phase == GamePhase.Warmup) ? 1 : 0, 
+			_ => 0, 
+		} == 0)
 		{
-			flag = (GlobalStateManager.GameState.Phase == GamePhase.Warmup);
+			if ((bool)player)
+			{
+				return player.CanSpawnProps;
+			}
+			return false;
 		}
-		return flag || (player && player.CanSpawnProps);
+		return true;
 	}
 
-	// Token: 0x06001F7C RID: 8060 RVA: 0x0005573B File Offset: 0x0005393B
 	public static bool CanSpawn(Player player)
 	{
-		return PlayerPropUtils.ArePlayerPropsAllowed(player) && player && player.IsCharacterSpawned;
+		if (ArePlayerPropsAllowed(player) && (bool)player)
+		{
+			return player.IsCharacterSpawned;
+		}
+		return false;
 	}
 
-	// Token: 0x06001F7D RID: 8061 RVA: 0x00055755 File Offset: 0x00053955
 	public static bool CanDespawn(Player player, Prop prop)
 	{
-		return PlayerPropUtils.ArePlayerPropsAllowed(player) && prop && prop.IsSpawnedBy(player) && (!prop.Carryable || !prop.Carryable.IsCarried);
+		if (ArePlayerPropsAllowed(player) && (bool)prop && prop.IsSpawnedBy(player))
+		{
+			if ((bool)prop.Carryable)
+			{
+				return !prop.Carryable.IsCarried;
+			}
+			return true;
+		}
+		return false;
 	}
 }

@@ -326,9 +326,19 @@ public class Mmr : VisualElement
 		}
 	}
 
+	private void FitTierProgressToValue()
+	{
+		float num = Mathf.Max(valueLabel.layout.width, valueRow.style.minWidth.value.value);
+		if (!Mathf.Approximately(tierProgress.style.width.value.value, num))
+		{
+			tierProgress.style.width = num;
+		}
+	}
+
 	private void OnValueLabelGeometryChanged(GeometryChangedEvent e)
 	{
 		FitValueRowToFourDigits();
+		FitTierProgressToValue();
 	}
 
 	private void OnGaugeGeometryChanged(GeometryChangedEvent e)

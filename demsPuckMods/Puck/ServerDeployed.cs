@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020000B4 RID: 180
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ServerDeployed
 {
 }

@@ -209,6 +209,8 @@ public class UIToasts : UIView
 		Subscribe<DeployedServerStartFailed>(OnDeployedServerStartFailed);
 		Subscribe<ProbesRequestFailed>(OnProbesRequestFailed);
 		Subscribe<IdentitySetFailed>(OnIdentitySetFailed);
+		Subscribe<PatreonLinkStartFailed>(OnPatreonLinkStartFailed);
+		Subscribe<PatreonUnlinkFailed>(OnPatreonUnlinkFailed);
 		Subscribe<PartyJoinFailed>(OnPartyJoinFailed);
 		Subscribe<MatchmakingStartFailed>(OnMatchmakingStartFailed);
 	}
@@ -375,6 +377,16 @@ public class UIToasts : UIView
 	private void OnIdentitySetFailed(IdentitySetFailed message)
 	{
 		ShowToast("playerSetIdentity", "Failed to set identity: " + message.Error, ToastTone.Error);
+	}
+
+	private void OnPatreonLinkStartFailed(PatreonLinkStartFailed message)
+	{
+		ShowToast("patreonLinkStart", "Failed to link Patreon: " + message.Error, ToastTone.Error);
+	}
+
+	private void OnPatreonUnlinkFailed(PatreonUnlinkFailed message)
+	{
+		ShowToast("patreonUnlink", "Failed to unlink Patreon: " + message.Error, ToastTone.Error);
 	}
 
 	private void OnPartyJoinFailed(PartyJoinFailed message)

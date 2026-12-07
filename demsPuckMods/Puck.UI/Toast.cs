@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using DG.Tweening;
 using UI;
 using UnityEngine;
@@ -7,10 +6,6 @@ using UnityEngine.UIElements;
 
 public class Toast
 {
-	private const float AnimationSeconds = 0.2f;
-
-	private const float FadeOutSeconds = 0.1f;
-
 	private static readonly ToastTone[] Tones = (ToastTone[])Enum.GetValues(typeof(ToastTone));
 
 	public UIToasts UIToasts;
@@ -27,7 +22,7 @@ public class Toast
 
 	public ToastAction? Action;
 
-	private IEnumerator hideCoroutine;
+	private Tween hideTween;
 
 	private VisualElement toastRoot;
 
@@ -74,7 +69,7 @@ public class Toast
 
 	public void Exit()
 	{
-		StopHideCoroutine();
+		StopHideDelay();
 		if (!hasEntered)
 		{
 			Dispose();
@@ -85,20 +80,21 @@ public class Toast
 		float opacity = toastPanel.style.opacity.value;
 		VisualElement.style.height = height;
 		PinOutsideStack();
-		tween = DOTween.Sequence().Join(Animate(0.2f, delegate(float progress)
+		tween = DOTween.Sequence().Join(TweenUtils.AnimateLinearly(0.2f, delegate(float progress)
 		{
 			VisualElement.style.height = height * (1f - progress);
-		})).Join(Animate(0.1f, delegate(float progress)
+		})).Join(TweenUtils.AnimateLinearly(0.1f, delegate(float progress)
 		{
 			toastPanel.style.opacity = opacity * (1f - progress);
 		}))
-			.OnComplete(Dispose);
+			.OnComplete(Dispose)
+			.SetClock(Clock.App);
 	}
 
 	public void Dispose()
 	{
 		tween?.Kill();
-		StopHideCoroutine();
+		StopHideDelay();
 		toastPanel.UnregisterCallback<GeometryChangedEvent>(OnPanelFirstLaidOut);
 		actionButton.clicked -= OnClickAction;
 		toastRoot.RemoveFromHierarchy();
@@ -109,17 +105,12 @@ public class Toast
 	{
 		float offscreenX = GetOffscreenX();
 		hasEntered = true;
-		tween = Animate(0.2f, delegate(float progress)
+		tween = TweenUtils.AnimateLinearly(0.2f, delegate(float progress)
 		{
 			VisualElement.style.height = toastRoot.layout.height * progress;
 			toastPanel.style.translate = new Translate(offscreenX * (1f - progress), 0f);
 			toastPanel.style.opacity = progress;
-		}).OnComplete(SettleInStack);
-	}
-
-	private static Tween Animate(float seconds, TweenCallback<float> step)
-	{
-		return DOVirtual.Float(0f, 1f, seconds, step).SetEase(Ease.Linear);
+		}).OnComplete(SettleInStack).SetClock(Clock.App);
 	}
 
 	private void SettleInStack()
@@ -168,24 +159,19 @@ public class Toast
 
 	private void ScheduleHide()
 	{
-		StopHideCoroutine();
-		hideCoroutine = HideAfterDelay();
-		UIToasts.StartCoroutine(hideCoroutine);
+		StopHideDelay();
+		hideTween = TimeManager.Delay(HideDelay, HideAfterDelay, Clock.App);
 	}
 
-	private void StopHideCoroutine()
+	private void StopHideDelay()
 	{
-		if (hideCoroutine != null)
-		{
-			UIToasts.StopCoroutine(hideCoroutine);
-			hideCoroutine = null;
-		}
+		hideTween?.Kill();
+		hideTween = null;
 	}
 
-	private IEnumerator HideAfterDelay()
+	private void HideAfterDelay()
 	{
-		yield return new WaitForSeconds(HideDelay);
-		hideCoroutine = null;
+		hideTween = null;
 		UIToasts.HideToast(Name);
 	}
 

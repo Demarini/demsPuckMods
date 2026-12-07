@@ -56,13 +56,13 @@ public class RadialMenu : VisualElement
 
 	private const float ClockToPainterDegrees = -90f;
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<Color> FillColorProperty = new CustomStyleProperty<Color>("--radial-menu-fill-color");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<Color> HoveredColorProperty = new CustomStyleProperty<Color>("--radial-menu-hovered-color");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<float> GapProperty = new CustomStyleProperty<float>("--radial-menu-gap");
 
 	private readonly VisualElement slots = new VisualElement

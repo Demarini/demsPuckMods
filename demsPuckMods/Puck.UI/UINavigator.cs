@@ -42,6 +42,7 @@ public class UINavigator
 		eventListener.Subscribe<ServerBrowserClickDirectConnect>(OnServerBrowserClickDirectConnect);
 		eventListener.Subscribe<DirectConnectClickClose>(OnDirectConnectClickClose);
 		eventListener.Subscribe<SettingsClickClose>(OnSettingsClickClose);
+		eventListener.Subscribe<PatreonLinkShowRequested>(OnPatreonLinkShowRequested);
 		eventListener.Subscribe<DedicatedServerRequested>(OnDedicatedServerRequested);
 		eventListener.Subscribe<SelfHostedServerRequested>(OnSelfHostedServerRequested);
 		eventListener.Subscribe<NewServerClickClose>(OnNewServerClickClose);
@@ -73,11 +74,14 @@ public class UINavigator
 		InputManager.ScoreboardAction.canceled -= OnScoreboardActionCanceled;
 	}
 
-	private void Navigate(UIScreen screen)
+	private void Navigate(UIScreen screen, UIScreen settingsBackTarget = UIScreen.None)
 	{
-		GlobalStateManager.UINavigation = GlobalStateManager.UINavigation with
+		UINavigation uINavigation = GlobalStateManager.UINavigation;
+		bool flag = screen == UIScreen.Settings && uINavigation.Screen == UIScreen.Settings;
+		GlobalStateManager.UINavigation = uINavigation with
 		{
-			Screen = screen
+			Screen = screen,
+			SettingsBackTarget = (flag ? uINavigation.SettingsBackTarget : settingsBackTarget)
 		};
 	}
 
@@ -176,7 +180,14 @@ public class UINavigator
 		case UIScreen.DirectConnect:
 			return UIScreen.ServerBrowser;
 		case UIScreen.Settings:
-			return GetMenuScreenForPhase(UIScreen.MainMenu);
+		{
+			UIScreen settingsBackTarget = GlobalStateManager.UINavigation.SettingsBackTarget;
+			if (settingsBackTarget == UIScreen.None)
+			{
+				return GetMenuScreenForPhase(UIScreen.MainMenu);
+			}
+			return settingsBackTarget;
+		}
 		case UIScreen.ServerBrowser:
 			return GetMenuScreenForPhase(UIScreen.Play);
 		case UIScreen.PauseMenu:
@@ -373,6 +384,11 @@ public class UINavigator
 	private void OnSettingsClickClose(SettingsClickClose message)
 	{
 		Navigate(GetBackTarget(UIScreen.Settings));
+	}
+
+	private void OnPatreonLinkShowRequested(PatreonLinkShowRequested message)
+	{
+		Navigate(UIScreen.Settings, GlobalStateManager.UINavigation.Screen);
 	}
 
 	private void OnServerBrowserClickNewServer(ServerBrowserClickNewServer message)

@@ -6,14 +6,14 @@ using UnityEngine;
 
 public static class MainThreadDispatcher
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MainThreadDispatcher");
 
-	[AutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
 	private static readonly ConcurrentQueue<Action> executionQueue = new ConcurrentQueue<Action>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
 	{
 		executionQueue.Clear();
 	}, "MainThreadDispatcher");

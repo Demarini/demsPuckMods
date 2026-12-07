@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 [DefaultExecutionOrder(-100)]
 public class UIManager : MonoBehaviourSingleton<UIManager>
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIManager");
 
 	private readonly EventListener eventListener = new EventListener();
@@ -22,10 +22,10 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 
 	private static readonly int UIPixelsPerPointId = Shader.PropertyToID("_UIPixelsPerPoint");
 
-	[AutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
 	private static readonly List<UIView> views = new List<UIView>();
 
-	[AutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
 	private static readonly List<UIView> viewsAwaitingAttach = new List<UIView>();
 
 	private UINavigator navigator;
@@ -37,7 +37,7 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 	private int initializedUIVersion = -1;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
 	{
 		views.Clear();
 		viewsAwaitingAttach.Clear();
@@ -65,12 +65,16 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 
 	private void Start()
 	{
-		PanelRenderer.RegisterUIReloadCallback(OnUIReload);
+		//IL_000d: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0017: Expected O, but got Unknown
+		PanelRenderer.RegisterUIReloadCallback(new VersionedUIReloadCallback(OnUIReload));
 	}
 
 	private void OnDestroy()
 	{
-		PanelRenderer.UnregisterUIReloadCallback(OnUIReload);
+		//IL_000d: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0017: Expected O, but got Unknown
+		PanelRenderer.UnregisterUIReloadCallback(new VersionedUIReloadCallback(OnUIReload));
 		eventListener.Dispose();
 		navigator.Dispose();
 		UIView[] components = GetComponents<UIView>();

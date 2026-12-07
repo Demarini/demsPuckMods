@@ -74,7 +74,7 @@ public class UIMinimap : UIView
 		{
 			return;
 		}
-		updateAccumulator += Time.deltaTime;
+		updateAccumulator += TimeManager.AppDeltaTime;
 		if (updateAccumulator < 1f / (float)updateRate)
 		{
 			return;

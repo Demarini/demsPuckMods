@@ -1,0 +1,1 @@
+public readonly record struct PatreonLinkPhaseChanged(PatreonLinkPhase OldPatreonLinkPhase, PatreonLinkPhase NewPatreonLinkPhase);

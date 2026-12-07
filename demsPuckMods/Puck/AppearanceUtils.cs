@@ -1,41 +1,31 @@
-﻿using System;
+using System;
 
-// Token: 0x02000030 RID: 48
 public static class AppearanceUtils
 {
-	// Token: 0x06000175 RID: 373 RVA: 0x00005558 File Offset: 0x00003758
 	public static int GetShownItemId(AppearanceSubcategory subcategory)
 	{
-		int result;
-		if (!GlobalStateManager.AppearancePreview.TryGetItemId(subcategory, out result))
+		if (!GlobalStateManager.AppearancePreview.TryGetItemId(subcategory, out var itemId))
 		{
-			return AppearanceUtils.GetEquippedItemId(subcategory);
+			return GetEquippedItemId(subcategory);
 		}
-		return result;
+		return itemId;
 	}
 
-	// Token: 0x06000176 RID: 374 RVA: 0x00005580 File Offset: 0x00003780
 	public static int GetEquippedItemId(AppearanceSubcategory subcategory)
 	{
-		TeamRoleItemSlot slot;
-		if (AppearanceUtils.TryGetTeamRoleItemSlot(subcategory, out slot))
+		if (TryGetTeamRoleItemSlot(subcategory, out var slot))
 		{
 			return SettingsManager.GetTeamRoleItemId(slot, SettingsManager.Team, SettingsManager.Role);
 		}
-		switch (subcategory)
+		return subcategory switch
 		{
-		case AppearanceSubcategory.Flags:
-			return SettingsManager.FlagID;
-		case AppearanceSubcategory.Mustaches:
-			return SettingsManager.MustacheID;
-		case AppearanceSubcategory.Beards:
-			return SettingsManager.BeardID;
-		default:
-			throw new ArgumentOutOfRangeException("subcategory", subcategory, null);
-		}
+			AppearanceSubcategory.Flags => SettingsManager.FlagID, 
+			AppearanceSubcategory.Mustaches => SettingsManager.MustacheID, 
+			AppearanceSubcategory.Beards => SettingsManager.BeardID, 
+			_ => throw new ArgumentOutOfRangeException("subcategory", subcategory, null), 
+		};
 	}
 
-	// Token: 0x06000177 RID: 375 RVA: 0x000055E4 File Offset: 0x000037E4
 	public static bool TryGetTeamRoleItemSlot(AppearanceSubcategory subcategory, out TeamRoleItemSlot slot)
 	{
 		switch (subcategory)
@@ -55,8 +45,9 @@ public static class AppearanceUtils
 		case AppearanceSubcategory.StickBladeTapes:
 			slot = TeamRoleItemSlot.StickBladeTape;
 			return true;
+		default:
+			slot = TeamRoleItemSlot.Headgear;
+			return false;
 		}
-		slot = TeamRoleItemSlot.Headgear;
-		return false;
 	}
 }

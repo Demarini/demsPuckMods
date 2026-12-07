@@ -238,7 +238,7 @@ public class Mod : VisualElement
 			toggle.SetEnabled(canToggle);
 			bool flag = canToggle && !isEnabled;
 			bool enable = !hasFiles || (flag && isCompatible);
-			toggle.label = (isEnabled ? "ENABLED" : "DISABLED");
+			((AbstractBaseField)toggle).label = (isEnabled ? "ENABLED" : "DISABLED");
 			toggle.EnableInClassList("enabled", isEnabled);
 			EnableInClassList("disabled", enable);
 			if (statusLabel != null)

@@ -8,10 +8,10 @@ using UnityEngine;
 
 public static class AudioUtils
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("AudioUtils");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, AudioType> AudioTypesByExtension = new Dictionary<string, AudioType>(StringComparer.OrdinalIgnoreCase)
 	{
 		{
@@ -77,13 +77,17 @@ public static class AudioUtils
 
 	private static AudioReader CreateMpegReader(Stream stream)
 	{
-		MpegFile mpegFile = new MpegFile(stream);
-		return new AudioReader(stream, mpegFile, mpegFile.ReadSamples, mpegFile.Channels, mpegFile.SampleRate, (int)(mpegFile.Length / 4 / mpegFile.Channels));
+		//IL_0001: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0007: Expected O, but got Unknown
+		MpegFile val = new MpegFile(stream);
+		return new AudioReader(stream, (IDisposable)val, (Func<float[], int, int, int>)val.ReadSamples, val.Channels, val.SampleRate, (int)(val.Length / 4 / val.Channels));
 	}
 
 	private static AudioReader CreateOggVorbisReader(Stream stream)
 	{
-		VorbisReader vorbisReader = new VorbisReader(stream);
-		return new AudioReader(stream, vorbisReader, vorbisReader.ReadSamples, vorbisReader.Channels, vorbisReader.SampleRate, (int)vorbisReader.TotalSamples);
+		//IL_0002: Unknown result type (might be due to invalid IL or missing references)
+		//IL_0008: Expected O, but got Unknown
+		VorbisReader val = new VorbisReader(stream, true);
+		return new AudioReader(stream, (IDisposable)val, (Func<float[], int, int, int>)val.ReadSamples, val.Channels, val.SampleRate, (int)val.TotalSamples);
 	}
 }

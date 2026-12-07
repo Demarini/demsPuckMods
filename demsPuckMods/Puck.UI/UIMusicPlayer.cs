@@ -30,11 +30,11 @@ public class UIMusicPlayer : UIView
 
 	private UniversalButton nextUniversalButton;
 
-	private float visibleUntil;
+	private double visibleUntil;
 
 	private bool isPointerOverMusicPlayer;
 
-	protected override UIViewTransition ShowTransition => FadeTransition.Default;
+	protected override UITransition ShowTransition => FadeTransition.Default;
 
 	protected override bool ShouldBeVisible
 	{
@@ -42,7 +42,7 @@ public class UIMusicPlayer : UIView
 		{
 			if (GlobalStateManager.MusicPlaybackState.HasSongs && GlobalStateManager.MusicPlaybackState.IsPlaying)
 			{
-				if (!(Time.unscaledTime < visibleUntil))
+				if (!(TimeManager.AppTime < visibleUntil))
 				{
 					return isPointerOverMusicPlayer;
 				}
@@ -56,7 +56,7 @@ public class UIMusicPlayer : UIView
 
 	private void ShowTemporarily()
 	{
-		visibleUntil = Time.unscaledTime + temporaryVisibilityDuration;
+		visibleUntil = TimeManager.AppTime + (double)temporaryVisibilityDuration;
 	}
 
 	protected override void Initialize()

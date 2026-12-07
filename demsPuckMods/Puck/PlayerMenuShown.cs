@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020002BE RID: 702
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct PlayerMenuShown
 {
 }

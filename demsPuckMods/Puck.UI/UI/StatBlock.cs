@@ -102,7 +102,7 @@ public class StatBlock : VisualElement
 	{
 		AddToClassList("statBlock");
 		base.pickingMode = PickingMode.Ignore;
-		Add(valueLabel);
 		Add(captionLabel);
+		Add(valueLabel);
 	}
 }

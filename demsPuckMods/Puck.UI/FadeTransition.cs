@@ -2,36 +2,36 @@ using DG.Tweening;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine.UIElements;
 
-public sealed class FadeTransition : UIViewTransition
+public sealed class FadeTransition : UITransition
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	public static readonly FadeTransition Default = new FadeTransition();
 
-	public override void PoseHidden(VisualElement view)
+	public override void PoseHidden(VisualElement element)
 	{
-		view.style.opacity = 0f;
+		element.style.opacity = 0f;
 	}
 
-	public override void PoseShown(VisualElement view)
+	public override void PoseShown(VisualElement element)
 	{
-		view.style.opacity = 1f;
+		element.style.opacity = 1f;
 	}
 
-	public override Tween TweenToShown(VisualElement view)
+	public override Tween TweenToShown(VisualElement element)
 	{
-		return TweenOpacity(view, 1f);
+		return TweenOpacity(element, 1f);
 	}
 
-	public override Tween TweenToHidden(VisualElement view)
+	public override Tween TweenToHidden(VisualElement element)
 	{
-		return TweenOpacity(view, 0f);
+		return TweenOpacity(element, 0f);
 	}
 
-	private static Tween TweenOpacity(VisualElement view, float opacity)
+	private static Tween TweenOpacity(VisualElement element, float opacity)
 	{
-		return DOVirtual.Float(view.style.opacity.value, opacity, 0.2f, delegate(float value)
+		return DOVirtual.Float(element.style.opacity.value, opacity, 0.2f, delegate(float value)
 		{
-			view.style.opacity = value;
+			element.style.opacity = value;
 		});
 	}
 }

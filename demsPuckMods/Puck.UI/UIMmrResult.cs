@@ -43,7 +43,7 @@ public class UIMmrResult : UIView
 
 	public override bool BlocksGameInput => base.IsVisible;
 
-	protected override UIViewTransition ShowTransition => FadeTransition.Default;
+	protected override UITransition ShowTransition => FadeTransition.Default;
 
 	protected override bool ShouldBeVisible
 	{
@@ -145,7 +145,7 @@ public class UIMmrResult : UIView
 		return DOVirtual.Float(0f, 1f, 5f, delegate(float countedFraction)
 		{
 			ShowCountedValue(MmrUtils.GetMmrAtGaugePosition(Mathf.Lerp(fromPosition, toPosition, countedFraction)), GetTickPitch(countedFraction, isRising), result);
-		}).SetEase(Ease.OutCubic);
+		}).SetEase(Ease.OutCubic).SetClock(Clock.App);
 	}
 
 	private void ShowCountedValue(int value, float tickPitch, MmrResult result)
@@ -183,12 +183,12 @@ public class UIMmrResult : UIView
 		flashTween = DOVirtual.Float(0.4f, 0f, 0.5f, delegate(float value)
 		{
 			flash.style.opacity = value;
-		});
+		}).SetClock(Clock.App);
 		punchTween?.Kill();
 		punchTween = DOVirtual.Float(1.06f, 1f, 0.35f, delegate(float value)
 		{
 			mmr.style.scale = new Scale(new Vector2(value, value));
-		});
+		}).SetClock(Clock.App);
 		EventManager.Trigger(new UISoundPlayRequested(UISound.Success));
 	}
 

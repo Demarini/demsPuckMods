@@ -3,28 +3,21 @@ using DG.Tweening;
 
 public class Backoff
 {
-	private readonly float baseDelaySeconds;
-
-	private readonly float maxDelaySeconds;
-
 	private Tween delayTween;
 
 	private int attempts;
 
-	public float NextDelaySeconds => (float)Math.Min((double)baseDelaySeconds * Math.Pow(2.0, attempts), maxDelaySeconds);
-
-	public Backoff(float baseDelaySeconds, float maxDelaySeconds)
+	public float GetNextDelaySeconds(BackoffDelays delays)
 	{
-		this.baseDelaySeconds = baseDelaySeconds;
-		this.maxDelaySeconds = maxDelaySeconds;
+		return (float)Math.Min((double)delays.BaseSeconds * Math.Pow(2.0, attempts), delays.MaxSeconds);
 	}
 
-	public void Run(Action action)
+	public void Run(Action action, BackoffDelays delays)
 	{
-		float nextDelaySeconds = NextDelaySeconds;
+		float nextDelaySeconds = GetNextDelaySeconds(delays);
 		attempts++;
 		delayTween?.Kill();
-		delayTween = DOVirtual.DelayedCall(nextDelaySeconds, action.Invoke);
+		delayTween = TimeManager.Delay(nextDelaySeconds, action.Invoke, Clock.Real);
 	}
 
 	public void Reset()

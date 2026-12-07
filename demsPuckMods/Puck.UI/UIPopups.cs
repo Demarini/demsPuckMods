@@ -208,6 +208,7 @@ public class UIPopups : UIView
 		Subscribe<PlayerMuted>(OnPlayerMuted);
 		Subscribe<PlayerCooldownStarted>(OnPlayerCooldownStarted);
 		Subscribe<SettingsClickResetToDefault>(OnSettingsClickResetToDefault);
+		Subscribe<PatreonLinkPanelClickUnlink>(OnPatreonLinkPanelClickUnlink);
 		Subscribe<NewServerClickReplaceServer>(OnNewServerClickReplaceServer);
 		Subscribe<ModEnableBlocked>(OnModEnableBlocked);
 		Subscribe<PluginEnableBlocked>(OnPluginEnableBlocked);
@@ -325,6 +326,12 @@ public class UIPopups : UIView
 		ShowPopup("settingsResetToDefault", "RESET SETTINGS", content, showOkButton: true, showCloseButton: true);
 	}
 
+	private void OnPatreonLinkPanelClickUnlink(PatreonLinkPanelClickUnlink message)
+	{
+		PopupNotificationContent content = CreateNotificationContent("<align=center>You'll lose your Patreon supporter perks right away.<br>Are you sure you want to continue?");
+		ShowPopup("unlinkPatreon", "UNLINK PATREON", content, showOkButton: true, showCloseButton: true);
+	}
+
 	private void OnNewServerClickReplaceServer(NewServerClickReplaceServer message)
 	{
 		PopupNotificationContent content = CreateNotificationContent("<align=center>Starting a new server shuts down the one you already have.<br>Are you sure you want to continue?");
@@ -374,7 +381,7 @@ public class UIPopups : UIView
 			{
 				break;
 			}
-			goto IL_0125;
+			goto IL_0149;
 		case 15:
 			switch (text[0])
 			{
@@ -392,18 +399,35 @@ public class UIPopups : UIView
 				break;
 			}
 			break;
+		case 13:
+			switch (text[0])
+			{
+			case 'r':
+				if (text == "replaceServer")
+				{
+					EventManager.Trigger((DedicatedServerRequested)popup.Data);
+				}
+				break;
+			case 'u':
+				if (text == "unlinkPatreon")
+				{
+					EventManager.Trigger<PatreonUnlinkRequested>();
+				}
+				break;
+			}
+			break;
 		case 17:
 			if (!(text == "pauseMenuExitGame"))
 			{
 				break;
 			}
-			goto IL_0125;
+			goto IL_0149;
 		case 12:
 			if (!(text == "gameOutdated"))
 			{
 				break;
 			}
-			goto IL_0125;
+			goto IL_0149;
 		case 22:
 			if (text == "settingsResetToDefault")
 			{
@@ -414,12 +438,6 @@ public class UIPopups : UIView
 			if (text == "identity")
 			{
 				EventManager.Trigger((IdentityChangeRequested)popup.Data);
-			}
-			break;
-		case 13:
-			if (text == "replaceServer")
-			{
-				EventManager.Trigger((DedicatedServerRequested)popup.Data);
 			}
 			break;
 		case 11:
@@ -436,7 +454,7 @@ public class UIPopups : UIView
 		case 20:
 		case 21:
 			break;
-			IL_0125:
+			IL_0149:
 			EventManager.Trigger<GameExitRequested>();
 			break;
 		}

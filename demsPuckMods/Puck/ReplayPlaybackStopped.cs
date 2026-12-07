@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020003D6 RID: 982
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ReplayPlaybackStopped : IServerEvent
 {
 }

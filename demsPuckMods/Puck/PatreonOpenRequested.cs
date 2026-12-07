@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000011 RID: 17
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct PatreonOpenRequested
 {
 }

@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class PatchManager
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PatchManager");
 
 	public static void Initialize()

@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x0200052E RID: 1326
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct TutorialStepCompleted : IClientEvent
 {
 }

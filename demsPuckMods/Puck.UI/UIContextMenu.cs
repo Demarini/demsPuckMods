@@ -109,6 +109,7 @@ public class UIContextMenu : UIView
 	private void OnContextMenuOpenRequested(ContextMenuOpenRequested message)
 	{
 		Open(message.Owner, message.Position, message.Items, message.Target);
+		EventManager.Trigger(new UISoundPlayRequested(UISound.Click));
 	}
 
 	private void OnContextMenuCloseRequested(ContextMenuCloseRequested message)

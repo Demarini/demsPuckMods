@@ -31,7 +31,7 @@ public class UIPauseMenu : UIView
 
 	private const float ForfeitVotedResetDelaySeconds = 5f;
 
-	private readonly Debouncer forfeitVotedReset = new Debouncer(5f);
+	private readonly Debouncer forfeitVotedReset = new Debouncer(5f, Clock.App);
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.PauseMenu;
 

@@ -7,25 +7,25 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(AudioSource), typeof(UIManager))]
 public class UISoundPlayer : MonoBehaviour
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UISoundPlayer");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> HoverSoundProperty = new CustomStyleProperty<string>("--hover-sound");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> PressSoundProperty = new CustomStyleProperty<string>("--press-sound");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> ClickSoundProperty = new CustomStyleProperty<string>("--click-sound");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> ReleaseSoundProperty = new CustomStyleProperty<string>("--release-sound");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> OpenSoundProperty = new CustomStyleProperty<string>("--open-sound");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> ChangeSoundProperty = new CustomStyleProperty<string>("--change-sound");
 
 	private const float ChangeSoundIntervalSeconds = 0.05f;
@@ -67,7 +67,7 @@ public class UISoundPlayer : MonoBehaviour
 
 	private VisualElement hoverHeldByCapture;
 
-	private float lastChangeSoundTime = float.NegativeInfinity;
+	private double lastChangeSoundTime = double.NegativeInfinity;
 
 	private void Awake()
 	{
@@ -180,9 +180,9 @@ public class UISoundPlayer : MonoBehaviour
 
 	private void PlayChangeSound(VisualElement control)
 	{
-		if (UIUtils.IsWithin(pressedElement, control) && TryGetDeclaredSound(control, ChangeSoundProperty, out var sound) && !(Time.unscaledTime - lastChangeSoundTime < 0.05f))
+		if (UIUtils.IsWithin(pressedElement, control) && TryGetDeclaredSound(control, ChangeSoundProperty, out var sound) && !(TimeManager.AppTime - lastChangeSoundTime < 0.05000000074505806))
 		{
-			lastChangeSoundTime = Time.unscaledTime;
+			lastChangeSoundTime = TimeManager.AppTime;
 			Play(sound, 1f);
 		}
 	}

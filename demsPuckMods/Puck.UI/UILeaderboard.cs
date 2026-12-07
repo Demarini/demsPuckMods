@@ -87,7 +87,7 @@ public class UILeaderboard : UIView
 			entryRows.Sort(compareByPosition);
 			playerEntryRows.Reconcile(pinnedSteamIds);
 		}
-		leaderboardWindow.Detail = (flag ? (StatisticRows.FormatCount(leaderboard.playerCount) + " PLAYERS") : string.Empty);
+		leaderboardWindow.Detail = (flag ? (UIUtils.FormatCount(leaderboard.playerCount) + " PLAYERS") : string.Empty);
 		body.Paint(loadPhase);
 		UIUtils.SetShown(entriesTable, flag2);
 		statusLabel.text = (flag ? "NO RANKED PLAYERS YET" : "COULD NOT LOAD THE LEADERBOARD");
@@ -106,7 +106,7 @@ public class UILeaderboard : UIView
 	private TableRows<string> CreateEntryRows(bool isPlayersOwn)
 	{
 		TableRows<string> tableRows = new TableRows<string>(entriesTable, UpdateEntryRow, null, isPlayersOwn, !isPlayersOwn);
-		tableRows.BindText("Rank", (string steamId) => StatisticRows.FormatCount(GetEntry(steamId).rank));
+		tableRows.BindText("Rank", (string steamId) => UIUtils.FormatCount(GetEntry(steamId).rank));
 		tableRows.BindText("Player", (string steamId) => PlayerUtils.GetDisplayName(GetEntry(steamId)));
 		tableRows.BindCell("Mmr", delegate(VisualElement cell)
 		{
@@ -136,25 +136,9 @@ public class UILeaderboard : UIView
 		cell.Q<Mmr>().Value = GetEntry(steamId).mmr;
 	}
 
-	private static List<ContextMenuItem> GetEntryContextMenuItems(string steamId)
-	{
-		return new List<ContextMenuItem>
-		{
-			new ContextMenuItem("VIEW STEAM PROFILE", delegate
-			{
-				OpenPlayerProfile(steamId);
-			})
-		};
-	}
-
-	private static void OpenPlayerProfile(string steamId)
-	{
-		EventManager.Trigger(new PlayerProfileOpenRequested(steamId));
-	}
-
 	private void OnEntryContextClicked(string steamId, VisualElement row, Vector2 position)
 	{
-		EventManager.Trigger(new ContextMenuOpenRequested(this, position, GetEntryContextMenuItems(steamId), row));
+		EventManager.Trigger(new ContextMenuOpenRequested(this, position, PlayerContextMenuUtils.CreateProfileMenu(steamId), row));
 	}
 
 	private void StoreEntries(LeaderboardEntry[] entries, LeaderboardEntry playerEntry)

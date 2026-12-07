@@ -78,10 +78,10 @@ public class ControlText : VisualElement
 
 	private const string ScrollDownVerb = "scroll down";
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Regex ControlTokenRegex = new Regex("(\\{[^{}]+\\})", RegexOptions.Compiled);
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Regex VerbTokenRegex = new Regex("\\{([^{}:]+):([^{}]+)\\}", RegexOptions.Compiled);
 
 	private readonly List<ControlTextPart> parts = new List<ControlTextPart>();

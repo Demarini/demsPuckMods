@@ -1,6 +1,5 @@
 using System;
 using UI;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 public class UIIdentity : UIView
@@ -25,7 +24,7 @@ public class UIIdentity : UIView
 
 	private FieldSeed<string> numberSeed;
 
-	private float nextLockRepaintTime;
+	private double nextLockRepaintTime;
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Identity;
 
@@ -60,9 +59,9 @@ public class UIIdentity : UIView
 
 	private void Update()
 	{
-		if (base.IsVisible && !(Time.unscaledTime < nextLockRepaintTime) && IsLockShownOrDue())
+		if (base.IsVisible && !(TimeManager.AppTime < nextLockRepaintTime) && IsLockShownOrDue())
 		{
-			nextLockRepaintTime = Time.unscaledTime + 1f;
+			nextLockRepaintTime = TimeManager.AppTime + 1.0;
 			MarkDirty();
 		}
 	}

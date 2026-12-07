@@ -1,13 +1,11 @@
 using System;
-using System.Collections.Generic;
-using DG.Tweening;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public class UIView : MonoBehaviour
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIView");
 
 	private readonly EventListener eventListener = new EventListener();
@@ -19,9 +17,7 @@ public class UIView : MonoBehaviour
 
 	private bool isDirty;
 
-	private Tween transitionTween;
-
-	private readonly List<VisualElement> elementsUnpickedWhileHiding = new List<VisualElement>();
+	private UITransitionPlayer transitionPlayer;
 
 	public bool IsVisible { get; private set; }
 
@@ -57,9 +53,9 @@ public class UIView : MonoBehaviour
 
 	protected virtual bool ShouldBeVisible => AlwaysVisible;
 
-	protected virtual UIViewTransition ShowTransition => null;
+	protected virtual UITransition ShowTransition => null;
 
-	protected virtual UIViewTransition HideTransition => ShowTransition;
+	protected virtual UITransition HideTransition => ShowTransition;
 
 	protected virtual string ViewName => GetType().Name.Substring(2) + "View";
 
@@ -94,7 +90,7 @@ public class UIView : MonoBehaviour
 
 	public virtual void OnDestroy()
 	{
-		transitionTween?.Kill();
+		transitionPlayer?.Kill();
 		eventListener.Dispose();
 	}
 
@@ -124,34 +120,12 @@ public class UIView : MonoBehaviour
 
 	protected virtual void ShowView()
 	{
-		bool flag = View.style.display.value == DisplayStyle.None;
-		transitionTween?.Kill();
-		RestorePicking();
-		View.style.display = DisplayStyle.Flex;
-		if (HideTransition != null && HideTransition != ShowTransition)
-		{
-			HideTransition.PoseShown(View);
-		}
-		if (ShowTransition != null)
-		{
-			if (flag)
-			{
-				ShowTransition.PoseHidden(View);
-			}
-			transitionTween = ShowTransition.TweenToShown(View);
-		}
+		transitionPlayer.Show(ShowTransition, HideTransition);
 	}
 
 	protected virtual void HideView()
 	{
-		transitionTween?.Kill();
-		if (HideTransition == null)
-		{
-			View.style.display = DisplayStyle.None;
-			return;
-		}
-		StopPicking();
-		transitionTween = HideTransition.TweenToHidden(View).OnComplete(HideTransitionedOutView);
+		transitionPlayer.Hide(HideTransition);
 	}
 
 	protected virtual void HandleShown()
@@ -185,8 +159,8 @@ public class UIView : MonoBehaviour
 		{
 			View.style.display = DisplayStyle.None;
 		}
-		transitionTween?.Kill();
-		elementsUnpickedWhileHiding.Clear();
+		transitionPlayer?.Kill();
+		transitionPlayer = new UITransitionPlayer(View);
 		Highlights = new UIHighlightMap();
 		Initialize();
 		MarkDirty();
@@ -238,32 +212,6 @@ public class UIView : MonoBehaviour
 			Highlights.Paint();
 			Render();
 		}
-	}
-
-	private void HideTransitionedOutView()
-	{
-		View.style.display = DisplayStyle.None;
-		RestorePicking();
-	}
-
-	private void StopPicking()
-	{
-		(from element in View.Query<VisualElement>()
-			where element.pickingMode == PickingMode.Position
-			select element).ForEach(delegate(VisualElement element)
-		{
-			element.pickingMode = PickingMode.Ignore;
-			elementsUnpickedWhileHiding.Add(element);
-		});
-	}
-
-	private void RestorePicking()
-	{
-		foreach (VisualElement item in elementsUnpickedWhileHiding)
-		{
-			item.pickingMode = PickingMode.Position;
-		}
-		elementsUnpickedWhileHiding.Clear();
 	}
 
 	private void OnUIHighlightsChanged(UIHighlightsChanged message)

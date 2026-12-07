@@ -22,12 +22,14 @@ public static class LifecycleManager
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void BeforeSceneLoad()
 	{
+		TimeManager.Initialize();
 		PatchManager.Initialize();
 		EventManager.Initialize();
 		SaveManager.Initialize();
 		InputManager.Initialize();
 		MousePollingRateMonitor.Initialize();
 		SettingsManager.Initialize();
+		MuteListManager.Initialize();
 		ApplicationManager.Initialize();
 		BackendManager.Initialize();
 		ServerBrowserManager.Initialize();
@@ -53,6 +55,7 @@ public static class LifecycleManager
 	{
 		float unscaledDeltaTime = Time.unscaledDeltaTime;
 		UpdateLogs();
+		TimeManager.Update();
 		MainThreadDispatcher.Pump();
 		ApplicationManager.Update(unscaledDeltaTime);
 	}
@@ -88,12 +91,14 @@ public static class LifecycleManager
 		DisposeIsolated(ServerBrowserManager.Dispose);
 		DisposeIsolated(BackendManager.Dispose);
 		DisposeIsolated(ApplicationManager.Dispose);
+		DisposeIsolated(MuteListManager.Dispose);
 		DisposeIsolated(SettingsManager.Dispose);
 		DisposeIsolated(MousePollingRateMonitor.Dispose);
 		DisposeIsolated(InputManager.Dispose);
 		DisposeIsolated(SaveManager.Dispose);
 		DisposeIsolated(EventManager.Dispose);
 		DisposeIsolated(PatchManager.Dispose);
+		DisposeIsolated(TimeManager.Dispose);
 		DOTween.KillAll();
 		DisposeIsolated(LogManager.Dispose);
 	}

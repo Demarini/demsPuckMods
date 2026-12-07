@@ -13,7 +13,7 @@ public class UIChat : UIView
 {
 	private sealed class ChatMessageReferenceComparer : IEqualityComparer<ChatMessage>
 	{
-		[NoAutoStaticsCleanup]
+		[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 		public static readonly ChatMessageReferenceComparer Instance = new ChatMessageReferenceComparer();
 
 		public bool Equals(ChatMessage a, ChatMessage b)
@@ -317,7 +317,8 @@ public class UIChat : UIView
 		}, endValue, 0.2f).OnComplete(delegate
 		{
 			isScrolling = false;
-		}).SetEase(Ease.Linear);
+		}).SetEase(Ease.Linear)
+			.SetClock(Clock.App);
 	}
 
 	private void SubmitMessage()

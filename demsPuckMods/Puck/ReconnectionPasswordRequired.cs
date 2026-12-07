@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020001E7 RID: 487
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ReconnectionPasswordRequired
 {
 }

@@ -16,14 +16,12 @@
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.UIElementsModule.dll</HintPath>
     </Reference>
     <Reference Include="Puck">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Puck.dll</HintPath>
+      <HintPath>..\..\Managed\Puck.dll</HintPath>
     </Reference>
     <Reference Include="Puck.Core">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Puck.Core.dll</HintPath>
+      <HintPath>..\..\Managed\Puck.Core.dll</HintPath>
     </Reference>
-    <Reference Include="Unity.Scripting">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Scripting.dll</HintPath>
-    </Reference>
+    <Reference Include="Unity.Scripting" />
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
@@ -43,7 +41,7 @@
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Collections.dll</HintPath>
     </Reference>
     <Reference Include="Unity.Netcode.Runtime">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Netcode.Runtime.dll</HintPath>
+      <HintPath>..\..\Managed\Unity.Netcode.Runtime.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

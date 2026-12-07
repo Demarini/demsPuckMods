@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020000ED RID: 237
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ServerTerminateReceived
 {
 }

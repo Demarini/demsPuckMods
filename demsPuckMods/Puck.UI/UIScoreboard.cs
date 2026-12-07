@@ -37,31 +37,13 @@ public class UIScoreboard : UIView
 		scoreboard = base.View.Q<Window>("Scoreboard");
 		Table table = scoreboard.Q<Table>("Players");
 		mmrColumn = table.Q<TableColumn>("Mmr");
-		playerRows = new TableRows<Player>(table, UpdatePlayerRow);
-		playerRows.BindText("Position", GetPositionText);
-		playerRows.BindCell("Username", BuildUsernameCell, UpdateUsernameCell);
-		playerRows.BindCell("Mmr", delegate(VisualElement cell)
-		{
-			Mmr.AddSmall(cell, mmrAsset);
-		}, UpdateMmrCell);
-		playerRows.BindText("Goals", (Player player) => GetStatisticText(player, player.Goals));
-		playerRows.BindText("Assists", (Player player) => GetStatisticText(player, player.Assists));
-		playerRows.BindText("Points", (Player player) => GetStatisticText(player, player.Goals + player.Assists));
-		playerRows.BindText("ShotsOnGoal", (Player player) => GetStatisticText(player, player.ShotsOnGoal));
-		playerRows.BindText("SavePercentage", GetSavePercentageText);
-		playerRows.BindText("Ping", (Player player) => UIUtils.FormatPing((long)player.Ping));
+		playerRows = ScoreboardRows.Bind<Player>(table, mmrAsset, GetEntry);
 		playerRows.RowContextClicked += OnPlayerContextClicked;
 	}
 
-	private static void UpdatePlayerRow(Player player, VisualElement row)
+	private static ScoreboardEntry GetEntry(Player player)
 	{
-		UIUtils.SetTeamClass(row, player.Team);
-		int displayPatreonLevel = PlayerUtils.GetDisplayPatreonLevel(player);
-		int displayAdminLevel = PlayerUtils.GetDisplayAdminLevel(player);
-		row.EnableInClassList("patreon", displayPatreonLevel >= 1);
-		row.EnableInClassList("moderator", displayAdminLevel == 1);
-		row.EnableInClassList("admin", displayAdminLevel == 2);
-		row.EnableInClassList("developer", displayAdminLevel == 3);
+		return new ScoreboardEntry(player.Team, PlayerUtils.GetDisplayName(player), player.IsBot ? ((int?)null) : new int?(player.Mmr), null, player.Goals, player.Assists, player.ShotsOnGoal, player.Saves, player.GoalsAgainst, GetPositionText(player), (long)player.Ping, PlayerUtils.GetDisplaySupporterLevel(player), PlayerUtils.GetDisplayAdminLevel(player), MuteListManager.IsMuted(player.SteamId));
 	}
 
 	private static string GetPositionText(Player player)
@@ -71,46 +53,6 @@ public class UIScoreboard : UIView
 			return string.Empty;
 		}
 		return player.PlayerPosition.Name.ToString();
-	}
-
-	private static string GetStatisticText(Player player, int value)
-	{
-		if (!PlayerUtils.IsPlayingTeam(player.Team))
-		{
-			return string.Empty;
-		}
-		return value.ToString();
-	}
-
-	private static string GetSavePercentageText(Player player)
-	{
-		if (!PlayerUtils.IsPlayingTeam(player.Team))
-		{
-			return string.Empty;
-		}
-		return UIUtils.FormatPercentage(player.Saves, player.Saves + player.GoalsAgainst);
-	}
-
-	private static void BuildUsernameCell(VisualElement cell)
-	{
-		cell.Add(new VisualElement
-		{
-			name = "PatreonIcon"
-		});
-		cell.Add(new Label
-		{
-			name = "UsernameLabel"
-		});
-	}
-
-	private static void UpdateUsernameCell(Player player, VisualElement cell)
-	{
-		cell.Q<Label>("UsernameLabel").text = PlayerUtils.GetDisplayName(player);
-	}
-
-	private static void UpdateMmrCell(Player player, VisualElement cell)
-	{
-		cell.Q<Mmr>().Value = (player.IsBot ? ((int?)null) : new int?(player.Mmr));
 	}
 
 	private void StyleServer(Server server, int playerCount)
@@ -161,13 +103,11 @@ public class UIScoreboard : UIView
 
 	private static List<ContextMenuItem> GetPlayerContextMenuItems(Player player)
 	{
-		List<ContextMenuItem> list = new List<ContextMenuItem>
+		List<ContextMenuItem> list = new List<ContextMenuItem> { PlayerContextMenuUtils.CreateProfileItem(player.SteamId) };
+		if (CanMute(player))
 		{
-			new ContextMenuItem("VIEW STEAM PROFILE", delegate
-			{
-				OpenPlayerProfile(player);
-			})
-		};
+			list.Add(PlayerContextMenuUtils.CreateMuteItem(player.SteamId));
+		}
 		if (CanVoteKick(player))
 		{
 			list.Add(new ContextMenuItem("VOTE KICK", delegate
@@ -189,6 +129,15 @@ public class UIScoreboard : UIView
 		return list;
 	}
 
+	private static bool CanMute(Player player)
+	{
+		if (!player.IsLocalPlayer)
+		{
+			return !player.IsBot;
+		}
+		return false;
+	}
+
 	private static bool CanVoteKick(Player player)
 	{
 		Player localPlayer = PlayerRegistry.LocalPlayer;
@@ -208,14 +157,6 @@ public class UIScoreboard : UIView
 			return PlayerModerationUtils.GetRequestOutcome(localPlayer, player) == ModerationRequestOutcome.Allowed;
 		}
 		return false;
-	}
-
-	private static void OpenPlayerProfile(Player player)
-	{
-		if ((bool)player)
-		{
-			EventManager.Trigger(new PlayerProfileOpenRequested(player.SteamId));
-		}
 	}
 
 	private static void RequestVoteKick(Player player)
@@ -261,12 +202,13 @@ public class UIScoreboard : UIView
 		Subscribe<PlayerGoalsAgainstChanged>(OnPlayerGoalsAgainstChanged);
 		Subscribe<PlayerPingChanged>(OnPlayerPingChanged);
 		Subscribe<PlayerPositionChanged>(OnPlayerPositionChanged);
-		Subscribe<PlayerPatreonLevelChanged>(OnPlayerPatreonLevelChanged);
+		Subscribe<PlayerSupporterLevelChanged>(OnPlayerSupporterLevelChanged);
 		Subscribe<PlayerAdminLevelChanged>(OnPlayerAdminLevelChanged);
-		Subscribe<PlayerIsPatreonLevelHiddenChanged>(OnPlayerIsPatreonLevelHiddenChanged);
+		Subscribe<PlayerIsSupporterLevelHiddenChanged>(OnPlayerIsSupporterLevelHiddenChanged);
 		Subscribe<PlayerIsAdminLevelHiddenChanged>(OnPlayerIsAdminLevelHiddenChanged);
 		Subscribe<PlayerMmrChanged>(OnPlayerMmrChanged);
 		Subscribe<PlayerSteamIdChanged>(OnPlayerSteamIdChanged);
+		Subscribe<MuteListChanged>(OnMuteListChanged);
 		Subscribe<ServerChanged>(OnServerChanged);
 		Subscribe<HideMyIdentityChanged>(OnHideMyIdentityChanged);
 		Subscribe<HideOthersIdentityChanged>(OnHideOthersIdentityChanged);
@@ -328,7 +270,7 @@ public class UIScoreboard : UIView
 		MarkDirty();
 	}
 
-	private void OnPlayerPatreonLevelChanged(PlayerPatreonLevelChanged message)
+	private void OnPlayerSupporterLevelChanged(PlayerSupporterLevelChanged message)
 	{
 		MarkDirty();
 	}
@@ -338,7 +280,7 @@ public class UIScoreboard : UIView
 		MarkDirty();
 	}
 
-	private void OnPlayerIsPatreonLevelHiddenChanged(PlayerIsPatreonLevelHiddenChanged message)
+	private void OnPlayerIsSupporterLevelHiddenChanged(PlayerIsSupporterLevelHiddenChanged message)
 	{
 		MarkDirty();
 	}
@@ -354,6 +296,11 @@ public class UIScoreboard : UIView
 	}
 
 	private void OnPlayerSteamIdChanged(PlayerSteamIdChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnMuteListChanged(MuteListChanged message)
 	{
 		MarkDirty();
 	}

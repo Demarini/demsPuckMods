@@ -28,5 +28,7 @@ public static class PopupsConstants
 
 	public const string POPUP_REPLACE_SERVER = "replaceServer";
 
+	public const string POPUP_UNLINK_PATREON = "unlinkPatreon";
+
 	public const string POPUP_MOUSE_POLLING_RATE = "mousePollingRate";
 }

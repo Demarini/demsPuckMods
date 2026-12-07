@@ -56,10 +56,10 @@ public class Gradient : VisualElement
 
 	private const int RadialIndexCount = 2016;
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<Color> FromColorProperty = new CustomStyleProperty<Color>("--gradient-from-color");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<Color> ToColorProperty = new CustomStyleProperty<Color>("--gradient-to-color");
 
 	private GradientDirection direction;

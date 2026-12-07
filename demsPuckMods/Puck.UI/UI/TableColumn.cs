@@ -210,10 +210,7 @@ public class TableColumn : VisualElement
 			if (shown != value)
 			{
 				shown = value;
-				for (int i = 0; i < cells.Count; i++)
-				{
-					ApplyLayout(cells[i]);
-				}
+				ApplyLayoutToColumns();
 			}
 		}
 	}
@@ -252,15 +249,6 @@ public class TableColumn : VisualElement
 		cell.EnableInClassList("table-last-column", IsLastColumn());
 	}
 
-	private bool IsLastColumn()
-	{
-		if (base.parent != null)
-		{
-			return base.parent.IndexOf(this) == base.parent.childCount - 1;
-		}
-		return false;
-	}
-
 	public void RegisterCell(VisualElement cell)
 	{
 		cells.Add(cell);
@@ -284,22 +272,58 @@ public class TableColumn : VisualElement
 
 	public void Refit()
 	{
-		if (!fit)
+		if (fit)
 		{
+			float a = 0f;
+			for (int i = 0; i < cells.Count; i++)
+			{
+				a = Mathf.Max(a, GetContentWidth(cells[i]));
+			}
+			if (!Mathf.Approximately(a, fitWidth))
+			{
+				fitWidth = a;
+				ApplyLayoutToCells();
+			}
+		}
+	}
+
+	private bool IsLastColumn()
+	{
+		if (base.parent == null)
+		{
+			return false;
+		}
+		for (int num = base.parent.childCount - 1; num >= 0; num--)
+		{
+			if (base.parent[num] is TableColumn { shown: not false } tableColumn)
+			{
+				return tableColumn == this;
+			}
+		}
+		return false;
+	}
+
+	private void ApplyLayoutToColumns()
+	{
+		if (base.parent == null)
+		{
+			ApplyLayoutToCells();
 			return;
 		}
-		float a = 0f;
+		for (int i = 0; i < base.parent.childCount; i++)
+		{
+			if (base.parent[i] is TableColumn tableColumn)
+			{
+				tableColumn.ApplyLayoutToCells();
+			}
+		}
+	}
+
+	private void ApplyLayoutToCells()
+	{
 		for (int i = 0; i < cells.Count; i++)
 		{
-			a = Mathf.Max(a, GetContentWidth(cells[i]));
-		}
-		if (!Mathf.Approximately(a, fitWidth))
-		{
-			fitWidth = a;
-			for (int j = 0; j < cells.Count; j++)
-			{
-				ApplyLayout(cells[j]);
-			}
+			ApplyLayout(cells[i]);
 		}
 	}
 

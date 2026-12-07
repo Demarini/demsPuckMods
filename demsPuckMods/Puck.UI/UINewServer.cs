@@ -48,11 +48,7 @@ public class UINewServer : UIView
 
 	private VisualElement dedicatedForm;
 
-	private VisualElement cloudBannerIcon;
-
-	private Label cloudBannerLabel;
-
-	private Button cloudPatreonButton;
+	private SupporterLockBanner supporterLock;
 
 	private bool dedicatedProbesLoaded;
 
@@ -105,10 +101,7 @@ public class UINewServer : UIView
 		dedicatedPasswordProtectedToggle.RegisterValueChangedCallback(OnDedicatedPasswordProtectedChanged);
 		dedicatedPasswordProtectedToggle.value = !string.IsNullOrEmpty(dedicatedPassword);
 		dedicatedForm = dedicatedTab.Query<VisualElement>("DedicatedForm");
-		cloudBannerIcon = dedicatedTab.Query<VisualElement>("CloudBannerIcon");
-		cloudBannerLabel = dedicatedTab.Query<Label>("CloudBannerLabel");
-		cloudPatreonButton = dedicatedTab.Query<Button>("CloudPatreonButton");
-		cloudPatreonButton.clicked += OnClickCloudPatreon;
+		supporterLock = new SupporterLockBanner(dedicatedTab.Q("SupporterLock"), "Cloud servers are only available to supporters");
 		tabView.activeTabChanged += OnActiveTabChanged;
 		selfHostedTab = newServer.Query<Tab>("SelfHostedTab");
 		selfHostedNameInput = selfHostedTab.Q("NameTextFieldInput").Q<ValidatedInput>();
@@ -137,23 +130,25 @@ public class UINewServer : UIView
 
 	private void AddTabHeaderIcons()
 	{
-		List<VisualElement> list = tabView.Query<VisualElement>(null, "unity-tab__header").ToList();
-		string[] array = new string[2] { "computer", "cloud" };
-		for (int i = 0; i < list.Count && i < array.Length; i++)
+		AddTabHeaderIcon(dedicatedTab, "cloud");
+		AddTabHeaderIcon(selfHostedTab, "computer");
+	}
+
+	private static void AddTabHeaderIcon(Tab tab, string iconClass)
+	{
+		VisualElement visualElement = new VisualElement
 		{
-			VisualElement visualElement = new VisualElement
-			{
-				name = "TabHeaderIcon",
-				pickingMode = PickingMode.Ignore
-			};
-			visualElement.AddToClassList("tabHeaderIcon");
-			visualElement.AddToClassList(array[i]);
-			list[i].Insert(0, visualElement);
-		}
+			name = "TabHeaderIcon",
+			pickingMode = PickingMode.Ignore
+		};
+		visualElement.AddToClassList("tabHeaderIcon");
+		visualElement.AddToClassList(iconClass);
+		tab.tabHeader.Insert(0, visualElement);
 	}
 
 	protected override void HandleShown()
 	{
+		tabView.activeTab = dedicatedTab;
 		ResetDedicatedProbes();
 		EventManager.Trigger<ProbesRequested>();
 	}
@@ -176,30 +171,21 @@ public class UINewServer : UIView
 		}
 	}
 
-	private static bool IsPatreon()
+	private static bool IsSupporter()
 	{
-		PlayerData playerData = GlobalStateManager.PlayerState.PlayerData;
-		if (playerData == null)
-		{
-			return false;
-		}
-		return playerData.patreonLevel >= 1;
+		return PlayerUtils.IsSupporter(GlobalStateManager.PlayerState.PlayerData?.supporterLevel ?? 0);
 	}
 
 	private void SetCloudAvailable()
 	{
-		bool flag = IsPatreon();
-		dedicatedForm.SetEnabled(flag);
-		UIUtils.SetShown(cloudPatreonButton, !flag);
-		cloudBannerIcon.EnableInClassList("patreon", flag);
-		cloudBannerLabel.EnableInClassList("patreon", flag);
-		cloudBannerLabel.text = (flag ? "Thanks for being a Patreon supporter!" : "Cloud servers are only available to Patreon supporters.\nYou can still self-host a server.");
+		dedicatedForm.SetEnabled(IsSupporter());
+		supporterLock.Paint();
 	}
 
 	private void PaintStartButton(string dedicatedProbeId)
 	{
 		bool num = tabView.activeTab == dedicatedTab;
-		bool flag = num && !IsPatreon();
+		bool flag = num && !IsSupporter();
 		bool flag2 = ((!num) ? (selfHostedNameInput.IsValid && selfHostedPortInput.IsValid) : (dedicatedNameInput.IsValid && dedicatedProbeId != null));
 		startButton.SetEnabled(dedicatedProbesLoaded && !flag && flag2);
 	}
@@ -249,11 +235,6 @@ public class UINewServer : UIView
 		EventManager.Trigger<NewServerClickClose>();
 	}
 
-	private void OnClickCloudPatreon()
-	{
-		EventManager.Trigger<PatreonOpenRequested>();
-	}
-
 	private void OnActiveTabChanged(Tab previousTab, Tab currentTab)
 	{
 		MarkDirty();
@@ -264,7 +245,7 @@ public class UINewServer : UIView
 		if (tabView.activeTab == dedicatedTab)
 		{
 			string value = dedicatedProbeDropdown.value;
-			if (IsPatreon() && value != null)
+			if (IsSupporter() && value != null)
 			{
 				DedicatedServerRequested dedicatedServerRequested = new DedicatedServerRequested(dedicatedNameTextField.value, dedicatedMaxPlayers, dedicatedPassword, value);
 				if (GlobalStateManager.PlayerState.HasLiveOwnedServer)

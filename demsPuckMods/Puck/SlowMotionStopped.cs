@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000245 RID: 581
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct SlowMotionStopped : IEveryoneEvent
 {
 }

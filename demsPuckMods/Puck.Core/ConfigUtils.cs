@@ -8,10 +8,10 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ConfigUtils
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ConfigUtils");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
 	{
 		WriteIndented = true,

@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x0200031D RID: 797
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ForfeitRequested
 {
 }

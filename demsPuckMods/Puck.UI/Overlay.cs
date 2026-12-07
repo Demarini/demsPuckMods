@@ -72,13 +72,13 @@ public class Overlay
 			{
 				VisualElement.style.display = DisplayStyle.Flex;
 				Shown?.Invoke();
-			});
+			}).SetClock(Clock.App);
 			if (AutoHide)
 			{
-				autoHideTween = DOVirtual.DelayedCall(FadeTime + HideTimeout, delegate
+				autoHideTween = TimeManager.Delay(FadeTime + HideTimeout, delegate
 				{
 					Hide();
-				});
+				}, Clock.App);
 			}
 			return;
 		}
@@ -87,10 +87,10 @@ public class Overlay
 		Shown?.Invoke();
 		if (AutoHide)
 		{
-			autoHideTween = DOVirtual.DelayedCall(HideTimeout, delegate
+			autoHideTween = TimeManager.Delay(HideTimeout, delegate
 			{
 				Hide();
-			});
+			}, Clock.App);
 		}
 	}
 
@@ -116,7 +116,7 @@ public class Overlay
 			{
 				VisualElement.style.display = DisplayStyle.None;
 				Hidden?.Invoke();
-			});
+			}).SetClock(Clock.App);
 		}
 		else
 		{

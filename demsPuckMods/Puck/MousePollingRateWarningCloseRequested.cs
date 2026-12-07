@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000299 RID: 665
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct MousePollingRateWarningCloseRequested
 {
 }

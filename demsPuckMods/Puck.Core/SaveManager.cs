@@ -5,13 +5,13 @@ using UnityEngine;
 
 public static class SaveManager
 {
-	[AutoStaticsCleanup]
-	private static Debouncer saveDebouncer = new Debouncer(0f);
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	private static Debouncer saveDebouncer = new Debouncer(0f, Clock.Real);
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
 	{
-		saveDebouncer = new Debouncer(0f);
+		saveDebouncer = new Debouncer(0f, Clock.Real);
 	}, "SaveManager");
 
 	public static void Initialize()
@@ -88,6 +88,6 @@ public static class SaveManager
 	[CompilerGenerated]
 	private static void __AutoStaticsCleanup_UnityEngine_PlayModeScope_Both()
 	{
-		saveDebouncer = new Debouncer(0f);
+		saveDebouncer = new Debouncer(0f, Clock.Real);
 	}
 }

@@ -1,9 +1,5 @@
-﻿using System;
-
-// Token: 0x02000278 RID: 632
 public static class VoteKickUtils
 {
-	// Token: 0x0600144D RID: 5197 RVA: 0x00030308 File Offset: 0x0002E508
 	public static VoteKickRequestOutcome GetRequestOutcome(Player player, Player targetPlayer, out VoteState kickVote)
 	{
 		kickVote = default(VoteState);
@@ -17,7 +13,7 @@ public static class VoteKickUtils
 		}
 		if (VoteRegistry.TryGetTeamVoteByName("kick", player.Team, out kickVote))
 		{
-			return VoteKickUtils.GetRunningVoteOutcome(player, targetPlayer, kickVote);
+			return GetRunningVoteOutcome(player, targetPlayer, kickVote);
 		}
 		if (!targetPlayer)
 		{
@@ -30,10 +26,9 @@ public static class VoteKickUtils
 		return VoteKickRequestOutcome.StartVote;
 	}
 
-	// Token: 0x0600144E RID: 5198 RVA: 0x0003036B File Offset: 0x0002E56B
 	private static VoteKickRequestOutcome GetRunningVoteOutcome(Player player, Player targetPlayer, VoteState kickVote)
 	{
-		if (targetPlayer && kickVote.Data != targetPlayer.SteamId)
+		if ((bool)targetPlayer && kickVote.Data != targetPlayer.SteamId)
 		{
 			return VoteKickRequestOutcome.AnotherVoteInProgress;
 		}

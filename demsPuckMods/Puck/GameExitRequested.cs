@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x0200000F RID: 15
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct GameExitRequested
 {
 }

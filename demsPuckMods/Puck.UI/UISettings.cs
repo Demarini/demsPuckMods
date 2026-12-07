@@ -21,9 +21,11 @@ public class UISettings : UIView
 
 	private VisualElement fpsLimitInput;
 
-	private VisualElement hideMyPatreonLevelToggle;
+	private VisualElement hideMySupporterLevelToggle;
 
 	private VisualElement hideMyAdminLevelToggle;
+
+	private PatreonLinkPanel patreonLinkPanel;
 
 	private Dictionary<string, KeyBindField> actionNameKeyBindFieldMap;
 
@@ -37,13 +39,15 @@ public class UISettings : UIView
 
 	private Button matchmakingRegionsRefreshButton;
 
-	private readonly Debouncer userInterfaceScaleDebouncer = new Debouncer(1f);
+	private readonly Debouncer userInterfaceScaleDebouncer = new Debouncer(1f, Clock.App);
 
 	private bool areKeyBindsDirty;
 
 	private bool isResolutionDirty;
 
 	private bool areMatchmakingRegionsDirty;
+
+	private bool isPatreonLinkDirty;
 
 	private MicTester micTester;
 
@@ -99,8 +103,10 @@ public class UISettings : UIView
 		userInterfaceScaleSlider = window.Q("UserInterfaceScaleSlider").Q<Slider>();
 		userInterfaceScaleSlider.RegisterValueChangedCallback(OnUserInterfaceScaleSliderChanged);
 		fpsLimitInput = window.Q("FPSLimitSliderInput");
-		hideMyPatreonLevelToggle = window.Q("HideMyPatreonLevelToggle");
+		hideMySupporterLevelToggle = window.Q("HideMySupporterLevelToggle");
 		hideMyAdminLevelToggle = window.Q("HideMyAdminLevelToggle");
+		patreonLinkPanel = new PatreonLinkPanel(window.Q("PatreonLink"));
+		base.Highlights.Add(UIHighlight.SettingsPatreonLink, window.Q("PatreonLink").Q("PatreonLinkPanel"));
 		actionNameKeyBindFieldMap = new Dictionary<string, KeyBindField>
 		{
 			{
@@ -251,6 +257,7 @@ public class UISettings : UIView
 		areKeyBindsDirty = true;
 		isResolutionDirty = true;
 		areMatchmakingRegionsDirty = true;
+		isPatreonLinkDirty = true;
 	}
 
 	protected override void Render()
@@ -262,6 +269,11 @@ public class UISettings : UIView
 		PaintUserInterfaceScale();
 		fpsLimitInput.SetEnabled(!SettingsManager.VSync);
 		PaintHideMyLevelToggles();
+		if (isPatreonLinkDirty)
+		{
+			isPatreonLinkDirty = false;
+			patreonLinkPanel.Paint();
+		}
 		if (areMatchmakingRegionsDirty)
 		{
 			areMatchmakingRegionsDirty = false;
@@ -282,7 +294,7 @@ public class UISettings : UIView
 	private void PaintHideMyLevelToggles()
 	{
 		PlayerData playerData = GlobalStateManager.PlayerState.PlayerData;
-		UIUtils.SetShown(hideMyPatreonLevelToggle, playerData != null && playerData.patreonLevel >= 1);
+		UIUtils.SetShown(hideMySupporterLevelToggle, PlayerUtils.IsSupporter(playerData?.supporterLevel ?? 0));
 		UIUtils.SetShown(hideMyAdminLevelToggle, playerData != null && playerData.adminLevel >= 1);
 	}
 
@@ -291,6 +303,18 @@ public class UISettings : UIView
 		if (UIHighlightManager.TryGetFirstHighlighted(highlightTabs.Keys, out var first))
 		{
 			tabView.activeTab = highlightTabs[first];
+		}
+	}
+
+	private void ScrollToHighlighted()
+	{
+		ScrollView scrollView = tabView.activeTab.Q<ScrollView>();
+		if (base.Highlights.TryGetFirstHighlighted(scrollView, out var highlighted))
+		{
+			scrollView.schedule.Execute((Action)delegate
+			{
+				scrollView.ScrollTo(highlighted);
+			});
 		}
 	}
 
@@ -424,9 +448,9 @@ public class UISettings : UIView
 		{
 			EventManager.Trigger(new SettingsHideMyIdentityChangeRequested(value));
 		});
-		BindToggle("HideMyPatreonLevelToggle", () => SettingsManager.HideMyPatreonLevel, delegate(bool value)
+		BindToggle("HideMySupporterLevelToggle", () => SettingsManager.HideMySupporterLevel, delegate(bool value)
 		{
-			EventManager.Trigger(new SettingsHideMyPatreonLevelChangeRequested(value));
+			EventManager.Trigger(new SettingsHideMySupporterLevelChangeRequested(value));
 		});
 		BindToggle("HideMyAdminLevelToggle", () => SettingsManager.HideMyAdminLevel, delegate(bool value)
 		{
@@ -676,6 +700,7 @@ public class UISettings : UIView
 		Subscribe<MaxMatchmakingPingChanged>(OnMaxMatchmakingPingChanged);
 		Subscribe<PlayerAuthenticationPhaseChanged>(OnPlayerAuthenticationPhaseChanged);
 		Subscribe<PlayerDataChanged>(OnPlayerDataChanged);
+		Subscribe<PatreonLinkPhaseChanged>(OnPatreonLinkPhaseChanged);
 	}
 
 	public override void OnDestroy()
@@ -706,7 +731,9 @@ public class UISettings : UIView
 		areKeyBindsDirty = true;
 		isResolutionDirty = true;
 		areMatchmakingRegionsDirty = true;
+		isPatreonLinkDirty = true;
 		SelectHighlightedTab();
+		ScrollToHighlighted();
 		RefreshMicTest();
 		RequestUnmeasuredProbeRtts();
 	}
@@ -767,6 +794,13 @@ public class UISettings : UIView
 
 	private void OnPlayerDataChanged(PlayerDataChanged message)
 	{
+		isPatreonLinkDirty = true;
+		MarkDirty();
+	}
+
+	private void OnPatreonLinkPhaseChanged(PatreonLinkPhaseChanged message)
+	{
+		isPatreonLinkDirty = true;
 		MarkDirty();
 	}
 }

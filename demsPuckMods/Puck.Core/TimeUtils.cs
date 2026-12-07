@@ -10,6 +10,11 @@ public static class TimeUtils
 		return DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalMilliseconds;
 	}
 
+	public static DateTimeOffset GetTime(double timestamp)
+	{
+		return DateTimeOffset.FromUnixTimeMilliseconds((long)timestamp);
+	}
+
 	public static TimeSpan GetTimeUntil(double timestamp)
 	{
 		double num = timestamp - GetTimestamp();
@@ -23,6 +28,29 @@ public static class TimeUtils
 	public static string HumanizeDuration(TimeSpan duration)
 	{
 		return duration.Humanize(3, CultureInfo.InvariantCulture, TimeUnit.Hour, TimeUnit.Second);
+	}
+
+	public static string HumanizeRelativeTime(DateTimeOffset time)
+	{
+		CultureInfo invariantCulture = CultureInfo.InvariantCulture;
+		return time.Humanize(null, invariantCulture);
+	}
+
+	public static string HumanizeDate(DateTime date)
+	{
+		CultureInfo currentCulture = CultureInfo.CurrentCulture;
+		CultureInfo currentUICulture = CultureInfo.CurrentUICulture;
+		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+		CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+		try
+		{
+			return date.ToOrdinalWords();
+		}
+		finally
+		{
+			CultureInfo.CurrentCulture = currentCulture;
+			CultureInfo.CurrentUICulture = currentUICulture;
+		}
 	}
 
 	private static bool TryParseSeconds(string value, out float seconds)

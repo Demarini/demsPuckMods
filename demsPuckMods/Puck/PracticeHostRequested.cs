@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000430 RID: 1072
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct PracticeHostRequested
 {
 }

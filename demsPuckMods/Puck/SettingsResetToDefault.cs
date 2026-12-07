@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020004B6 RID: 1206
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct SettingsResetToDefault
 {
 }

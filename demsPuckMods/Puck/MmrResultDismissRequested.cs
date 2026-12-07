@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020000A6 RID: 166
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct MmrResultDismissRequested
 {
 }

@@ -5,10 +5,10 @@ using UnityEngine;
 
 public static class ProfanityUtils
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger;
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static ProfanityMatcher matcher;
 
 	static ProfanityUtils()

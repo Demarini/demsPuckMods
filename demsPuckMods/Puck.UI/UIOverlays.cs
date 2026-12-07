@@ -106,7 +106,7 @@ public class UIOverlays : UIView
 		flashSequence = TweenUtils.RampHoldRamp(0f, peakOpacity, rampInSeconds, holdSeconds, rampOutSeconds, Ease.OutQuad, Ease.OutQuad, delegate(float value)
 		{
 			flashElement.style.opacity = value;
-		});
+		}).SetClock(Clock.App);
 		flashSequence.OnKill(delegate
 		{
 			flashSequence = null;

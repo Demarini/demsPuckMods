@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020001C2 RID: 450
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ChatMessagesCleared
 {
 }

@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000405 RID: 1029
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ServerBrowserPingsCompleted
 {
 }

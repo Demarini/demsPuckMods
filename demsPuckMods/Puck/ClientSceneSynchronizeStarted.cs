@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x0200001A RID: 26
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ClientSceneSynchronizeStarted : IClientEvent
 {
 }

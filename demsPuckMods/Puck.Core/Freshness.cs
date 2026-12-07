@@ -2,24 +2,17 @@ using UnityEngine;
 
 public class Freshness
 {
-	private readonly float maxAgeSeconds;
+	private double staleAt = double.NegativeInfinity;
 
-	private double renewedAt = double.NegativeInfinity;
+	public bool IsStale => Time.realtimeSinceStartupAsDouble >= staleAt;
 
-	public bool IsStale => Time.realtimeSinceStartupAsDouble - renewedAt >= (double)maxAgeSeconds;
-
-	public Freshness(float maxAgeSeconds)
+	public void Renew(float maxAgeSeconds)
 	{
-		this.maxAgeSeconds = maxAgeSeconds;
-	}
-
-	public void Renew()
-	{
-		renewedAt = Time.realtimeSinceStartupAsDouble;
+		staleAt = Time.realtimeSinceStartupAsDouble + (double)maxAgeSeconds;
 	}
 
 	public void Expire()
 	{
-		renewedAt = double.NegativeInfinity;
+		staleAt = double.NegativeInfinity;
 	}
 }

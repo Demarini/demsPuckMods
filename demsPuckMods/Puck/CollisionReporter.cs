@@ -1,126 +1,125 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Token: 0x0200025A RID: 602
 public class CollisionReporter : MonoBehaviour
 {
-	// Token: 0x14000019 RID: 25
-	// (add) Token: 0x06001315 RID: 4885 RVA: 0x0002CC5C File Offset: 0x0002AE5C
-	// (remove) Token: 0x06001316 RID: 4886 RVA: 0x0002CC94 File Offset: 0x0002AE94
+	private class Contact
+	{
+		public int TouchingColliders;
+
+		public ContactRelease Release;
+	}
+
+	[Header("Contacts")]
+	[SerializeField]
+	private LayerMask contactLayers;
+
+	[SerializeField]
+	private float contactMergeSeconds = 0.1f;
+
+	[Header("Impacts")]
+	[SerializeField]
+	private float impactWindowSeconds = 0.1f;
+
+	private readonly Dictionary<GameObject, Contact> contacts = new Dictionary<GameObject, Contact>();
+
+	private GameObject strongestImpactObject;
+
+	private float strongestImpactForce;
+
+	private float? impactWindowStartedAt;
+
+	private Rigidbody body;
+
 	public event Action<GameObject> ContactStarted;
 
-	// Token: 0x1400001A RID: 26
-	// (add) Token: 0x06001317 RID: 4887 RVA: 0x0002CCCC File Offset: 0x0002AECC
-	// (remove) Token: 0x06001318 RID: 4888 RVA: 0x0002CD04 File Offset: 0x0002AF04
 	public event Action<ContactRelease> ContactEnded;
 
-	// Token: 0x1400001B RID: 27
-	// (add) Token: 0x06001319 RID: 4889 RVA: 0x0002CD3C File Offset: 0x0002AF3C
-	// (remove) Token: 0x0600131A RID: 4890 RVA: 0x0002CD74 File Offset: 0x0002AF74
 	public event Action<GameObject, float> ImpactReported;
 
-	// Token: 0x0600131B RID: 4891 RVA: 0x0002CDAC File Offset: 0x0002AFAC
 	public bool IsTouching(GameObject other)
 	{
-		CollisionReporter.Contact contact;
-		return this.contacts.TryGetValue(other, out contact) && contact.TouchingColliders > 0;
+		if (contacts.TryGetValue(other, out var value))
+		{
+			return value.TouchingColliders > 0;
+		}
+		return false;
 	}
 
-	// Token: 0x0600131C RID: 4892 RVA: 0x0002CDD4 File Offset: 0x0002AFD4
 	public void ReportEnter(GameObject other)
 	{
-		if (!this.IsContactLayer(other))
+		if (IsContactLayer(other))
 		{
-			return;
+			if (contacts.TryGetValue(other, out var value))
+			{
+				value.TouchingColliders++;
+				return;
+			}
+			Flush();
+			contacts.Add(other, new Contact
+			{
+				TouchingColliders = 1
+			});
+			this.ContactStarted?.Invoke(other);
 		}
-		CollisionReporter.Contact contact;
-		if (this.contacts.TryGetValue(other, out contact))
-		{
-			contact.TouchingColliders++;
-			return;
-		}
-		this.Flush();
-		this.contacts.Add(other, new CollisionReporter.Contact
-		{
-			TouchingColliders = 1
-		});
-		Action<GameObject> contactStarted = this.ContactStarted;
-		if (contactStarted == null)
-		{
-			return;
-		}
-		contactStarted(other);
 	}
 
-	// Token: 0x0600131D RID: 4893 RVA: 0x0002CE3C File Offset: 0x0002B03C
 	public void ReportExit(GameObject other)
 	{
-		CollisionReporter.Contact contact;
-		if (!this.contacts.TryGetValue(other, out contact) || contact.TouchingColliders == 0)
+		if (contacts.TryGetValue(other, out var value) && value.TouchingColliders != 0)
 		{
-			return;
-		}
-		contact.TouchingColliders--;
-		if (contact.TouchingColliders == 0)
-		{
-			contact.Release = new ContactRelease(other, base.transform.position, this.body.linearVelocity, Time.time);
-		}
-	}
-
-	// Token: 0x0600131E RID: 4894 RVA: 0x0002CEA0 File Offset: 0x0002B0A0
-	public void ReportImpact(GameObject impactObject, float force)
-	{
-		if (this.impactWindowStartedAt == null)
-		{
-			this.impactWindowStartedAt = new float?(Time.time);
-		}
-		if (this.strongestImpactObject && force <= this.strongestImpactForce)
-		{
-			return;
-		}
-		this.strongestImpactObject = impactObject;
-		this.strongestImpactForce = force;
-	}
-
-	// Token: 0x0600131F RID: 4895 RVA: 0x0002CEEF File Offset: 0x0002B0EF
-	public void Flush()
-	{
-		this.EndContactsReleasedBy(float.PositiveInfinity);
-	}
-
-	// Token: 0x06001320 RID: 4896 RVA: 0x0002CEFC File Offset: 0x0002B0FC
-	private bool IsContactLayer(GameObject other)
-	{
-		return (this.contactLayers.value & 1 << other.layer) != 0;
-	}
-
-	// Token: 0x06001321 RID: 4897 RVA: 0x0002CF18 File Offset: 0x0002B118
-	private void EndContactsReleasedBy(float releasedBy)
-	{
-		ContactRelease obj;
-		while (this.TryTakeEndedContact(releasedBy, out obj))
-		{
-			if (obj.Other)
+			value.TouchingColliders--;
+			if (value.TouchingColliders == 0)
 			{
-				Action<ContactRelease> contactEnded = this.ContactEnded;
-				if (contactEnded != null)
-				{
-					contactEnded(obj);
-				}
+				value.Release = new ContactRelease(other, base.transform.position, body.linearVelocity, Time.time);
 			}
 		}
 	}
 
-	// Token: 0x06001322 RID: 4898 RVA: 0x0002CF54 File Offset: 0x0002B154
+	public void ReportImpact(GameObject impactObject, float force)
+	{
+		if (!impactWindowStartedAt.HasValue)
+		{
+			impactWindowStartedAt = Time.time;
+		}
+		if (!strongestImpactObject || !(force <= strongestImpactForce))
+		{
+			strongestImpactObject = impactObject;
+			strongestImpactForce = force;
+		}
+	}
+
+	public void Flush()
+	{
+		EndContactsReleasedBy(float.PositiveInfinity);
+	}
+
+	private bool IsContactLayer(GameObject other)
+	{
+		return (contactLayers.value & (1 << other.layer)) != 0;
+	}
+
+	private void EndContactsReleasedBy(float releasedBy)
+	{
+		ContactRelease release;
+		while (TryTakeEndedContact(releasedBy, out release))
+		{
+			if ((bool)release.Other)
+			{
+				this.ContactEnded?.Invoke(release);
+			}
+		}
+	}
+
 	private bool TryTakeEndedContact(float releasedBy, out ContactRelease release)
 	{
-		foreach (KeyValuePair<GameObject, CollisionReporter.Contact> keyValuePair in this.contacts)
+		foreach (KeyValuePair<GameObject, Contact> contact in contacts)
 		{
-			if (!keyValuePair.Key || CollisionReporter.IsReleasedBy(keyValuePair.Value, releasedBy))
+			if (!contact.Key || IsReleasedBy(contact.Value, releasedBy))
 			{
-				release = keyValuePair.Value.Release;
-				this.contacts.Remove(keyValuePair.Key);
+				release = contact.Value.Release;
+				contacts.Remove(contact.Key);
 				return true;
 			}
 		}
@@ -128,102 +127,56 @@ public class CollisionReporter : MonoBehaviour
 		return false;
 	}
 
-	// Token: 0x06001323 RID: 4899 RVA: 0x0002CFF0 File Offset: 0x0002B1F0
-	private static bool IsReleasedBy(CollisionReporter.Contact contact, float releasedBy)
+	private static bool IsReleasedBy(Contact contact, float releasedBy)
 	{
-		return contact.TouchingColliders == 0 && contact.Release.ReleasedAt <= releasedBy;
+		if (contact.TouchingColliders == 0)
+		{
+			return contact.Release.ReleasedAt <= releasedBy;
+		}
+		return false;
 	}
 
-	// Token: 0x06001324 RID: 4900 RVA: 0x0002D010 File Offset: 0x0002B210
 	private void ReportStrongestImpactAfterWindow()
 	{
-		float? num = this.impactWindowStartedAt;
-		if (num != null)
+		float? num = impactWindowStartedAt;
+		if (!num.HasValue)
 		{
-			float valueOrDefault = num.GetValueOrDefault();
-			if (Time.time - valueOrDefault >= this.impactWindowSeconds)
+			return;
+		}
+		float valueOrDefault = num.GetValueOrDefault();
+		if (!(Time.time - valueOrDefault < impactWindowSeconds))
+		{
+			GameObject gameObject = strongestImpactObject;
+			float arg = strongestImpactForce;
+			impactWindowStartedAt = null;
+			strongestImpactObject = null;
+			strongestImpactForce = 0f;
+			if ((bool)gameObject)
 			{
-				GameObject gameObject = this.strongestImpactObject;
-				float arg = this.strongestImpactForce;
-				this.impactWindowStartedAt = null;
-				this.strongestImpactObject = null;
-				this.strongestImpactForce = 0f;
-				if (gameObject)
-				{
-					Action<GameObject, float> impactReported = this.ImpactReported;
-					if (impactReported == null)
-					{
-						return;
-					}
-					impactReported(gameObject, arg);
-				}
-				return;
+				this.ImpactReported?.Invoke(gameObject, arg);
 			}
 		}
 	}
 
-	// Token: 0x06001325 RID: 4901 RVA: 0x0002D08B File Offset: 0x0002B28B
 	private void Awake()
 	{
-		this.body = base.GetComponent<Rigidbody>();
+		body = GetComponent<Rigidbody>();
 	}
 
-	// Token: 0x06001326 RID: 4902 RVA: 0x0002D099 File Offset: 0x0002B299
 	private void FixedUpdate()
 	{
-		this.EndContactsReleasedBy(Time.time - this.contactMergeSeconds);
-		this.ReportStrongestImpactAfterWindow();
+		EndContactsReleasedBy(Time.time - contactMergeSeconds);
+		ReportStrongestImpactAfterWindow();
 	}
 
-	// Token: 0x06001327 RID: 4903 RVA: 0x0002D0B3 File Offset: 0x0002B2B3
 	private void OnCollisionEnter(Collision collision)
 	{
-		this.ReportImpact(collision.collider.gameObject, PhysicsUtils.GetCollisionForce(collision));
-		this.ReportEnter(collision.gameObject);
+		ReportImpact(collision.collider.gameObject, PhysicsUtils.GetCollisionForce(collision));
+		ReportEnter(collision.gameObject);
 	}
 
-	// Token: 0x06001328 RID: 4904 RVA: 0x0002D0D8 File Offset: 0x0002B2D8
 	private void OnCollisionExit(Collision collision)
 	{
-		this.ReportExit(collision.gameObject);
-	}
-
-	// Token: 0x040006D6 RID: 1750
-	[Header("Contacts")]
-	[SerializeField]
-	private LayerMask contactLayers;
-
-	// Token: 0x040006D7 RID: 1751
-	[SerializeField]
-	private float contactMergeSeconds = 0.1f;
-
-	// Token: 0x040006D8 RID: 1752
-	[Header("Impacts")]
-	[SerializeField]
-	private float impactWindowSeconds = 0.1f;
-
-	// Token: 0x040006DC RID: 1756
-	private readonly Dictionary<GameObject, CollisionReporter.Contact> contacts = new Dictionary<GameObject, CollisionReporter.Contact>();
-
-	// Token: 0x040006DD RID: 1757
-	private GameObject strongestImpactObject;
-
-	// Token: 0x040006DE RID: 1758
-	private float strongestImpactForce;
-
-	// Token: 0x040006DF RID: 1759
-	private float? impactWindowStartedAt;
-
-	// Token: 0x040006E0 RID: 1760
-	private Rigidbody body;
-
-	// Token: 0x0200025B RID: 603
-	private class Contact
-	{
-		// Token: 0x040006E1 RID: 1761
-		public int TouchingColliders;
-
-		// Token: 0x040006E2 RID: 1762
-		public ContactRelease Release;
+		ReportExit(collision.gameObject);
 	}
 }

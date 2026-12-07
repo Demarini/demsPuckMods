@@ -1,9 +1,5 @@
-﻿using System;
-
-// Token: 0x02000437 RID: 1079
 public static class ServerHostingUtils
 {
-	// Token: 0x0600253A RID: 9530 RVA: 0x000661A8 File Offset: 0x000643A8
 	public static string GetServerNameError(string name)
 	{
 		if (string.IsNullOrWhiteSpace(name))
@@ -20,7 +16,7 @@ public static class ServerHostingUtils
 		}
 		if (name.Length < 3 || name.Length > 128)
 		{
-			return string.Format("Server name must be {0} to {1} characters long", 3, 128);
+			return $"Server name must be {3} to {128} characters long";
 		}
 		if (ProfanityUtils.ContainsProfanity(name))
 		{
@@ -29,7 +25,6 @@ public static class ServerHostingUtils
 		return null;
 	}
 
-	// Token: 0x0600253B RID: 9531 RVA: 0x00066234 File Offset: 0x00064434
 	public static string GetPortError(string port)
 	{
 		if (string.IsNullOrEmpty(port))
@@ -41,7 +36,7 @@ public static class ServerHostingUtils
 			return "Port may only contain digits";
 		}
 		int? num = StringUtils.ParseDigits(port);
-		if (num != null)
+		if (num.HasValue)
 		{
 			int valueOrDefault = num.GetValueOrDefault();
 			if (valueOrDefault >= 1 && valueOrDefault <= 65535)
@@ -49,6 +44,6 @@ public static class ServerHostingUtils
 				return null;
 			}
 		}
-		return string.Format("Port must be {0} to {1}", 1, ushort.MaxValue);
+		return $"Port must be {(ushort)1} to {ushort.MaxValue}";
 	}
 }

@@ -9,10 +9,10 @@ using UnityEngine.UIElements;
 
 public class UIAppearance : UIView
 {
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIAppearance");
 
-	[NoAutoStaticsCleanup]
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 	private static readonly Dictionary<AppearanceCategory, string> CategoryTabNames = new Dictionary<AppearanceCategory, string>
 	{
 		{
@@ -206,7 +206,7 @@ public class UIAppearance : UIView
 				});
 				button.text = "BUY $" + ((float)item.price / 100f).ToString("F2", CultureInfo.InvariantCulture);
 			}
-			radioButton.label = item.name.ToUpper();
+			((AbstractBaseField)radioButton).label = item.name.ToUpper();
 			radioButton.userData = item;
 			radioButton.RegisterCallback<ClickEvent>(delegate
 			{

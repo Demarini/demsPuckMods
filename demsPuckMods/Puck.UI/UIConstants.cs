@@ -4,6 +4,8 @@ public static class UIConstants
 
 	public const float TRANSITION_SECONDS = 0.2f;
 
+	public const float FADE_OUT_SECONDS = 0.1f;
+
 	public const float SOUND_NORMAL_PITCH = 1f;
 
 	public const string MISSING_VALUE = "-";

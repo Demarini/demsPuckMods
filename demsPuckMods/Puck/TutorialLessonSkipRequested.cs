@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000529 RID: 1321
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct TutorialLessonSkipRequested
 {
 }

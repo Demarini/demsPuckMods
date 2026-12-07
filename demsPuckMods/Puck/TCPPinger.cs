@@ -1,182 +1,223 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Unity.Scripting.LifecycleManagement;
 
-// Token: 0x02000206 RID: 518
 public static class TCPPinger
 {
-	// Token: 0x06000F7A RID: 3962 RVA: 0x00021F78 File Offset: 0x00020178
-	public static Task<TCPPing<TReply>?> PingAsync<TReply>(EndPoint endPoint, string request, Func<string, TReply> parseReply, bool reconnectsAfterFailure, Action<TCPPing<TReply>> improved, CancellationToken cancellationToken) where TReply : class
-	{
-		TCPPinger.<PingAsync>d__4<TReply> <PingAsync>d__;
-		<PingAsync>d__.<>t__builder = AsyncTaskMethodBuilder<TCPPing<!!0>?>.Create();
-		<PingAsync>d__.endPoint = endPoint;
-		<PingAsync>d__.request = request;
-		<PingAsync>d__.parseReply = parseReply;
-		<PingAsync>d__.reconnectsAfterFailure = reconnectsAfterFailure;
-		<PingAsync>d__.improved = improved;
-		<PingAsync>d__.cancellationToken = cancellationToken;
-		<PingAsync>d__.<>1__state = -1;
-		<PingAsync>d__.<>t__builder.Start<TCPPinger.<PingAsync>d__4<TReply>>(ref <PingAsync>d__);
-		return <PingAsync>d__.<>t__builder.Task;
-	}
-
-	// Token: 0x06000F7B RID: 3963 RVA: 0x00021FE5 File Offset: 0x000201E5
-	private static CancellationTokenSource CreateStepTimeout(CancellationToken cancellationToken)
-	{
-		CancellationTokenSource cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(new CancellationToken[]
-		{
-			cancellationToken
-		});
-		cancellationTokenSource.CancelAfter(1000);
-		return cancellationTokenSource;
-	}
-
-	// Token: 0x06000F7C RID: 3964 RVA: 0x00022005 File Offset: 0x00020205
-	private static double GetMilliseconds(long startTimestamp, long endTimestamp)
-	{
-		return (double)(endTimestamp - startTimestamp) * 1000.0 / (double)Stopwatch.Frequency;
-	}
-
-	// Token: 0x04000573 RID: 1395
-	[NoAutoStaticsCleanup]
-	private static readonly Logger Logger = new Logger("TCPPinger");
-
-	// Token: 0x04000574 RID: 1396
-	private const int StepTimeoutMs = 1000;
-
-	// Token: 0x04000575 RID: 1397
-	private const int MaxReplyLength = 16384;
-
-	// Token: 0x04000576 RID: 1398
-	private const string ClosedByServerMessage = "The server closed the connection";
-
-	// Token: 0x02000207 RID: 519
 	private sealed class PingConnection<TReply> where TReply : class
 	{
-		// Token: 0x170002B2 RID: 690
-		// (get) Token: 0x06000F7E RID: 3966 RVA: 0x0002202D File Offset: 0x0002022D
+		private readonly TCPClient tcpClient;
+
+		private readonly Func<string, TReply> parseReply;
+
+		private readonly StringBuilder pendingReply = new StringBuilder();
+
+		private TaskCompletionSource<(TReply Reply, long ReceivedTimestamp)> replyReceived;
+
+		private double handshakeMs;
+
+		private volatile bool hasAnswered;
+
 		public bool IsClosedAfterAnswering
 		{
 			get
 			{
-				return this.hasAnswered && !this.tcpClient.IsConnected;
+				if (hasAnswered)
+				{
+					return !tcpClient.IsConnected;
+				}
+				return false;
 			}
 		}
 
-		// Token: 0x06000F7F RID: 3967 RVA: 0x0002204C File Offset: 0x0002024C
 		private PingConnection(TCPClient tcpClient, Func<string, TReply> parseReply)
 		{
 			this.tcpClient = tcpClient;
 			this.parseReply = parseReply;
-			tcpClient.MessageReceived += this.OnMessageReceived;
-			tcpClient.Disconnected += this.OnDisconnected;
+			tcpClient.MessageReceived += OnMessageReceived;
+			tcpClient.Disconnected += OnDisconnected;
 		}
 
-		// Token: 0x06000F80 RID: 3968 RVA: 0x0002209C File Offset: 0x0002029C
-		public static Task<TCPPinger.PingConnection<TReply>> ConnectAsync(EndPoint endPoint, Func<string, TReply> parseReply, CancellationToken cancellationToken)
+		public static async Task<PingConnection<TReply>> ConnectAsync(EndPoint endPoint, Func<string, TReply> parseReply, CancellationToken cancellationToken)
 		{
-			TCPPinger.PingConnection<TReply>.<ConnectAsync>d__9 <ConnectAsync>d__;
-			<ConnectAsync>d__.<>t__builder = AsyncTaskMethodBuilder<TCPPinger.PingConnection<!0>>.Create();
-			<ConnectAsync>d__.endPoint = endPoint;
-			<ConnectAsync>d__.parseReply = parseReply;
-			<ConnectAsync>d__.cancellationToken = cancellationToken;
-			<ConnectAsync>d__.<>1__state = -1;
-			<ConnectAsync>d__.<>t__builder.Start<TCPPinger.PingConnection<TReply>.<ConnectAsync>d__9>(ref <ConnectAsync>d__);
-			return <ConnectAsync>d__.<>t__builder.Task;
+			TCPClient tCPClient = new TCPClient(endPoint, 1000);
+			PingConnection<TReply> connection = new PingConnection<TReply>(tCPClient, parseReply);
+			using CancellationTokenSource stepTimeout = CreateStepTimeout(cancellationToken);
+			long connectTimestamp = Stopwatch.GetTimestamp();
+			try
+			{
+				await tCPClient.ConnectAsync(stepTimeout.Token).ConfigureAwait(continueOnCapturedContext: false);
+			}
+			catch (Exception ex)
+			{
+				await connection.CloseAsync().ConfigureAwait(continueOnCapturedContext: false);
+				ExceptionDispatchInfo.Capture((ex as Exception) ?? throw ex).Throw();
+			}
+			connection.handshakeMs = GetMilliseconds(connectTimestamp, Stopwatch.GetTimestamp());
+			return connection;
 		}
 
-		// Token: 0x06000F81 RID: 3969 RVA: 0x000220F0 File Offset: 0x000202F0
-		public Task<TCPPing<TReply>> SampleAsync(string request, CancellationToken cancellationToken)
+		public async Task<TCPPing<TReply>> SampleAsync(string request, CancellationToken cancellationToken)
 		{
-			TCPPinger.PingConnection<TReply>.<SampleAsync>d__10 <SampleAsync>d__;
-			<SampleAsync>d__.<>t__builder = AsyncTaskMethodBuilder<TCPPing<!0>>.Create();
-			<SampleAsync>d__.<>4__this = this;
-			<SampleAsync>d__.request = request;
-			<SampleAsync>d__.cancellationToken = cancellationToken;
-			<SampleAsync>d__.<>1__state = -1;
-			<SampleAsync>d__.<>t__builder.Start<TCPPinger.PingConnection<TReply>.<SampleAsync>d__10>(ref <SampleAsync>d__);
-			return <SampleAsync>d__.<>t__builder.Task;
+			TaskCompletionSource<(TReply, long)> received = (replyReceived = new TaskCompletionSource<(TReply, long)>(TaskCreationOptions.RunContinuationsAsynchronously));
+			if (!tcpClient.IsConnected)
+			{
+				throw new IOException("The server closed the connection");
+			}
+			using CancellationTokenSource stepTimeout = CreateStepTimeout(cancellationToken);
+			using (stepTimeout.Token.Register(delegate
+			{
+				received.TrySetCanceled();
+			}))
+			{
+				long sentTimestamp = Stopwatch.GetTimestamp();
+				tcpClient.SendMessage(request);
+				(TReply, long) obj = await received.Task.ConfigureAwait(continueOnCapturedContext: false);
+				TReply item = obj.Item1;
+				long item2 = obj.Item2;
+				double a = Math.Min(handshakeMs, GetMilliseconds(sentTimestamp, item2));
+				return new TCPPing<TReply>(item, (int)Math.Round(a));
+			}
 		}
 
-		// Token: 0x06000F82 RID: 3970 RVA: 0x00022143 File Offset: 0x00020343
 		public Task CloseAsync()
 		{
-			return this.tcpClient.DisconnectAsync();
+			return tcpClient.DisconnectAsync();
 		}
 
-		// Token: 0x06000F83 RID: 3971 RVA: 0x00022150 File Offset: 0x00020350
 		private void OnMessageReceived(string message)
 		{
 			long timestamp = Stopwatch.GetTimestamp();
-			TaskCompletionSource<ValueTuple<TReply, long>> taskCompletionSource = this.replyReceived;
+			TaskCompletionSource<(TReply, long)> taskCompletionSource = replyReceived;
 			if (taskCompletionSource == null)
 			{
 				return;
 			}
-			this.pendingReply.Append(message);
-			if (this.pendingReply.Length > 16384)
+			pendingReply.Append(message);
+			if (pendingReply.Length > 16384)
 			{
 				taskCompletionSource.TrySetException(new InvalidDataException("The reply is too long"));
 				return;
 			}
-			TReply treply;
+			TReply val;
 			try
 			{
-				treply = this.parseReply(this.pendingReply.ToString());
+				val = parseReply(pendingReply.ToString());
 			}
 			catch (Exception exception)
 			{
 				taskCompletionSource.TrySetException(exception);
 				return;
 			}
-			if (treply == null)
+			if (val != null)
 			{
-				return;
+				pendingReply.Clear();
+				replyReceived = null;
+				hasAnswered = true;
+				taskCompletionSource.TrySetResult((val, timestamp));
 			}
-			this.pendingReply.Clear();
-			this.replyReceived = null;
-			this.hasAnswered = true;
-			taskCompletionSource.TrySetResult(new ValueTuple<!0, long>(treply, timestamp));
 		}
 
-		// Token: 0x06000F84 RID: 3972 RVA: 0x00022208 File Offset: 0x00020408
 		private void OnDisconnected()
 		{
-			TaskCompletionSource<ValueTuple<!0, long>> taskCompletionSource = this.replyReceived;
-			if (taskCompletionSource == null)
-			{
-				return;
-			}
-			taskCompletionSource.TrySetException(new IOException("The server closed the connection"));
+			replyReceived?.TrySetException(new IOException("The server closed the connection"));
 		}
+	}
 
-		// Token: 0x04000577 RID: 1399
-		private readonly TCPClient tcpClient;
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	private static readonly Logger Logger = new Logger("TCPPinger");
 
-		// Token: 0x04000578 RID: 1400
-		private readonly Func<string, TReply> parseReply;
+	private const int StepTimeoutMs = 1000;
 
-		// Token: 0x04000579 RID: 1401
-		private readonly StringBuilder pendingReply = new StringBuilder();
+	private const int MaxReplyLength = 16384;
 
-		// Token: 0x0400057A RID: 1402
-		[TupleElementNames(new string[]
+	private const string ClosedByServerMessage = "The server closed the connection";
+
+	public static async Task<TCPPing<TReply>?> PingAsync<TReply>(EndPoint endPoint, string request, Func<string, TReply> parseReply, bool reconnectsAfterFailure, Action<TCPPing<TReply>> improved, CancellationToken cancellationToken) where TReply : class
+	{
+		PingConnection<TReply> connection = null;
+		TCPPing<TReply>? bestPing = null;
+		string failure = null;
+		int takenSamples = 0;
+		object obj = null;
+		try
 		{
-			"Reply",
-			"ReceivedTimestamp"
-		})]
-		private TaskCompletionSource<ValueTuple<TReply, long>> replyReceived;
+			while (takenSamples < 3 && !cancellationToken.IsCancellationRequested)
+			{
+				TCPPing<TReply> ping;
+				try
+				{
+					if (connection == null)
+					{
+						connection = await PingConnection<TReply>.ConnectAsync(endPoint, parseReply, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+					}
+					ping = await connection.SampleAsync(request, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+				}
+				catch (Exception ex)
+				{
+					bool closedAfterAnswering = connection?.IsClosedAfterAnswering ?? false;
+					if (connection != null)
+					{
+						await connection.CloseAsync().ConfigureAwait(continueOnCapturedContext: false);
+					}
+					connection = null;
+					if (cancellationToken.IsCancellationRequested)
+					{
+						break;
+					}
+					if (!closedAfterAnswering)
+					{
+						takenSamples++;
+						failure = ((ex is OperationCanceledException) ? "timed out" : ex.Message);
+						if (!reconnectsAfterFailure)
+						{
+							break;
+						}
+					}
+					continue;
+				}
+				takenSamples++;
+				if (!bestPing.HasValue || ping.RoundTripMs < bestPing.Value.RoundTripMs)
+				{
+					bestPing = ping;
+					improved?.Invoke(ping);
+				}
+			}
+		}
+		catch (object obj2)
+		{
+			obj = obj2;
+		}
+		if (connection != null)
+		{
+			await connection.CloseAsync().ConfigureAwait(continueOnCapturedContext: false);
+		}
+		object obj3 = obj;
+		if (obj3 != null)
+		{
+			ExceptionDispatchInfo.Capture((obj3 as Exception) ?? throw obj3).Throw();
+		}
+		if (!bestPing.HasValue && failure != null)
+		{
+			Logger.Warning($"Ping to {endPoint} failed: {failure}");
+		}
+		return bestPing;
+	}
 
-		// Token: 0x0400057B RID: 1403
-		private double handshakeMs;
+	private static CancellationTokenSource CreateStepTimeout(CancellationToken cancellationToken)
+	{
+		CancellationTokenSource cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		cancellationTokenSource.CancelAfter(1000);
+		return cancellationTokenSource;
+	}
 
-		// Token: 0x0400057C RID: 1404
-		private volatile bool hasAnswered;
+	private static double GetMilliseconds(long startTimestamp, long endTimestamp)
+	{
+		return (double)(endTimestamp - startTimestamp) * 1000.0 / (double)Stopwatch.Frequency;
 	}
 }

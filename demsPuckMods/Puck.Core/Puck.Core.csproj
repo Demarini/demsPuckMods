@@ -15,11 +15,9 @@
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
-    <Reference Include="Unity.Scripting">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Scripting.dll</HintPath>
-    </Reference>
+    <Reference Include="Unity.Scripting" />
     <Reference Include="Unity.Netcode.Runtime">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.Netcode.Runtime.dll</HintPath>
+      <HintPath>..\..\Managed\Unity.Netcode.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="Unity.InputSystem">
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\Unity.InputSystem.dll</HintPath>
@@ -30,12 +28,8 @@
     <Reference Include="UnityEngine.AudioModule">
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
     </Reference>
-    <Reference Include="NLayer">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\NLayer.dll</HintPath>
-    </Reference>
-    <Reference Include="NVorbis">
-      <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\NVorbis.dll</HintPath>
-    </Reference>
+    <Reference Include="NLayer" />
+    <Reference Include="NVorbis" />
     <Reference Include="DOTween">
       <HintPath>E:\SteamLibrary\steamapps\common\Puck\Puck_Data\Managed\DOTween.dll</HintPath>
     </Reference>

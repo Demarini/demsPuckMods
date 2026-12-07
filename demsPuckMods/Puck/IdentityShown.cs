@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020002BC RID: 700
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct IdentityShown
 {
 }

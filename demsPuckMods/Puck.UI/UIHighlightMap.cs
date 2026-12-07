@@ -43,6 +43,28 @@ public class UIHighlightMap
 		}
 	}
 
+	public bool TryGetFirstHighlighted(VisualElement container, out VisualElement first)
+	{
+		foreach (KeyValuePair<UIHighlight, VisualElement[]> item in elementsByHighlight)
+		{
+			if (!UIHighlightManager.IsHighlighted(item.Key))
+			{
+				continue;
+			}
+			VisualElement[] value = item.Value;
+			foreach (VisualElement visualElement in value)
+			{
+				if (container.Contains(visualElement))
+				{
+					first = visualElement;
+					return true;
+				}
+			}
+		}
+		first = null;
+		return false;
+	}
+
 	public void Clear()
 	{
 		foreach (VisualElement[] value in elementsByHighlight.Values)

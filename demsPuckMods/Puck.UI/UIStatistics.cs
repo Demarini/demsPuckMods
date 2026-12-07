@@ -1,10 +1,11 @@
-using System;
 using System.Linq;
 using UI;
 using UnityEngine.UIElements;
 
 public class UIStatistics : UIView
 {
+	private const string FailedText = "COULD NOT LOAD STATISTICS";
+
 	private static readonly string[] MatchTypes = new string[2] { "official", "community" };
 
 	private Window statistics;
@@ -15,17 +16,11 @@ public class UIStatistics : UIView
 
 	private VisualElement noStatistics;
 
+	private Label statusLabel;
+
 	private DropdownField sourceDropdown;
 
-	private TabView roleTabs;
-
-	private Tab skaterTab;
-
-	private Tab goalieTab;
-
-	private TableRows<StatisticRow<SkaterStatistics>> skaterRows;
-
-	private TableRows<StatisticRow<GoalieStatistics>> goalieRows;
+	private PlayerStatisticsPanel playerStatistics;
 
 	private StatBlock matchesPlayedStat;
 
@@ -50,16 +45,13 @@ public class UIStatistics : UIView
 		summary = statistics.Query<VisualElement>("Summary");
 		body = statistics.Q<LoadingBody>("Body");
 		noStatistics = statistics.Query<VisualElement>("NoStatistics");
+		statusLabel = noStatistics.Q<Label>("StatusLabel");
 		matchesPlayedStat = statistics.Q<StatBlock>("MatchesPlayedStat");
 		winRateStat = statistics.Q<StatBlock>("WinRateStat");
 		timeOnIceStat = statistics.Q<StatBlock>("TimeOnIceStat");
 		PaintSummary();
-		roleTabs = statistics.Q<TabView>("RoleTabs");
-		skaterTab = roleTabs.Q<Tab>("SkaterTab");
-		goalieTab = roleTabs.Q<Tab>("GoalieTab");
-		roleTabs.activeTabChanged += OnRoleTabChanged;
-		skaterRows = StatisticRows.Bind(statistics.Q<Table>("SkaterTable"), StatisticRows.Skater, () => shownStatistics?.Skater);
-		goalieRows = StatisticRows.Bind(statistics.Q<Table>("GoalieTable"), StatisticRows.Goalie, () => shownStatistics?.Goalie);
+		playerStatistics = new PlayerStatisticsPanel(statistics.Q("PlayerStatistics"));
+		playerStatistics.RoleSelected += OnPlayerStatisticsRoleSelected;
 	}
 
 	protected override void HandleShown()
@@ -78,13 +70,15 @@ public class UIStatistics : UIView
 	{
 		bool hasValue = statistics.HasValue;
 		shownStatistics = statistics;
-		skaterRows.UpdateAll();
-		goalieRows.UpdateAll();
+		playerStatistics.Paint(statistics?.Skater, statistics?.Goalie);
 		PaintSummary();
+		bool flag = hasValue && playerStatistics.HasData;
+		bool flag2 = !hasValue && phase == LoadPhase.Failed;
 		body.Paint(phase);
-		UIUtils.SetShown(summary, hasValue);
-		UIUtils.SetShown(roleTabs, hasValue);
-		UIUtils.SetShown(noStatistics, !hasValue && phase == LoadPhase.Failed);
+		statusLabel.text = (flag2 ? "COULD NOT LOAD STATISTICS" : "NO DATA");
+		UIUtils.SetShown(summary, flag);
+		UIUtils.SetShown(playerStatistics.Root, flag);
+		UIUtils.SetShown(noStatistics, flag2 || (hasValue && !flag));
 	}
 
 	private void PaintSummary()
@@ -93,9 +87,9 @@ public class UIStatistics : UIView
 		SkaterStatistics skaterStatistics = shownStatistics?.Skater;
 		GoalieStatistics goalieStatistics = shownStatistics?.Goalie;
 		int num = ((matchResults != null) ? (matchResults.wins + matchResults.losses) : 0);
-		matchesPlayedStat.Value = ((matchResults == null) ? "-" : StatisticRows.FormatCount(num));
+		matchesPlayedStat.Value = ((matchResults == null) ? "-" : UIUtils.FormatCount(num));
 		winRateStat.Value = UIUtils.FormatPercentage(matchResults?.wins ?? 0, num);
-		timeOnIceStat.Value = ((skaterStatistics == null || goalieStatistics == null) ? "-" : StatisticRows.FormatDuration(TimeSpan.FromSeconds(skaterStatistics.timeOnIce + goalieStatistics.timeOnIce)));
+		timeOnIceStat.Value = ((skaterStatistics == null || goalieStatistics == null) ? "-" : StatisticRows.FormatTimeOnIce(skaterStatistics.timeOnIce + goalieStatistics.timeOnIce));
 	}
 
 	private void OnSourceChanged(ChangeEvent<string> changeEvent)
@@ -116,12 +110,11 @@ public class UIStatistics : UIView
 		Subscribe<RoleChanged>(OnRoleChanged);
 	}
 
-	private void OnRoleTabChanged(Tab oldTab, Tab newTab)
+	private void OnPlayerStatisticsRoleSelected(PlayerRole role)
 	{
-		PlayerRole playerRole = ((newTab != goalieTab) ? PlayerRole.Attacker : PlayerRole.Goalie);
-		if (playerRole != SettingsManager.Role)
+		if (role != SettingsManager.Role)
 		{
-			EventManager.Trigger(new AppearanceRoleChangeRequested(playerRole));
+			EventManager.Trigger(new AppearanceRoleChangeRequested(role));
 		}
 	}
 
@@ -148,6 +141,6 @@ public class UIStatistics : UIView
 
 	protected override void Render()
 	{
-		roleTabs.activeTab = ((SettingsManager.Role == PlayerRole.Goalie) ? goalieTab : skaterTab);
+		playerStatistics.PreferRole(SettingsManager.Role);
 	}
 }

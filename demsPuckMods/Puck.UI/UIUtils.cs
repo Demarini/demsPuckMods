@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,9 +19,22 @@ public static class UIUtils
 		}
 	}
 
+	public static void SetStatusClasses(VisualElement element, int supporterLevel, int adminLevel)
+	{
+		element.EnableInClassList("supporter", PlayerUtils.IsSupporter(supporterLevel));
+		element.EnableInClassList("moderator", adminLevel == 1);
+		element.EnableInClassList("admin", adminLevel == 2);
+		element.EnableInClassList("developer", adminLevel == 3);
+	}
+
 	public static string FormatPing(long ping)
 	{
 		return string.Format("{0}{1}{2}", ping, "\u00a0", "ms");
+	}
+
+	public static string FormatCount(int count)
+	{
+		return count.ToString(CultureInfo.InvariantCulture);
 	}
 
 	public static string FormatPercentage(int part, int whole)
@@ -30,6 +44,11 @@ public static class UIUtils
 			return $"{Mathf.FloorToInt(100f * (float)part / (float)whole)}%";
 		}
 		return "-";
+	}
+
+	public static string FormatSavePercentage(int saves, int goalsAgainst)
+	{
+		return FormatPercentage(saves, saves + goalsAgainst);
 	}
 
 	public static string FormatRoundTrip(ProbeRtt probeRtt)

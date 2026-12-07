@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000054 RID: 84
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct MusicSkipRequested
 {
 }

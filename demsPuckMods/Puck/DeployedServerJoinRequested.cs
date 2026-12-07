@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020000B7 RID: 183
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct DeployedServerJoinRequested
 {
 }

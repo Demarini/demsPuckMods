@@ -2,14 +2,7 @@ using System.Collections.Generic;
 
 public class ExpiringCache<TKey, TValue>
 {
-	private readonly float maxAgeSeconds;
-
 	private readonly Dictionary<TKey, (TValue Value, Freshness Freshness)> entries = new Dictionary<TKey, (TValue, Freshness)>();
-
-	public ExpiringCache(float maxAgeSeconds)
-	{
-		this.maxAgeSeconds = maxAgeSeconds;
-	}
 
 	public bool TryGet(TKey key, out TValue value)
 	{
@@ -22,10 +15,10 @@ public class ExpiringCache<TKey, TValue>
 		return false;
 	}
 
-	public void Set(TKey key, TValue value)
+	public void Set(TKey key, TValue value, float maxAgeSeconds)
 	{
-		Freshness freshness = new Freshness(maxAgeSeconds);
-		freshness.Renew();
+		Freshness freshness = new Freshness();
+		freshness.Renew(maxAgeSeconds);
 		entries[key] = (value, freshness);
 	}
 

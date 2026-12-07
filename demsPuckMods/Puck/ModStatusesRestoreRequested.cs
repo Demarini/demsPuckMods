@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020002F3 RID: 755
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ModStatusesRestoreRequested
 {
 }

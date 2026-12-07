@@ -1,29 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using UI;
-using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public class UIMatchHistory : UIView
 {
-	[NoAutoStaticsCleanup]
-	private static readonly StatisticRow<MatchRecord>[] DetailRows = new StatisticRow<MatchRecord>[4]
-	{
-		new StatisticRow<MatchRecord>("GAME MODE", FormatRankedGameMode),
-		new StatisticRow<MatchRecord>("STARTED", (MatchRecord match) => FormatDateTime(match.startedAt)),
-		new StatisticRow<MatchRecord>("ENDED", (MatchRecord match) => FormatDateTime(match.endedAt)),
-		new StatisticRow<MatchRecord>("DURATION", FormatDuration)
-	};
+	private const string RankedText = "RANKED";
 
-	private const string DateTimeFormat = "yyyy-MM-dd HH:mm:ss";
+	private const string ScoreSeparator = "-";
 
 	[Header("References")]
 	[SerializeField]
 	private VisualTreeAsset mmrAsset;
 
 	private Window matchHistory;
+
+	private VisualElement matchDetailsSlot;
 
 	private VisualElement matchDetails;
 
@@ -35,25 +28,27 @@ public class UIMatchHistory : UIView
 
 	private Table matchesTable;
 
-	private VisualElement score;
+	private VisualElement result;
 
-	private Label winnerLabel;
+	private Label ownTeamLabel;
 
-	private TabView roleTabs;
+	private Label opponentTeamLabel;
 
-	private Tab skaterTab;
+	private Label resultLabel;
 
-	private Tab goalieTab;
+	private StatBlock gameModeStat;
+
+	private StatBlock typeStat;
+
+	private StatBlock durationStat;
+
+	private PlayerStatisticsPanel playerStatistics;
+
+	private TableColumn mmrColumn;
 
 	private TableRows<string> matchRows;
 
-	private TableRows<StatisticRow<MatchRecord>> detailRows;
-
 	private TableRows<MatchParticipant> playerRows;
-
-	private TableRows<StatisticRow<SkaterStatistics>> skaterRows;
-
-	private TableRows<StatisticRow<GoalieStatistics>> goalieRows;
 
 	private readonly Dictionary<string, MatchDetails> matchesById = new Dictionary<string, MatchDetails>();
 
@@ -65,7 +60,13 @@ public class UIMatchHistory : UIView
 
 	private string selectedMatchId;
 
+	private string paintedMatchId;
+
 	private MatchParticipant selectedPlayer;
+
+	private SlideFadeTransition detailsTransition;
+
+	private UITransitionPlayer detailsTransitionPlayer;
 
 	private Comparison<string> compareMatchIds;
 
@@ -113,37 +114,39 @@ public class UIMatchHistory : UIView
 	protected override void Initialize()
 	{
 		matchHistory = base.View.Q<Window>("MatchHistory");
+		matchDetailsSlot = base.View.Q("MatchDetailsSlot");
 		matchDetails = base.View.Query<VisualElement>("MatchDetails");
 		matchHistory.CloseClicked += OnClickClose;
+		detailsTransition = new SlideFadeTransition(GetDetailsHiddenOffset);
+		detailsTransitionPlayer?.Kill();
+		detailsTransitionPlayer = new UITransitionPlayer(matchDetails);
+		HideDetailsAtOnce();
 		noMatches = matchHistory.Query<VisualElement>("NoMatches");
 		statusLabel = noMatches.Query<Label>("StatusLabel");
 		body = matchHistory.Q<LoadingBody>("Body");
 		matchesTable = matchHistory.Q<Table>("Matches");
 		matchRows = new TableRows<string>(matchesTable, UpdateMatchRow);
+		matchRows.BindCell("Result", BuildResultCell, UpdateResultCell);
 		matchRows.BindCell("Match", BuildMatchCell, UpdateMatchCell);
-		matchRows.BindText("Mode", (string matchId) => FormatGameMode(GetMatch(matchId)));
-		matchRows.BindText("Played", (string matchId) => FormatDateTime(GetMatch(matchId).startedAt));
-		matchRows.RowClicked += OnMatchClicked;
+		matchRows.BindCell("Played", BuildPlayedCell, UpdatePlayedCell);
+		matchRows.BindClick(OnMatchClicked);
 		compareMatchIds = CompareMatchIds;
-		score = matchDetails.Query<VisualElement>("Score");
-		winnerLabel = matchDetails.Query<Label>("WinnerLabel");
-		detailRows = StatisticRows.Bind(matchDetails.Q<Table>("Details"), DetailRows, () => ShownMatch);
-		playerRows = new TableRows<MatchParticipant>(matchDetails.Q<Table>("Players"), UpdatePlayerRow);
-		playerRows.BindText("Username", PlayerUtils.GetDisplayName);
-		playerRows.BindCell("Rating", delegate(VisualElement cell)
-		{
-			Mmr.AddSmall(cell, mmrAsset);
-		}, UpdateMmrCell);
-		playerRows.BindText("Goals", (MatchParticipant participant) => StatisticRows.FormatCount(GetGoals(participant)));
-		playerRows.BindText("Assists", (MatchParticipant participant) => StatisticRows.FormatCount(GetAssists(participant)));
-		playerRows.BindText("Points", (MatchParticipant participant) => StatisticRows.FormatCount(GetPoints(participant)));
-		playerRows.RowClicked += OnPlayerClicked;
+		result = matchDetails.Query<VisualElement>("Result");
+		ownTeamLabel = result.Query<Label>("OwnTeamLabel");
+		opponentTeamLabel = result.Query<Label>("OpponentTeamLabel");
+		resultLabel = result.Query<Label>("ResultLabel");
+		gameModeStat = matchDetails.Q<StatBlock>("GameModeStat");
+		typeStat = matchDetails.Q<StatBlock>("TypeStat");
+		durationStat = matchDetails.Q<StatBlock>("DurationStat");
+		Table table = matchDetails.Q<Table>("Players");
+		table.Q<TableColumn>("Position").Shown = false;
+		table.Q<TableColumn>("Ping").Shown = false;
+		mmrColumn = table.Q<TableColumn>("Mmr");
+		playerRows = ScoreboardRows.Bind<MatchParticipant>(table, mmrAsset, GetEntry, UpdatePlayerRow);
+		playerRows.BindClick(OnPlayerClicked, HasStatistics);
+		playerRows.RowContextClicked += OnPlayerContextClicked;
 		compareParticipants = CompareParticipants;
-		roleTabs = matchDetails.Q<TabView>("RoleTabs");
-		skaterTab = roleTabs.Q<Tab>("SkaterTab");
-		goalieTab = roleTabs.Q<Tab>("GoalieTab");
-		skaterRows = StatisticRows.Bind(matchDetails.Q<Table>("SkaterTable"), StatisticRows.Skater, GetShownSkaterStatistics);
-		goalieRows = StatisticRows.Bind(matchDetails.Q<Table>("GoalieTable"), StatisticRows.Goalie, GetShownGoalieStatistics);
+		playerStatistics = new PlayerStatisticsPanel(matchDetails.Q("PlayerStatistics"));
 	}
 
 	protected override void HandleShown()
@@ -154,6 +157,43 @@ public class UIMatchHistory : UIView
 		EventManager.Trigger(new MatchHistoryRequested(EndedMatches));
 	}
 
+	protected override void HandleHidden()
+	{
+		base.HandleHidden();
+		HideDetailsAtOnce();
+	}
+
+	private void HideDetailsAtOnce()
+	{
+		detailsTransitionPlayer.HideAtOnce();
+		paintedMatchId = null;
+	}
+
+	private Vector2 GetDetailsHiddenOffset()
+	{
+		return new Vector2(matchHistory.worldBound.xMax - matchDetailsSlot.worldBound.xMax, 0f);
+	}
+
+	private void PaintDetailsTransition(string matchId)
+	{
+		if (!(matchId == paintedMatchId))
+		{
+			if (matchId == null)
+			{
+				detailsTransitionPlayer.Hide(detailsTransition);
+			}
+			else if (paintedMatchId == null)
+			{
+				detailsTransitionPlayer.Show(detailsTransition);
+			}
+			else
+			{
+				detailsTransitionPlayer.Replay(detailsTransition);
+			}
+			paintedMatchId = matchId;
+		}
+	}
+
 	private MatchDetails GetMatch(string matchId)
 	{
 		return matchesById[matchId];
@@ -162,6 +202,19 @@ public class UIMatchHistory : UIView
 	private void UpdateMatchRow(string matchId, VisualElement row)
 	{
 		row.EnableInClassList("selected", matchId == ShownMatch?.id);
+	}
+
+	private static void BuildResultCell(VisualElement cell)
+	{
+		cell.Add(new ResultBadge
+		{
+			name = "ResultBadge"
+		});
+	}
+
+	private void UpdateResultCell(string matchId, VisualElement cell)
+	{
+		cell.Q<ResultBadge>().Result = GetResult(GetMatch(matchId));
 	}
 
 	private static void BuildMatchCell(VisualElement cell)
@@ -176,56 +229,109 @@ public class UIMatchHistory : UIView
 		});
 		childClassifier.Add(new Label
 		{
+			name = "ScoreDashLabel",
 			text = "-"
 		});
 		childClassifier.Add(new Label
 		{
 			name = "OpponentScoreLabel"
 		});
-		cell.Add(childClassifier);
-		cell.Add(new Label
+		ChildClassifier childClassifier2 = new ChildClassifier
 		{
-			name = "ResultLabel"
+			name = "Mode"
+		};
+		Badge badge = new Badge
+		{
+			name = "RankedBadge",
+			text = "RANKED"
+		};
+		badge.AddToClassList("risen");
+		childClassifier2.Add(new Label
+		{
+			name = "ModeLabel"
 		});
+		childClassifier2.Add(badge);
+		cell.Add(childClassifier);
+		cell.Add(childClassifier2);
 	}
 
 	private void UpdateMatchCell(string matchId, VisualElement cell)
 	{
 		MatchDetails match = GetMatch(matchId);
 		UpdateScore(cell.Q("Score"), match);
-		UpdateResultLabel(cell.Q<Label>("ResultLabel"), HasWon(match));
+		cell.Q<Label>("ModeLabel").text = FormatGameMode(match);
+		UIUtils.SetShown(cell.Q("RankedBadge"), match.isRanked);
+	}
+
+	private static void BuildPlayedCell(VisualElement cell)
+	{
+		StatBlock statBlock = new StatBlock
+		{
+			name = "PlayedStat"
+		};
+		statBlock.AddToClassList("right");
+		cell.Add(statBlock);
+	}
+
+	private void UpdatePlayedCell(string matchId, VisualElement cell)
+	{
+		StatBlock statBlock = cell.Q<StatBlock>();
+		double? startedAt = GetMatch(matchId).startedAt;
+		statBlock.Value = FormatTimeAgo(startedAt);
+		statBlock.Caption = FormatDate(startedAt);
 	}
 
 	private static void UpdateScore(VisualElement score, MatchDetails match)
 	{
 		PlayerTeam firstTeam = GetFirstTeam(match);
-		PlayerTeam valueOrDefault = PlayerUtils.GetOpposingTeam(firstTeam).GetValueOrDefault();
+		PlayerTeam secondTeam = GetSecondTeam(match);
 		UpdateTeamScoreLabel(score.Q<Label>("OwnScoreLabel"), match, firstTeam);
-		UpdateTeamScoreLabel(score.Q<Label>("OpponentScoreLabel"), match, valueOrDefault);
-	}
-
-	private static void UpdateResultLabel(Label label, bool? hasWon)
-	{
-		string text = ((!hasWon.HasValue) ? string.Empty : ((hasWon != true) ? "LOSS" : "WIN"));
-		label.text = text;
-		label.EnableInClassList("win", hasWon == true);
-		label.EnableInClassList("loss", hasWon == false);
-	}
-
-	private static bool? HasWon(MatchDetails match)
-	{
-		PlayerTeam? ownTeam = GetOwnTeam(match);
-		if (!ownTeam.HasValue || !PlayerUtils.IsPlayingTeam(match.WinningTeam))
-		{
-			return null;
-		}
-		return match.WinningTeam == ownTeam;
+		UpdateTeamScoreLabel(score.Q<Label>("OpponentScoreLabel"), match, secondTeam);
 	}
 
 	private static void UpdateTeamScoreLabel(Label label, MatchRecord match, PlayerTeam team)
 	{
 		label.text = FormatScore(match.GetScore(team));
 		UIUtils.SetTeamClass(label, team);
+	}
+
+	private static void UpdateTeamNameLabel(Label label, PlayerTeam team)
+	{
+		label.text = PlayerUtils.GetNameFromTeam(team);
+		UIUtils.SetTeamClass(label, team);
+	}
+
+	private void UpdateResultLabel(MatchDetails match)
+	{
+		MatchResult matchResult = GetResult(match);
+		Label label = resultLabel;
+		label.text = matchResult switch
+		{
+			MatchResult.Win => "WIN", 
+			MatchResult.Loss => "LOSS", 
+			MatchResult.Draw => "DRAW", 
+			_ => GetWinnerText(match.WinningTeam), 
+		};
+		ResultBadge.SetResultClass(resultLabel, matchResult);
+		UIUtils.SetTeamClass(resultLabel, (matchResult == MatchResult.None) ? match.WinningTeam : PlayerTeam.None);
+	}
+
+	private static MatchResult GetResult(MatchDetails match)
+	{
+		PlayerTeam? ownTeam = GetOwnTeam(match);
+		if (!ownTeam.HasValue)
+		{
+			return MatchResult.None;
+		}
+		if (!PlayerUtils.IsPlayingTeam(match.WinningTeam))
+		{
+			return MatchResult.Draw;
+		}
+		if (match.WinningTeam != ownTeam)
+		{
+			return MatchResult.Loss;
+		}
+		return MatchResult.Win;
 	}
 
 	private static PlayerTeam? GetOwnTeam(MatchDetails match)
@@ -238,61 +344,45 @@ public class UIMatchHistory : UIView
 		return GetOwnTeam(match) ?? PlayerTeam.Blue;
 	}
 
-	private static void UpdateMmrCell(MatchParticipant participant, VisualElement cell)
+	private static PlayerTeam GetSecondTeam(MatchDetails match)
 	{
-		Mmr mmr = cell.Q<Mmr>();
-		mmr.Value = participant.mmr;
-		mmr.Change = participant.mmrChange;
+		return PlayerUtils.GetOpposingTeam(GetFirstTeam(match)).GetValueOrDefault();
+	}
+
+	private ScoreboardEntry GetEntry(MatchParticipant participant)
+	{
+		MatchDetails shownMatch = ShownMatch;
+		return new ScoreboardEntry(participant.Team, PlayerUtils.GetDisplayName(participant), participant.mmr, participant.mmrChange, shownMatch.GetGoals(participant), shownMatch.GetAssists(participant), shownMatch.GetShotsOnGoal(participant), shownMatch.GetSaves(participant), shownMatch.GetGoalsAgainst(participant));
 	}
 
 	private void UpdatePlayerRow(MatchParticipant participant, VisualElement row)
 	{
-		UIUtils.SetTeamClass(row, participant.Team);
-		row.EnableInClassList("local", PlayerUtils.IsLocalPlayer(participant.steamId));
 		row.EnableInClassList("selected", participant == ShownPlayer);
 	}
 
-	private SkaterStatistics GetShownSkaterStatistics()
+	private bool HasStatistics(MatchParticipant participant)
 	{
-		if (ShownPlayer != null)
+		MatchDetails shownMatch = ShownMatch;
+		if (shownMatch != null)
 		{
-			return ShownMatch.GetSkaterStatistics(ShownPlayer);
+			return PlayerStatisticsPanel.HasAnyData(shownMatch.GetSkaterStatistics(participant), shownMatch.GetGoalieStatistics(participant));
 		}
-		return null;
+		return false;
 	}
 
-	private GoalieStatistics GetShownGoalieStatistics()
-	{
-		if (ShownPlayer != null)
-		{
-			return ShownMatch.GetGoalieStatistics(ShownPlayer);
-		}
-		return null;
-	}
-
-	private Tab GetPlayedRoleTab(MatchDetails match, MatchParticipant participant)
+	private static PlayerRole GetMostPlayedRole(MatchDetails match, MatchParticipant participant)
 	{
 		float num = match.GetSkaterStatistics(participant)?.timeOnIce ?? 0f;
 		if (!((match.GetGoalieStatistics(participant)?.timeOnIce ?? 0f) > num))
 		{
-			return skaterTab;
+			return PlayerRole.Attacker;
 		}
-		return goalieTab;
-	}
-
-	private int GetGoals(MatchParticipant participant)
-	{
-		return ShownMatch.GetGoals(participant);
-	}
-
-	private int GetAssists(MatchParticipant participant)
-	{
-		return ShownMatch.GetAssists(participant);
+		return PlayerRole.Goalie;
 	}
 
 	private int GetPoints(MatchParticipant participant)
 	{
-		return GetGoals(participant) + GetAssists(participant);
+		return ShownMatch.GetGoals(participant) + ShownMatch.GetAssists(participant);
 	}
 
 	private static string GetWinnerText(PlayerTeam winningTeam)
@@ -309,7 +399,7 @@ public class UIMatchHistory : UIView
 		if (score.HasValue)
 		{
 			int valueOrDefault = score.GetValueOrDefault();
-			return StatisticRows.FormatCount(valueOrDefault);
+			return UIUtils.FormatCount(valueOrDefault);
 		}
 		return "-";
 	}
@@ -319,21 +409,22 @@ public class UIMatchHistory : UIView
 		return match.gameMode.ToUpperInvariant();
 	}
 
-	private static string FormatRankedGameMode(MatchRecord match)
-	{
-		if (!match.isRanked)
-		{
-			return FormatGameMode(match);
-		}
-		return FormatGameMode(match) + " (RANKED)";
-	}
-
-	private static string FormatDateTime(double? unixMilliseconds)
+	private static string FormatTimeAgo(double? unixMilliseconds)
 	{
 		if (unixMilliseconds.HasValue)
 		{
 			double valueOrDefault = unixMilliseconds.GetValueOrDefault();
-			return DateTimeOffset.FromUnixTimeMilliseconds((long)valueOrDefault).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+			return TimeUtils.HumanizeRelativeTime(TimeUtils.GetTime(valueOrDefault)).ToUpperInvariant();
+		}
+		return "-";
+	}
+
+	private static string FormatDate(double? unixMilliseconds)
+	{
+		if (unixMilliseconds.HasValue)
+		{
+			double valueOrDefault = unixMilliseconds.GetValueOrDefault();
+			return TimeUtils.HumanizeDate(TimeUtils.GetTime(valueOrDefault).LocalDateTime).ToUpperInvariant();
 		}
 		return "-";
 	}
@@ -348,7 +439,7 @@ public class UIMatchHistory : UIView
 			if (startedAt.HasValue)
 			{
 				double valueOrDefault2 = startedAt.GetValueOrDefault();
-				return StatisticRows.FormatDuration(TimeSpan.FromMilliseconds(valueOrDefault2 - valueOrDefault));
+				return TimeUtils.FormatClock((int)TimeSpan.FromMilliseconds(valueOrDefault2 - valueOrDefault).TotalSeconds);
 			}
 		}
 		return "-";
@@ -380,7 +471,17 @@ public class UIMatchHistory : UIView
 				matchesById[matchDetails.id] = matchDetails;
 				matchIds.Add(matchDetails.id);
 			}
+			selectedPlayer = FindParticipant((selectedMatchId == null) ? null : matchesById.GetValueOrDefault(selectedMatchId), selectedPlayer);
 		}
+	}
+
+	private static MatchParticipant FindParticipant(MatchDetails match, MatchParticipant participant)
+	{
+		if (match == null || participant == null)
+		{
+			return null;
+		}
+		return Array.Find(match.players, (MatchParticipant player) => player.steamId == participant.steamId && player.team == participant.team);
 	}
 
 	private int CompareParticipants(MatchParticipant participantA, MatchParticipant participantB)
@@ -409,20 +510,21 @@ public class UIMatchHistory : UIView
 		return string.Compare(PlayerUtils.GetDisplayName(participantA), PlayerUtils.GetDisplayName(participantB), StringComparison.Ordinal);
 	}
 
-	private void PlaceRoleTabsBelowShownPlayer()
+	private void PlacePlayerStatisticsBelowShownPlayer()
 	{
+		VisualElement root = playerStatistics.Root;
 		if (ShownPlayer == null || !playerRows.TryGetRow(ShownPlayer, out var row))
 		{
-			roleTabs.style.display = DisplayStyle.None;
+			UIUtils.SetShown(root, isShown: false);
 			return;
 		}
 		VisualElement parent = row.parent;
-		if (parent.IndexOf(roleTabs) != parent.IndexOf(row) + 1)
+		if (parent.IndexOf(root) != parent.IndexOf(row) + 1)
 		{
-			parent.Add(roleTabs);
-			roleTabs.PlaceInFront(row);
+			parent.Add(root);
+			root.PlaceInFront(row);
 		}
-		roleTabs.style.display = DisplayStyle.Flex;
+		UIUtils.SetShown(root, isShown: true);
 	}
 
 	private void OnMatchClicked(string matchId)
@@ -448,9 +550,14 @@ public class UIMatchHistory : UIView
 		else
 		{
 			selectedPlayer = participant;
-			roleTabs.activeTab = GetPlayedRoleTab(ShownMatch, participant);
+			playerStatistics.PreferRole(GetMostPlayedRole(ShownMatch, participant));
 			MarkDirty();
 		}
+	}
+
+	private void OnPlayerContextClicked(MatchParticipant participant, VisualElement row, Vector2 position)
+	{
+		EventManager.Trigger(new ContextMenuOpenRequested(this, position, PlayerContextMenuUtils.CreateProfileMenu(participant.steamId), row));
 	}
 
 	private void OnClickClose()
@@ -466,6 +573,12 @@ public class UIMatchHistory : UIView
 		Subscribe<UINavigationChanged>(OnUINavigationChanged);
 		Subscribe<HideMyIdentityChanged>(OnHideMyIdentityChanged);
 		Subscribe<HideOthersIdentityChanged>(OnHideOthersIdentityChanged);
+	}
+
+	public override void OnDestroy()
+	{
+		detailsTransitionPlayer?.Kill();
+		base.OnDestroy();
 	}
 
 	private void OnMatchHistoryReceived(MatchHistoryReceived message)
@@ -513,23 +626,26 @@ public class UIMatchHistory : UIView
 		statusLabel.text = GetStatusText();
 		UIUtils.SetShown(noMatches, (matches != null) ? (!flag) : (loadPhase == LoadPhase.Failed));
 		MatchDetails shownMatch = ShownMatch;
-		matchDetails.EnableInClassList("open", shownMatch != null);
 		if (shownMatch != null)
 		{
 			RenderDetails(shownMatch);
 		}
+		PaintDetailsTransition(shownMatch?.id);
 	}
 
 	private void RenderDetails(MatchDetails match)
 	{
-		UpdateScore(score, match);
-		winnerLabel.text = GetWinnerText(match.WinningTeam);
-		UIUtils.SetTeamClass(winnerLabel, match.WinningTeam);
-		detailRows.UpdateAll();
+		UpdateScore(result, match);
+		UpdateTeamNameLabel(ownTeamLabel, GetFirstTeam(match));
+		UpdateTeamNameLabel(opponentTeamLabel, GetSecondTeam(match));
+		UpdateResultLabel(match);
+		gameModeStat.Value = FormatGameMode(match);
+		typeStat.Value = match.type?.ToUpperInvariant() ?? "-";
+		durationStat.Value = FormatDuration(match);
+		mmrColumn.Shown = match.gameMode == "competitive";
 		playerRows.Reconcile(match.players);
 		playerRows.Sort(compareParticipants);
-		PlaceRoleTabsBelowShownPlayer();
-		skaterRows.UpdateAll();
-		goalieRows.UpdateAll();
+		PlacePlayerStatisticsBelowShownPlayer();
+		playerStatistics.Paint((ShownPlayer == null) ? null : match.GetSkaterStatistics(ShownPlayer), (ShownPlayer == null) ? null : match.GetGoalieStatistics(ShownPlayer));
 	}
 }

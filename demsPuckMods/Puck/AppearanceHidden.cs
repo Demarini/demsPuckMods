@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020002B9 RID: 697
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct AppearanceHidden
 {
 }

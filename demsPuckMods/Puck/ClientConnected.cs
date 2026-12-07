@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x02000426 RID: 1062
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct ClientConnected : IClientEvent
 {
 }

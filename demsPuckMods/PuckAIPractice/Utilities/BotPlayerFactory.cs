@@ -33,7 +33,7 @@ namespace PuckAIPractice.Utilities
             EventManager.Trigger(new PlayerSpawnRequested(
                 clientId, gameState, customization, PlayerHandedness.Right,
                 "BOT" + clientId, username, number, 0, 0, 0,
-                IsPatreonLevelHidden: false, IsAdminLevelHidden: false, IsMuted: false, IsServerAdmin: false,
+                IsSupporterLevelHidden: false, IsAdminLevelHidden: false, IsMuted: false, IsServerAdmin: false,
                 IsReplay: false, IsBot: true,
                 Spawned: player => spawned = player));
 

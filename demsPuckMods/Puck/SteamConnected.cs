@@ -1,6 +1,6 @@
-﻿using System;
+using System.Runtime.InteropServices;
 
-// Token: 0x020004CB RID: 1227
+[StructLayout(LayoutKind.Sequential, Size = 1)]
 public readonly struct SteamConnected
 {
 }

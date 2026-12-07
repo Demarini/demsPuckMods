@@ -102,6 +102,7 @@ public class UIFooter : UIView
 		{
 			localUser.Username = ((playerData != null && !string.IsNullOrEmpty(playerData.username)) ? PlayerUtils.GetDisplayName(steamId, playerData.number, playerData.username) : GetSteamUsername(steamId));
 			localUser.AvatarTexture = SteamIntegrationManager.GetAvatar(steamId, AvatarSize.Medium);
+			UIUtils.SetStatusClasses(localUser, PlayerUtils.GetDisplaySupporterLevel(playerData?.supporterLevel ?? 0, SettingsManager.HideMySupporterLevel), PlayerUtils.GetDisplayAdminLevel(playerData?.adminLevel ?? 0, SettingsManager.HideMyAdminLevel));
 		}
 	}
 
@@ -206,6 +207,8 @@ public class UIFooter : UIView
 		Subscribe<PlayerDataChanged>(OnPlayerDataChanged);
 		Subscribe<PlayerPartyDataChanged>(OnPlayerPartyDataChanged);
 		Subscribe<HideMyIdentityChanged>(OnHideMyIdentityChanged);
+		Subscribe<HideMySupporterLevelChanged>(OnHideMySupporterLevelChanged);
+		Subscribe<HideMyAdminLevelChanged>(OnHideMyAdminLevelChanged);
 		Subscribe<UINavigationChanged>(OnUINavigationChanged);
 		Subscribe<MatchmakingStateChanged>(OnMatchmakingStateChanged);
 	}
@@ -221,6 +224,16 @@ public class UIFooter : UIView
 	}
 
 	private void OnHideMyIdentityChanged(HideMyIdentityChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnHideMySupporterLevelChanged(HideMySupporterLevelChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnHideMyAdminLevelChanged(HideMyAdminLevelChanged message)
 	{
 		MarkDirty();
 	}
