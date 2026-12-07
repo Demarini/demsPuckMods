@@ -12,16 +12,18 @@ namespace SceneryChanger.Services
     public class RemoveArena
     {
         // B1551 added wall decoration to the stock hangar (string-scan of Puck_Data/level1: Advertisements,
-        // Banners, Decals, Frames). They are not children of "Hangar", so they survived the name lists and
-        // showed up inside custom arenas. Matched only for objects in the vanilla level scene, never for the
-        // custom map's own hierarchy, because names like "Frame" are far too generic to nuke globally.
+        // Banners, Frames). They are not children of "Hangar", so they survived the name lists and showed up
+        // inside custom arenas. Matched only for objects in the vanilla level scene, never for the custom
+        // map's own hierarchy, because names like "Frame" are far too generic to nuke globally.
+        // NOT "Decals": on B1551+ the ice markings and crease decals are "Decals" nodes under Rink and under
+        // each goal (Blue Left/Right, Red Left/Right); removing them wiped the ice lines. The posters match
+        // on their own "Advertisement" names even though they hang under a Decals node.
         private static readonly List<string> vanillaDecorationNames = new List<string>()
         {
         "Advertisements",
         "Advertisement",
         "Banners",
         "Banner",
-        "Decals",
         "Frames",
         "Frame",
         "Posters",
