@@ -130,7 +130,9 @@ namespace PuckAIPractice.Patches
             try
             {
                 if (string.IsNullOrEmpty(message)) return true;
-                var request = Newtonsoft.Json.Linq.JObject.Parse(message);
+                Newtonsoft.Json.Linq.JObject request;
+                try { request = Newtonsoft.Json.Linq.JObject.Parse(message); }
+                catch (Newtonsoft.Json.JsonException) { return true; } // port scanners send junk; the game logs its own parse error
                 if ((int?)request["type"] != (int)TCPServerMessageType.PreviewRequest) return true;
 
                 var nm = NetworkManager.Singleton;
