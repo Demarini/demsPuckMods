@@ -16,7 +16,7 @@ All servers run as the `puckd` system user under a systemd template service `puc
 |----------|-----------|-----------|-----------|--------------|----------|-------|
 | server1 | /srv/puck/server1 | 7777 | 7778 | Core 0 | none | Primary |
 | server2 | /srv/puck/server2 | 7779 | 7780 | Core 1 | none | Primary |
-| server3 | /srv/puck/server3 | 7781 | 7782 | Both cores | 231 | Private/on-demand — keep stopped when not in use to save CPU |
+| server3 | /srv/puck/server3 | 7781 | 7782 | Both cores | none (since 2026-12-05) | Was private/on-demand; opened to the public for the B1551 beta and left public after the B1572.4 release — relock with a password in server_config.json when wanted |
 
 ## Service Management
 
@@ -77,10 +77,10 @@ server3 was stopped on 2026-10-20 and re-enabled on 2026-12-05 as the public bet
 
 ## Game Binary
 
-- Downloaded via SteamCMD (anonymous login, App ID 3481440)
+- Downloaded via SteamCMD (anonymous login, App ID 3481440). Update: `steamcmd +force_install_dir /srv/puck/serverN +login anonymous +app_update 3481440 -beta public validate +quit`, then `chown -R puckd:puckd`. If it ends with "state is 0x6", delete `steamapps/appmanifest_3481440.acf` and `steamapps/{downloading,temp,shadercache}` and rerun.
 - Binary: `Puck.x86_64`
 - Launcher: `start_server.sh`
-- Mods go in `<server>/Plugins/<ModName>/`
+- Mods: workshop items listed in `server_config.json` are downloaded to `<server>/steamapps/workshop/content/2994020/<id>/` at start (to force a refresh, delete everything in an item folder except `*.local.json`); hand-deployed mods go in `<server>/Plugins/<ModName>/B<version>/` (BanIdiots is the only one).
 
 ## Master Server Registration
 

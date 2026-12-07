@@ -192,5 +192,13 @@ PuckUtilities, FixChat, ServerNameInspector, FpsMeter, TestProject.
 5. **PuckAIPractice**.
 6. **BanIdiots**.
 
-## Servers
-Linode servers 1/2 are on b24731491 against the live backend. Dedicated servers on an outdated build are now refused by the backend and quit, so they must move to the new dedicated-server build (SteamCMD app 3481440) the moment the public branch flips, with every server-side mod (MOTD, PuckAIPractice, SceneryLoader) republished in `B1551/` layout first. New: server/game-mode config files get missing fields filled in and written back; a partial `phaseDurationMap` no longer crashes; `approvalTimeout` config option (8s default).
+## Release day (2026-12-07): Puck B1572.4 live
+
+- B1572 (public beta 2026-12-06) then B1572.4 (live 2026-12-07). Compat version 1572; hotfix `.4` matches the same `B1572/` folder. Reference decompiles, `libs/` and `PuckBuildVersion` are B1572. API drift from B1551 was additive except the Patreon → Supporter rename (`PlayerSpawnRequested.IsSupporterLevelHidden`).
+- All six items and the DanceClub map were republished with root (old live) + `B1572/`. The root layer is obsolete now that nobody runs b24731491; publish with `-NoLiveLayer` from here on.
+- Servers 1/2/3 updated to the public dedicated-server build 27199980 (`app_update 3481440 -beta public validate`). Two SteamCMD traps: a stale `appmanifest_3481440.acf` makes the update fail with "state is 0x6" (delete it plus `steamapps/downloading|temp|shadercache` and rerun); and to force fresh workshop content, delete each item folder's files except `*.local.json`, which the server then re-downloads around.
+- Server-side loader fallback: a B1572 server with only `B1551/` content logs "has no B1572 directory, loading B1551 instead" and still enables the mod. Clients are stricter and show the incompatible warning.
+- Found and fixed: `Decals` must not be in SceneryLoader's removal list, it is the ice markings on B1551+.
+
+## Servers (historical, pre-release)
+Linode servers 1/2 were on b24731491 against the live backend. Dedicated servers on an outdated build are now refused by the backend and quit, so they must move to the new dedicated-server build (SteamCMD app 3481440) the moment the public branch flips, with every server-side mod (MOTD, PuckAIPractice, SceneryLoader) republished in `B1551/` layout first. New: server/game-mode config files get missing fields filled in and written back; a partial `phaseDurationMap` no longer crashes; `approvalTimeout` config option (8s default).
