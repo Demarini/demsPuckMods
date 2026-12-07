@@ -19,6 +19,8 @@ namespace PuckAIPractice.Patches
     [HarmonyPatch(typeof(TCPServerPreviewResponse), nameof(TCPServerPreviewResponse.players), MethodType.Setter)]
     public static class TCPServerPreviewResponse_Players_NoBots
     {
+        static float nextDiagTime;
+
         static void Prefix(ref int value)
         {
             try
@@ -26,14 +28,27 @@ namespace PuckAIPractice.Patches
                 var nm = NetworkManager.Singleton;
                 if (nm == null || !nm.IsServer) return;
 
-                int bots = 0;
+                // B1572.4: the Netcode version changed and bots no longer show up in
+                // ConnectedClients even though ConnectedClientsList still counts them, so the
+                // old "bot AND registered as a client" test subtracted nothing and 2/10 came back.
+                // Count humans directly from the registry instead; a client still in approval
+                // (connected, no Player yet) is the only thing this can miss, briefly.
+                int bots = 0, humans = 0;
                 var players = PlayerRegistry.GetPlayers(false);
                 for (int i = 0; i < players.Count; i++)
                 {
                     var p = players[i];
-                    if (p != null && p.IsBot && nm.ConnectedClients.ContainsKey(p.OwnerClientId)) bots++;
+                    if (p == null) continue;
+                    if (p.IsBot) bots++; else humans++;
                 }
-                if (bots > 0) value = Math.Max(0, value - bots);
+                int before = value;
+                if (bots > 0) value = Math.Min(value, humans);
+
+                if (Time.realtimeSinceStartup >= nextDiagTime)
+                {
+                    nextDiagTime = Time.realtimeSinceStartup + 300f;
+                    Debug.Log($"[PuckAIPractice] Browser player count: reported {value} (raw {before}, clients {nm.ConnectedClientsList.Count}, humans {humans}, bots {bots})");
+                }
             }
             catch (Exception e)
             {
