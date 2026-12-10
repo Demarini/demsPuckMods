@@ -18,6 +18,7 @@ namespace PuckAIPractice
     public class InitializePuckAI : IPuckPlugin
     {
         static readonly Harmony harmony = new Harmony("GAFURIX.PuckAIPractice");
+        static DetectPositions detectPositions;
 
         public bool OnEnable()
         {
@@ -26,7 +27,7 @@ namespace PuckAIPractice
             {
                 GoalieRunner.Initialize();
                 PuckAIPractice.Config.ModConfig.Initialize();
-                DetectPositions.Create();
+                detectPositions = DetectPositions.Create();
                 ScenarioInputListener.Create();
                 GauntletHud.Create();
                 ConfigData.Load();
@@ -62,6 +63,15 @@ namespace PuckAIPractice
         {
             try
             {
+                // The spawner is a DontDestroyOnLoad MonoBehaviour; without this a runtime disable from the
+                // mods menu left it ticking and still spawning goalies with the mod "off".
+                if (detectPositions != null)
+                {
+                    UnityEngine.Object.Destroy(detectPositions.gameObject);
+                    detectPositions = null;
+                }
+                try { BotSpawning.DespawnBots(GoalieSession.Both); }
+                catch (Exception e) { Debug.LogWarning($"[PuckAIPractice] Despawning bots on disable failed: {e.Message}"); }
                 PuckChatCommands.UnregisterAll();
                 PhaseChangeHooks.Unsubscribe();
                 SessionLifecycleHooks.Unsubscribe();

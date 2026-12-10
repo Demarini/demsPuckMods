@@ -57,8 +57,16 @@ namespace PuckShared
             }
         }
 
-        /// <summary>Router of the currently initialized game mode, or null.</summary>
-        private static object GetActiveRouter()
+        /// <summary>
+        /// True once the selected game mode has been initialized, which the game only does after the level
+        /// scene's load event has completed on the server (GameModeManager.EnableSelectedGameMode). Before
+        /// that the server exists, GlobalStateManager.GameState is readable and, on a host, player positions
+        /// are already registered, so this is the only reliable "the rink is actually up" signal.
+        /// </summary>
+        public static bool IsGameModeActive() => GetActiveGameMode() != null;
+
+        /// <summary>The selected game mode if it is initialized, else null.</summary>
+        private static object GetActiveGameMode()
         {
             try
             {
@@ -67,13 +75,20 @@ namespace PuckShared
                 object gameMode = AccessTools.Field(typeof(GameModeManager), "selectedGameMode")?.GetValue(manager);
                 if (gameMode == null) return null;
                 bool initialized = Traverse.Create(gameMode).Property("IsInitialized").GetValue<bool>();
-                return initialized ? GetRouter(gameMode) : null;
+                return initialized ? gameMode : null;
             }
             catch (Exception e)
             {
                 Debug.LogWarning(LogTag + " could not resolve active game mode: " + e.Message);
                 return null;
             }
+        }
+
+        /// <summary>Router of the currently initialized game mode, or null.</summary>
+        private static object GetActiveRouter()
+        {
+            var gameMode = GetActiveGameMode();
+            return gameMode != null ? GetRouter(gameMode) : null;
         }
 
         private static object GetRouter(object gameMode)
