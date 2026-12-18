@@ -7,7 +7,7 @@ public class CreaseGhostDetector : MonoBehaviour
 {
 	private readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly HashSet<string> CreaseZoneIds = new HashSet<string> { "Crease" };
 
 	private PlayerBody playerBody;

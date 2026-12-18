@@ -2,6 +2,8 @@ public static class AppearanceConstants
 {
 	public const int NO_ITEM_ID = -1;
 
+	public const string DRAWABLE_ITEM_IDS_ASSET_NAME = "drawable_item_ids";
+
 	public const int DEFAULT_FLAG_ID = -1;
 
 	public const int DEFAULT_HEADGEAR_ID_BLUE_ATTACKER = 513;

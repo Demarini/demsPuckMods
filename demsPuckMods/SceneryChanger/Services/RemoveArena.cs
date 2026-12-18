@@ -146,14 +146,24 @@ namespace SceneryChanger.Services
                 {
                     continue;
                 }
+                bool inVanillaLevel = gameObject.scene.IsValid() && gameObject.scene.name == VanillaLevelScene;
                 if (hangarObjectNames.Contains(gameObject.name))
                 {
                     hangarObjects.Add(gameObject);
                 }
-                else if (vanillaDecorationNames.Contains(gameObject.name) && gameObject.scene.IsValid() && gameObject.scene.name == VanillaLevelScene)
+                else if (vanillaDecorationNames.Contains(gameObject.name) && inVanillaLevel)
                 {
                     hangarObjects.Add(gameObject);
                     Debug.Log($"[RemoveArena] Vanilla decoration '{gameObject.name}' (parent '{gameObject.transform.parent?.name ?? "<root>"}') queued with the hangar");
+                }
+                // B1692: seasonal props (Christmas Lights, Christmas Tree, Christmas Snow, presents...) are
+                // level-prefab objects carrying a HolidayDecoration component that toggles them on when
+                // GlobalStateManager.Holiday matches. Matched by component rather than by name so the next
+                // holiday's objects are caught too. Only inside the vanilla level scene, never the custom map's.
+                else if (inVanillaLevel && gameObject.GetComponent<HolidayDecoration>() != null)
+                {
+                    hangarObjects.Add(gameObject);
+                    Debug.Log($"[RemoveArena] Holiday decoration '{gameObject.name}' (parent '{gameObject.transform.parent?.name ?? "<root>"}') queued with the hangar");
                 }
                 if (glassObjectNames.Contains(gameObject.name))
                 {
@@ -172,9 +182,100 @@ namespace SceneryChanger.Services
             //totalObjectList.AddRange(glassObjects);
             totalObjectList.AddRange(scoreboardObjects);
             totalObjectList.AddRange(spectatorObjects);
+            CollectSpeakerRenderers();
             // A zero here means the game renamed scene objects again (b1153 renamed
             // Glass/Pillars to Barrier Glass/Barrier Pillars) — hide calls silently no-op.
-            Debug.Log($"[RemoveArena] Matched objects: hangar={hangarObjects.Count} glass={glassObjects.Count} scoreboard={scoreboardObjects.Count} spectator={spectatorObjects.Count}");
+            Debug.Log($"[RemoveArena] Matched objects: hangar={hangarObjects.Count} glass={glassObjects.Count} scoreboard={scoreboardObjects.Count} spectator={spectatorObjects.Count} speakerRenderers={speakerRenderers.Count}");
+        }
+
+        // B1692 hung PA speakers in the stock arena and wired them to the new music player as
+        // Level.MusicSpeakers (AudioSources). Only their renderers are hidden: the AudioSources stay
+        // alive so server music keeps playing inside a custom arena. The speaker is resolved from
+        // each AudioSource by walking up to the outermost ancestor still named like a speaker, so
+        // cabinet, badge and cable sub-meshes go with it.
+        private static readonly List<Renderer> speakerRenderers = new List<Renderer>();
+
+        private static void CollectSpeakerRenderers()
+        {
+            speakerRenderers.Clear();
+            try
+            {
+                var level = UnityEngine.Object.FindFirstObjectByType<Level>(FindObjectsInactive.Include);
+                if (level == null || level.MusicSpeakers == null) return;
+                var seen = new HashSet<GameObject>();
+                foreach (var source in level.MusicSpeakers)
+                {
+                    if (source == null) continue;
+                    Transform speaker = source.transform;
+                    for (Transform p = speaker.parent; p != null && p.parent != null; p = p.parent)
+                    {
+                        if (p.name.IndexOf("speaker", StringComparison.OrdinalIgnoreCase) >= 0) speaker = p;
+                    }
+                    if (speaker.gameObject.scene.name != VanillaLevelScene || !seen.Add(speaker.gameObject)) continue;
+                    speakerRenderers.AddRange(speaker.GetComponentsInChildren<Renderer>(true));
+                    Debug.Log($"[RemoveArena] Speaker '{speaker.name}' (parent '{speaker.parent?.name ?? "<root>"}') queued: {speaker.GetComponentsInChildren<Renderer>(true).Length} renderer(s)");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[RemoveArena] Speaker lookup failed: {e.Message}");
+            }
+        }
+
+        private static void HideSpeakerRenderers()
+        {
+            foreach (var r in speakerRenderers)
+            {
+                if (r == null) continue;
+                VanillaSceneSnapshot.TrackRendererModification(r);
+                r.enabled = false;
+            }
+        }
+
+        private static void ShowSpeakerRenderers()
+        {
+            foreach (var r in speakerRenderers) if (r != null) r.enabled = true;
+        }
+
+        // HolidayDecoration re-activates itself on HolidayChanged (e.g. the player toggling seasonal
+        // props while on a custom map). Its handler runs after ours for the same event, so the re-hide
+        // is deferred one frame through a tiny runner object.
+        private static bool arenaHidden;
+        private static readonly EventListener holidayListener = new EventListener();
+        private static bool holidayListenerArmed;
+
+        private static void ArmHolidayListener()
+        {
+            if (holidayListenerArmed) return;
+            holidayListenerArmed = true;
+            try { holidayListener.Subscribe<HolidayChanged>(_ => { if (arenaHidden) RemoveArenaRunner.NextFrame(RehideHolidayDecorations); }); }
+            catch (Exception e) { Debug.LogWarning($"[RemoveArena] HolidayChanged subscription failed: {e.Message}"); }
+        }
+
+        private static void RehideHolidayDecorations()
+        {
+            int n = 0;
+            foreach (var go in hangarObjects)
+            {
+                if (go != null && go.activeSelf && go.GetComponent<HolidayDecoration>() != null) { go.SetActive(false); n++; }
+            }
+            if (n > 0) Debug.Log($"[RemoveArena] Holiday changed while a custom arena is up; re-hid {n} decoration(s)");
+        }
+
+        private class RemoveArenaRunner : MonoBehaviour
+        {
+            static RemoveArenaRunner instance;
+            public static void NextFrame(Action action)
+            {
+                if (instance == null)
+                {
+                    var go = new GameObject("SceneryLoader.RemoveArenaRunner");
+                    DontDestroyOnLoad(go);
+                    instance = go.AddComponent<RemoveArenaRunner>();
+                }
+                instance.StartCoroutine(instance.Run(action));
+            }
+            System.Collections.IEnumerator Run(Action action) { yield return null; action?.Invoke(); }
         }
         public static void HideEverythingExceptRink(Scene scene)
         {
@@ -276,11 +377,16 @@ namespace SceneryChanger.Services
         {
             HideArenaObjects(totalObjectList);
             HideMeshRenderers(totalObjectList);
+            HideSpeakerRenderers();
+            arenaHidden = true;
+            ArmHolidayListener();
         }
         public static void ShowArena()
         {
+            arenaHidden = false;
             ShowArenaObjects(totalObjectList);
             ShowMeshRenderers(totalObjectList);
+            ShowSpeakerRenderers();
         }
         public static void HideGlass()
         {

@@ -9,7 +9,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class TCPClient
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TCPClient");
 
 	private readonly EndPoint endPoint;

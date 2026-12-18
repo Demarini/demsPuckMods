@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using UnityEngine.Pool;
 
 public class ReplayRecording
 {
 	public int TickCount;
 
 	private List<ReplayDiscreteEvent> events = new List<ReplayDiscreteEvent>();
+
+	private List<IReplayTrack> tracks = new List<IReplayTrack>();
 
 	public List<ReplayDiscreteEvent> Events => events;
 
@@ -18,6 +21,24 @@ public class ReplayRecording
 			Type = type,
 			Data = data
 		});
+	}
+
+	public ReplayTrack<TSample> AddTrack<TSample>(int retainedTicks, ObjectPool<TSample[]> chunkPool) where TSample : struct
+	{
+		ReplayTrack<TSample> replayTrack = new ReplayTrack<TSample>(retainedTicks, chunkPool);
+		tracks.Add(replayTrack);
+		return replayTrack;
+	}
+
+	public void Release()
+	{
+		for (int i = 0; i < tracks.Count; i++)
+		{
+			tracks[i].Release();
+		}
+		tracks.Clear();
+		events.Clear();
+		TickCount = 0;
 	}
 
 	public int GetIndexAtOrAfterTick(int tick)

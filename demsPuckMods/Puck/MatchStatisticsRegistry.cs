@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -7,11 +6,11 @@ using UnityEngine;
 
 public static class MatchStatisticsRegistry
 {
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly Dictionary<(string SteamId, PlayerTeam Team), PlayerResult> playerResults = new Dictionary<(string, PlayerTeam), PlayerResult>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		playerResults.Clear();
 	}, "MatchStatisticsRegistry");

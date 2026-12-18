@@ -9,69 +9,78 @@ using UnityEngine;
 
 public static class SteamIntegrationManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SteamIntegrationManager");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static List<string> joinedLobbyIds = new List<string>();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<int, Texture2D> avatarTextures = new Dictionary<int, Texture2D>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Tween ticketTween;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static HAuthTicket pendingTicketHandle = HAuthTicket.Invalid;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static HAuthTicket deliveredTicketHandle = HAuthTicket.Invalid;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<GetTicketForWebApiResponse_t> GetTicketForWebApiCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<MicroTxnAuthorizationResponse_t> MicroTxnAuthorizationResponse;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<GameRichPresenceJoinRequested_t> GameRichPresenceJoinRequested;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<NewUrlLaunchParameters_t> NewUrlLaunchParameters;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<LobbyCreated_t> LobbyCreatedCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<LobbyEnter_t> LobbyEnterCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<LobbyChatUpdate_t> LobbyChatUpdateCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<GameLobbyJoinRequested_t> GameLobbyJoinRequestedCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<PersonaStateChange_t> PersonaStateChangeCallback;
 
+	[NoAutoStaticsCleanup]
+	public static readonly Func<bool> DefaultOverlayCheck = () => SteamManager.IsInitialized && SteamUtils.IsOverlayEnabled();
+
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		joinedLobbyIds = new List<string>();
 		ticketTween = null;
 		pendingTicketHandle = HAuthTicket.Invalid;
 		deliveredTicketHandle = HAuthTicket.Invalid;
+		OverlayCheck = DefaultOverlayCheck;
 	}, "SteamIntegrationManager");
 
-	public static bool IsOverlayEnabled
+	[AutoStaticsCleanup]
+	public static Func<bool> OverlayCheck { get; set; } = DefaultOverlayCheck;
+
+	public static bool IsOverlayEnabled => OverlayCheck();
+
+	public static double ServerTimestamp
 	{
 		get
 		{
-			if (SteamManager.IsInitialized)
+			if (!SteamManager.IsInitialized)
 			{
-				return SteamUtils.IsOverlayEnabled();
+				return TimeUtils.GetTimestamp();
 			}
-			return false;
+			return TimeSpan.FromSeconds(ApplicationManager.IsDedicatedGameServer ? SteamGameServerUtils.GetServerRealTime() : SteamUtils.GetServerRealTime()).TotalMilliseconds;
 		}
 	}
 
@@ -568,5 +577,6 @@ public static class SteamIntegrationManager
 		ticketTween = null;
 		pendingTicketHandle = HAuthTicket.Invalid;
 		deliveredTicketHandle = HAuthTicket.Invalid;
+		OverlayCheck = DefaultOverlayCheck;
 	}
 }

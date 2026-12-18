@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class SmoothPositioner : MonoBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SmoothPositioner");
 
 	[Header("Settings")]

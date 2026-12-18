@@ -30,15 +30,17 @@ public class SynchronizedObjectClientReceiver
 
 	private SynchronizedObjectClientDiagnostics diagnostics = new SynchronizedObjectClientDiagnostics();
 
+	private SynchronizedObjectRecordDecoder decoder = new SynchronizedObjectRecordDecoder();
+
 	private SynchronizedObjectTimeline timeline = new SynchronizedObjectTimeline();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		LatestDiagnosticsData = null;
 	}, "SynchronizedObjectClientReceiver");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static SynchronizedObjectClientDiagnosticsData? LatestDiagnosticsData { get; private set; }
 
 	private double StallTime
@@ -85,13 +87,22 @@ public class SynchronizedObjectClientReceiver
 		ConfigureTimeline();
 	}
 
+	public bool TryTakeAcknowledgement(out ushort latestSequence, out uint previousMask)
+	{
+		return decoder.TryTakeAcknowledgement(out latestSequence, out previousMask);
+	}
+
 	public void Forget(ulong networkObjectId)
 	{
 		receivedStates.Remove(networkObjectId);
 	}
 
-	public void ReceiveTick(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectData[] synchronizedObjectsData)
+	public void ReceiveTick(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectRecords records)
 	{
+		if (!decoder.TryDecodeWithReferences(records, tickHeader.SequenceNumber, out var records2))
+		{
+			records2 = Array.Empty<SynchronizedObjectData>();
+		}
 		double serverTime = tickHeader.ServerTime;
 		if (hasReceivedFirstTick && serverTime <= lastReceivedServerTime)
 		{
@@ -101,18 +112,23 @@ public class SynchronizedObjectClientReceiver
 		ApplyTickHeader(tickHeader);
 		RecordTickDiagnostics(tickHeader.SequenceNumber, serverTime, out var serverDeltaTime);
 		hasPendingTimelineAdjustment = true;
-		BufferObjects(synchronizedObjectsData, serverTime);
+		BufferObjects(records2, serverTime);
 		TriggerSynchronizeEvents(serverDeltaTime);
 	}
 
-	public void ReceiveReliable(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectData[] synchronizedObjectsData)
+	public void ReceiveReliable(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectRecords records)
 	{
+		if (!decoder.TryDecodeWithoutReferences(records, out var records2))
+		{
+			return;
+		}
 		ApplyTickHeader(tickHeader);
 		double serverTime = tickHeader.ServerTime;
 		float tickInterval = TickInterval;
-		for (int i = 0; i < synchronizedObjectsData.Length; i++)
+		SynchronizedObjectData[] array = records2;
+		for (int i = 0; i < array.Length; i++)
 		{
-			SynchronizedObjectData synchronizedObjectData = synchronizedObjectsData[i];
+			SynchronizedObjectData synchronizedObjectData = array[i];
 			if (registry.TryGet(synchronizedObjectData.NetworkObjectId, out var synchronizedObject) && !synchronizedObject.Client_HasNewerDataThan(serverTime) && TryMergeReceivedData(synchronizedObjectData, serverTime, out var mergedData))
 			{
 				Vector3 position = mergedData.GetPosition();
@@ -165,6 +181,7 @@ public class SynchronizedObjectClientReceiver
 	public void Dispose()
 	{
 		receivedStates.Clear();
+		decoder.Clear();
 		lastReceivedSequenceNumber = 0;
 		lastReceivedServerTime = 0.0;
 		lastReceivedLocalTime = 0.0;

@@ -2,7 +2,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ModReadinessCoordinator
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
 	public static void Initialize()

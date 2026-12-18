@@ -153,9 +153,13 @@ public class PlayerBody : NetworkBehaviour
 
 	private readonly NetworkVariable<NetworkObjectReference> playerReference = new NetworkVariable<NetworkObjectReference>();
 
-	private readonly CompressedNetworkVariable<float, byte> stamina = CompressedNetworkVariable<float, byte>.CreateFloatToByte(0f, 1f, 1f, NetworkVariableReadPermission.Owner);
+	private readonly PlayerBodyOwnerDelivery ownerDelivery = new PlayerBodyOwnerDelivery();
 
-	private readonly CompressedNetworkVariable<float, byte> speed = CompressedNetworkVariable<float, byte>.CreateFloatToByte(0f, 16f, 0f, NetworkVariableReadPermission.Owner);
+	private float stamina = 1f;
+
+	private float speed;
+
+	private bool isOwnerStateSendDue;
 
 	private readonly NetworkVariable<bool> isSprinting = new NetworkVariable<bool>(value: false);
 
@@ -223,9 +227,9 @@ public class PlayerBody : NetworkBehaviour
 
 	private Tween dashLegPadTween;
 
-	public float Stamina => stamina.Value;
+	public float Stamina => stamina;
 
-	public float Speed => speed.Value;
+	public float Speed => speed;
 
 	public bool IsSprinting => isSprinting.Value;
 
@@ -339,8 +343,8 @@ public class PlayerBody : NetworkBehaviour
 
 	public void Server_ApplyReplayState(in ReplayPlayerBodyStateSample stateSample)
 	{
-		stamina.Value = stateSample.Stamina;
-		speed.Value = stateSample.Speed;
+		SetStamina(stateSample.Stamina);
+		SetSpeed(stateSample.Speed);
 		isSprinting.Value = stateSample.IsSprinting;
 		isSliding.Value = stateSample.IsSliding;
 		isStopping.Value = stateSample.IsStopping;
@@ -365,8 +369,6 @@ public class PlayerBody : NetworkBehaviour
 		Skate = GetComponent<Skate>();
 		Skate.MovementDirection = MovementDirection;
 		KeepUpright = GetComponent<KeepUpright>();
-		stamina.OnRawValueChanged += OnStaminaChanged;
-		speed.OnRawValueChanged += OnSpeedChanged;
 		NetworkVariable<bool> networkVariable = isSprinting;
 		networkVariable.OnValueChanged = (NetworkVariable<bool>.OnValueChangedDelegate)Delegate.Combine(networkVariable.OnValueChanged, new NetworkVariable<bool>.OnValueChangedDelegate(OnIsSprintingValueChanged));
 		NetworkVariable<bool> networkVariable2 = isSliding;
@@ -438,6 +440,11 @@ public class PlayerBody : NetworkBehaviour
 		eventListener.Subscribe<PlayerTwistRightInput>(OnPlayerTwistRightInput);
 		eventListener.Subscribe<PlayerCameraEnabled>(OnPlayerCameraEnabled);
 		eventListener.Subscribe<PlayerCameraDisabled>(OnPlayerCameraDisabled);
+		ownerDelivery.Clear();
+		if (base.IsServer)
+		{
+			base.NetworkManager.NetworkTickSystem.Tick += OnNetworkTick;
+		}
 		base.OnNetworkSpawn();
 	}
 
@@ -461,6 +468,10 @@ public class PlayerBody : NetworkBehaviour
 		PlayerRegistry.RemovePlayerBody(this);
 		EventManager.Trigger(new PlayerBodyDespawned(this));
 		DetachFromPlayer();
+		if (base.IsServer && base.NetworkManager != null && base.NetworkManager.NetworkTickSystem != null)
+		{
+			base.NetworkManager.NetworkTickSystem.Tick -= OnNetworkTick;
+		}
 		eventListener.Dispose();
 		base.OnNetworkDespawn();
 	}
@@ -505,6 +516,15 @@ public class PlayerBody : NetworkBehaviour
 		PlayerMesh.Stretch = Mathf.Lerp(PlayerMesh.Stretch, b, Time.deltaTime * stretchSpeed);
 	}
 
+	private void LateUpdate()
+	{
+		if (isOwnerStateSendDue)
+		{
+			isOwnerStateSendDue = false;
+			Server_SendOwnerState();
+		}
+	}
+
 	private void FixedUpdate()
 	{
 		if (!Player)
@@ -518,15 +538,14 @@ public class PlayerBody : NetworkBehaviour
 			{
 				ApplyInputs(playerInput);
 			}
-			speed.Value = Movement.Speed;
+			SetSpeed(Movement.Speed);
 			if (isSprinting.Value)
 			{
-				stamina.Value -= (isSprinting.Value ? (Time.deltaTime / sprintStaminaDrainRate) : 0f);
+				SetStamina(stamina - Time.deltaTime / sprintStaminaDrainRate);
 			}
-			else if (stamina.Value < 1f)
+			else if (stamina < 1f)
 			{
-				stamina.Value += Time.fixedDeltaTime / staminaRegenerationRate;
-				stamina.Value = Mathf.Clamp(stamina.Value, 0f, 1f);
+				SetStamina(Mathf.Clamp(stamina + Time.fixedDeltaTime / staminaRegenerationRate, 0f, 1f));
 			}
 			if (IsUpright)
 			{
@@ -575,7 +594,7 @@ public class PlayerBody : NetworkBehaviour
 
 	private void ApplyInputs(PlayerInput playerInput)
 	{
-		if (!isSprinting.Value && playerInput.SprintInput.ServerValue && !isSliding.Value && IsGrounded && stamina.Value > 0.25f)
+		if (!isSprinting.Value && playerInput.SprintInput.ServerValue && !isSliding.Value && IsGrounded && stamina > 0.25f)
 		{
 			isSprinting.Value = true;
 		}
@@ -585,7 +604,7 @@ public class PlayerBody : NetworkBehaviour
 		}
 		else if (isSprinting.Value)
 		{
-			isSprinting.Value = !isSliding.Value && IsGrounded && stamina.Value > 0f;
+			isSprinting.Value = !isSliding.Value && IsGrounded && stamina > 0f;
 		}
 		isSliding.Value = playerInput.SlideInput.ServerValue && IsGrounded;
 		isStopping.Value = (playerInput.StopInput.ServerValue || IsHeldStill) && IsGrounded;
@@ -646,29 +665,29 @@ public class PlayerBody : NetworkBehaviour
 
 	public void Jump()
 	{
-		if (base.IsServer && IsGrounded && !(stamina.Value < jumpStaminaDrain))
+		if (base.IsServer && IsGrounded && !(stamina < jumpStaminaDrain))
 		{
 			Rigidbody.AddForce(Vector3.up * jumpVelocity, ForceMode.VelocityChange);
-			stamina.Value = Mathf.Max(0f, stamina.Value - jumpStaminaDrain);
+			SetStamina(Mathf.Max(0f, stamina - jumpStaminaDrain));
 		}
 	}
 
 	private void Twist(float direction)
 	{
-		if (base.IsServer && IsJumping && !(stamina.Value < twistStaminaDrain))
+		if (base.IsServer && IsJumping && !(stamina < twistStaminaDrain))
 		{
 			Rigidbody.AddTorque(base.transform.up * direction * twistVelocity, ForceMode.VelocityChange);
-			stamina.Value = Mathf.Max(0f, stamina.Value - twistStaminaDrain);
+			SetStamina(Mathf.Max(0f, stamina - twistStaminaDrain));
 			EventManager.Trigger(new PlayerBodyTwisted(this, direction));
 		}
 	}
 
 	private void Dash(float direction)
 	{
-		if (base.IsServer && canDash && isSliding.Value && !(stamina.Value < dashStaminaDrain))
+		if (base.IsServer && canDash && isSliding.Value && !(stamina < dashStaminaDrain))
 		{
 			Rigidbody.AddForce(base.transform.right * direction * dashVelocity, ForceMode.VelocityChange);
-			stamina.Value = Mathf.Max(0f, stamina.Value - dashStaminaDrain);
+			SetStamina(Mathf.Max(0f, stamina - dashStaminaDrain));
 			HasDashed = true;
 			Movement.AmbientDrag = dashDrag;
 			dashDragTween?.Kill();
@@ -729,14 +748,9 @@ public class PlayerBody : NetworkBehaviour
 		VoiceAudioSource.mute = (bool)Player && MuteListManager.IsMuted(Player.SteamId);
 	}
 
-	private void OnStaminaChanged(float oldStamina, float newStamina)
+	private void OnNetworkTick()
 	{
-		EventManager.Trigger(new PlayerBodyStaminaChanged(this, oldStamina, newStamina));
-	}
-
-	private void OnSpeedChanged(float oldSpeed, float newSpeed)
-	{
-		EventManager.Trigger(new PlayerBodySpeedChanged(this, oldSpeed, newSpeed));
+		isOwnerStateSendDue = true;
 	}
 
 	private void OnIsSprintingValueChanged(bool oldIsSprinting, bool newIsSprinting)
@@ -817,6 +831,99 @@ public class PlayerBody : NetworkBehaviour
 		}
 	}
 
+	private void SetStamina(float value)
+	{
+		float num = stamina;
+		stamina = value;
+		if (num != value)
+		{
+			EventManager.Trigger(new PlayerBodyStaminaChanged(this, num, value));
+		}
+	}
+
+	private void SetSpeed(float value)
+	{
+		float num = speed;
+		speed = value;
+		if (num != value)
+		{
+			EventManager.Trigger(new PlayerBodySpeedChanged(this, num, value));
+		}
+	}
+
+	private void Server_SendOwnerState()
+	{
+		if (base.IsSpawned && base.IsServer && (bool)Player && Player.HasRemoteClient && base.NetworkManager.ConnectedClients.ContainsKey(base.OwnerClientId) && ownerDelivery.Server_TryTakePending(stamina, speed, out var compressedStamina, out var compressedSpeed, out var sequence))
+		{
+			Server_SynchronizeOwnerStateRpc(compressedStamina, compressedSpeed, sequence);
+		}
+	}
+
+	[Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
+	private void Server_SynchronizeOwnerStateRpc(byte compressedStamina, byte compressedSpeed, ushort sequence)
+	{
+		NetworkManager networkManager = base.NetworkManager;
+		if ((object)networkManager == null || !networkManager.IsListening)
+		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
+			return;
+		}
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
+		{
+			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
+			{
+				InvokePermission = RpcInvokePermission.Server,
+				Delivery = RpcDelivery.Unreliable
+			};
+			RpcParams rpcParams = default(RpcParams);
+			FastBufferWriter bufferWriter = __beginSendRpc(4186453795u, rpcParams, attributeParams, SendTo.Owner, RpcDelivery.Unreliable);
+			bufferWriter.WriteValueSafe(in compressedStamina, default(FastBufferWriter.ForPrimitives));
+			bufferWriter.WriteValueSafe(in compressedSpeed, default(FastBufferWriter.ForPrimitives));
+			BytePacker.WriteValueBitPacked(bufferWriter, sequence);
+			__endSendRpc(ref bufferWriter, 4186453795u, rpcParams, attributeParams, SendTo.Owner, RpcDelivery.Unreliable);
+		}
+		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		{
+			__rpc_exec_stage = __RpcExecStage.Send;
+			if (!base.IsServer && ownerDelivery.Client_TryAccept(sequence))
+			{
+				SetStamina(PlayerBodyOwnerDelivery.DecompressStamina(compressedStamina));
+				SetSpeed(PlayerBodyOwnerDelivery.DecompressSpeed(compressedSpeed));
+				Client_AcknowledgeOwnerStateRpc(sequence);
+			}
+		}
+	}
+
+	[Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+	private void Client_AcknowledgeOwnerStateRpc(ushort sequence, RpcParams rpcParams = default(RpcParams))
+	{
+		NetworkManager networkManager = base.NetworkManager;
+		if ((object)networkManager == null || !networkManager.IsListening)
+		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
+			return;
+		}
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
+		{
+			RpcParams rpcParams2 = rpcParams;
+			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
+			{
+				Delivery = RpcDelivery.Unreliable
+			};
+			FastBufferWriter bufferWriter = __beginSendRpc(1288828548u, rpcParams2, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
+			BytePacker.WriteValueBitPacked(bufferWriter, sequence);
+			__endSendRpc(ref bufferWriter, 1288828548u, rpcParams, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
+		}
+		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		{
+			__rpc_exec_stage = __RpcExecStage.Send;
+			if (rpcParams.Receive.SenderClientId == base.OwnerClientId)
+			{
+				ownerDelivery.Server_Acknowledge(sequence);
+			}
+		}
+	}
+
 	private void Server_UpdateAudio()
 	{
 		if (base.IsServer)
@@ -853,7 +960,7 @@ public class PlayerBody : NetworkBehaviour
 			float normalizedMaximumSpeed = Movement.NormalizedMaximumSpeed;
 			float normalizedMaximumSpeed2 = component.Movement.NormalizedMaximumSpeed;
 			float collisionForce = PhysicsUtils.GetCollisionForce(collision);
-			if (!(speed.Value < tackleSpeedThreshold) && !(normalizedMaximumSpeed < normalizedMaximumSpeed2) && !(collisionForce < tackleForceThreshold) && !IsGrounded && IsBalanced)
+			if (!(speed < tackleSpeedThreshold) && !(normalizedMaximumSpeed < normalizedMaximumSpeed2) && !(collisionForce < tackleForceThreshold) && !IsGrounded && IsBalanced)
 			{
 				Server_Tackle(component, collision.relativeVelocity);
 			}
@@ -994,20 +1101,6 @@ public class PlayerBody : NetworkBehaviour
 		playerReference.Initialize(this);
 		__nameNetworkVariable(playerReference, "playerReference");
 		NetworkVariableFields.Add(playerReference);
-		if (stamina == null)
-		{
-			throw new Exception("PlayerBody.stamina cannot be null. All NetworkVariableBase instances must be initialized.");
-		}
-		stamina.Initialize(this);
-		__nameNetworkVariable(stamina, "stamina");
-		NetworkVariableFields.Add(stamina);
-		if (speed == null)
-		{
-			throw new Exception("PlayerBody.speed cannot be null. All NetworkVariableBase instances must be initialized.");
-		}
-		speed.Initialize(this);
-		__nameNetworkVariable(speed, "speed");
-		NetworkVariableFields.Add(speed);
 		if (isSprinting == null)
 		{
 			throw new Exception("PlayerBody.isSprinting cannot be null. All NetworkVariableBase instances must be initialized.");
@@ -1055,7 +1148,36 @@ public class PlayerBody : NetworkBehaviour
 
 	protected override void __initializeRpcs()
 	{
+		__registerRpc(4186453795u, __rpc_handler_4186453795, "Server_SynchronizeOwnerStateRpc", RpcInvokePermission.Server);
+		__registerRpc(1288828548u, __rpc_handler_1288828548, "Client_AcknowledgeOwnerStateRpc", RpcInvokePermission.Everyone);
 		base.__initializeRpcs();
+	}
+
+	private static void __rpc_handler_4186453795(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	{
+		NetworkManager networkManager = target.NetworkManager;
+		if ((object)networkManager != null && networkManager.IsListening)
+		{
+			reader.ReadValueSafe(out byte value, default(FastBufferWriter.ForPrimitives));
+			reader.ReadValueSafe(out byte value2, default(FastBufferWriter.ForPrimitives));
+			ByteUnpacker.ReadValueBitPacked(reader, out ushort value3);
+			target.__rpc_exec_stage = __RpcExecStage.Execute;
+			((PlayerBody)target).Server_SynchronizeOwnerStateRpc(value, value2, value3);
+			target.__rpc_exec_stage = __RpcExecStage.Send;
+		}
+	}
+
+	private static void __rpc_handler_1288828548(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	{
+		NetworkManager networkManager = target.NetworkManager;
+		if ((object)networkManager != null && networkManager.IsListening)
+		{
+			ByteUnpacker.ReadValueBitPacked(reader, out ushort value);
+			RpcParams ext = rpcParams.Ext;
+			target.__rpc_exec_stage = __RpcExecStage.Execute;
+			((PlayerBody)target).Client_AcknowledgeOwnerStateRpc(value, ext);
+			target.__rpc_exec_stage = __RpcExecStage.Send;
+		}
 	}
 
 	protected internal override string __getTypeName()

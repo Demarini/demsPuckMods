@@ -9,6 +9,8 @@ public class UISettings : UIView
 {
 	private readonly List<ISettingRow> rows = new List<ISettingRow>();
 
+	private readonly ScrollFollower highlightedFollower = new ScrollFollower();
+
 	private Dictionary<UIHighlight, Tab> highlightTabs;
 
 	private TabView tabView;
@@ -64,6 +66,10 @@ public class UISettings : UIView
 	}
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Settings;
+
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	public override bool DimsScene => true;
 
 	protected override void Initialize()
 	{
@@ -309,12 +315,9 @@ public class UISettings : UIView
 	private void ScrollToHighlighted()
 	{
 		ScrollView scrollView = tabView.activeTab.Q<ScrollView>();
-		if (base.Highlights.TryGetFirstHighlighted(scrollView, out var highlighted))
+		if (base.Highlights.TryGetFirstHighlighted(scrollView, out var first))
 		{
-			scrollView.schedule.Execute((Action)delegate
-			{
-				scrollView.ScrollTo(highlighted);
-			});
+			highlightedFollower.Follow(scrollView, first);
 		}
 	}
 
@@ -660,6 +663,7 @@ public class UISettings : UIView
 
 	private void OnActiveTabChanged(Tab previous, Tab current)
 	{
+		highlightedFollower.Stop();
 		RefreshMicTest();
 	}
 
@@ -740,6 +744,7 @@ public class UISettings : UIView
 
 	protected override void HandleHidden()
 	{
+		highlightedFollower.Stop();
 		RefreshMicTest();
 	}
 

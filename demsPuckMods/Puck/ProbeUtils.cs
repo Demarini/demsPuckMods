@@ -5,7 +5,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ProbeUtils
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, string> ContinentCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 	{
 		{ "Africa", "AF" },

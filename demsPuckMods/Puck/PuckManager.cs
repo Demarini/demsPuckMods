@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class PuckManager : MonoBehaviourSingleton<PuckManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PuckManager");
 
 	private readonly EventListener eventListener = new EventListener();

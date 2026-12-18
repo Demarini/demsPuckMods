@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.CompilerServices;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -8,29 +7,29 @@ public static class MousePollingRateMonitor
 {
 	private const int HighPollingRateThreshold = 1500;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MousePollingRateMonitor");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static MousePollingRateMeter meter;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static bool hasHighRateRunStarted;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static int highRateWindows;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static int highRateReports;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static double highRateSeconds;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		meter = null;
 		hasHighRateRunStarted = false;

@@ -47,6 +47,11 @@ public class CollisionReporter : MonoBehaviour
 		return false;
 	}
 
+	public bool HasContact(GameObject other)
+	{
+		return contacts.ContainsKey(other);
+	}
+
 	public void ReportEnter(GameObject other)
 	{
 		if (IsContactLayer(other))
@@ -103,7 +108,7 @@ public class CollisionReporter : MonoBehaviour
 	private void EndContactsReleasedBy(float releasedBy)
 	{
 		ContactRelease release;
-		while (TryTakeEndedContact(releasedBy, out release))
+		while (TryTakeEarliestEndedContact(releasedBy, out release))
 		{
 			if ((bool)release.Other)
 			{
@@ -112,18 +117,21 @@ public class CollisionReporter : MonoBehaviour
 		}
 	}
 
-	private bool TryTakeEndedContact(float releasedBy, out ContactRelease release)
+	private bool TryTakeEarliestEndedContact(float releasedBy, out ContactRelease release)
 	{
+		KeyValuePair<GameObject, Contact> keyValuePair = default(KeyValuePair<GameObject, Contact>);
 		foreach (KeyValuePair<GameObject, Contact> contact in contacts)
 		{
-			if (!contact.Key || IsReleasedBy(contact.Value, releasedBy))
+			if ((!contact.Key || IsReleasedBy(contact.Value, releasedBy)) && (keyValuePair.Value == null || contact.Value.Release.ReleasedAt < keyValuePair.Value.Release.ReleasedAt))
 			{
-				release = contact.Value.Release;
-				contacts.Remove(contact.Key);
-				return true;
+				keyValuePair = contact;
 			}
 		}
-		release = default(ContactRelease);
+		release = keyValuePair.Value?.Release ?? default(ContactRelease);
+		if (keyValuePair.Value != null)
+		{
+			return contacts.Remove(keyValuePair.Key);
+		}
 		return false;
 	}
 

@@ -7,26 +7,26 @@ using UnityEngine;
 
 public static class PlayerRegistry
 {
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<Player> players = new List<Player>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<Player> nonReplayPlayers = new List<Player>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<Player> replayPlayers = new List<Player>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<PlayerBody> playerBodies = new List<PlayerBody>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<Stick> sticks = new List<Stick>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<PlayerPosition> playerPositions = new List<PlayerPosition>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		players.Clear();
 		nonReplayPlayers.Clear();
@@ -37,7 +37,7 @@ public static class PlayerRegistry
 		LocalPlayer = null;
 	}, "PlayerRegistry");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static Player LocalPlayer { get; private set; }
 
 	public static void Add(Player player)

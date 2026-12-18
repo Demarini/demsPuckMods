@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -17,12 +16,12 @@ public static class BotManager
 
 	private const BotBehavior INITIAL_BOT_BEHAVIOR = BotBehavior.Chase;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
 	private const ulong BOT_CLIENT_ID_BASE = 100000uL;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ulong nextBotClientId = 100000uL;
 
 	private static readonly string[] BotNames = new string[33]
@@ -34,13 +33,13 @@ public static class BotManager
 	};
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		nextBotClientId = 100000uL;
 		DefaultBehavior = BotBehavior.Chase;
 	}, "BotManager");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static BotBehavior DefaultBehavior { get; private set; } = BotBehavior.Chase;
 
 	public static void Initialize()
@@ -115,7 +114,7 @@ public static class BotManager
 
 	private static string GetRandomBotUsername(int botNumber)
 	{
-		int num = UnityEngine.Random.Range(0, BotNames.Length);
+		int num = Random.Range(0, BotNames.Length);
 		for (int i = 0; i < BotNames.Length; i++)
 		{
 			string text = "Bot" + BotNames[(num + i) % BotNames.Length];
@@ -127,47 +126,56 @@ public static class BotManager
 		return $"Bot{botNumber}";
 	}
 
-	private static int GetRandomItemId(string category, PlayerRole role, float noneChance = 0f)
+	private static int GetRandomItemId(AppearanceSubcategory subcategory, PlayerRole role, int defaultItemId, float noneChance = 0f)
 	{
-		if (noneChance > 0f && UnityEngine.Random.value < noneChance)
+		if (noneChance > 0f && Random.value < noneChance)
 		{
 			return -1;
 		}
-		List<Item> list = ItemManager.GetItemsByCategories(new string[1] { category }).FindAll((Item item) => !item.IsUnlisted && ((role != PlayerRole.Goalie) ? item.IsAttackerItem : item.IsGoalieItem));
+		List<Item> list = ItemManager.GetServerItemsBySubcategory(subcategory).FindAll((Item item) => IsBotItem(item) && ItemUtils.IsForRole(item, role));
 		if (list.Count == 0)
 		{
-			return -1;
+			return defaultItemId;
 		}
-		return list[UnityEngine.Random.Range(0, list.Count)].id;
+		return list[Random.Range(0, list.Count)].id;
+	}
+
+	private static bool IsBotItem(Item item)
+	{
+		if (!(ItemManager.GetServerAccessSupporterLevel(item.id) > 0))
+		{
+			return ItemManager.IsDrawable(item.id);
+		}
+		return false;
 	}
 
 	private static PlayerCustomizationState CreateRandomCustomizationState()
 	{
 		return new PlayerCustomizationState
 		{
-			FlagID = GetRandomItemId("flag", PlayerRole.Attacker),
-			HeadgearIDBlueAttacker = GetRandomItemId("headgear", PlayerRole.Attacker),
-			HeadgearIDRedAttacker = GetRandomItemId("headgear", PlayerRole.Attacker),
-			HeadgearIDBlueGoalie = GetRandomItemId("headgear", PlayerRole.Goalie),
-			HeadgearIDRedGoalie = GetRandomItemId("headgear", PlayerRole.Goalie),
-			MustacheID = GetRandomItemId("mustache", PlayerRole.Attacker, 0.5f),
-			BeardID = GetRandomItemId("beard", PlayerRole.Attacker, 0.5f),
-			JerseyIDBlueAttacker = GetRandomItemId("jersey", PlayerRole.Attacker),
-			JerseyIDRedAttacker = GetRandomItemId("jersey", PlayerRole.Attacker),
-			JerseyIDBlueGoalie = GetRandomItemId("jersey", PlayerRole.Goalie),
-			JerseyIDRedGoalie = GetRandomItemId("jersey", PlayerRole.Goalie),
-			StickSkinIDBlueAttacker = GetRandomItemId("stickSkin", PlayerRole.Attacker),
-			StickSkinIDRedAttacker = GetRandomItemId("stickSkin", PlayerRole.Attacker),
-			StickSkinIDBlueGoalie = GetRandomItemId("stickSkin", PlayerRole.Goalie),
-			StickSkinIDRedGoalie = GetRandomItemId("stickSkin", PlayerRole.Goalie),
-			StickShaftTapeIDBlueAttacker = GetRandomItemId("stickShaftTape", PlayerRole.Attacker, 0.3f),
-			StickShaftTapeIDRedAttacker = GetRandomItemId("stickShaftTape", PlayerRole.Attacker, 0.3f),
-			StickShaftTapeIDBlueGoalie = GetRandomItemId("stickShaftTape", PlayerRole.Goalie, 0.3f),
-			StickShaftTapeIDRedGoalie = GetRandomItemId("stickShaftTape", PlayerRole.Goalie, 0.3f),
-			StickBladeTapeIDBlueAttacker = GetRandomItemId("stickBladeTape", PlayerRole.Attacker, 0.3f),
-			StickBladeTapeIDRedAttacker = GetRandomItemId("stickBladeTape", PlayerRole.Attacker, 0.3f),
-			StickBladeTapeIDBlueGoalie = GetRandomItemId("stickBladeTape", PlayerRole.Goalie, 0.3f),
-			StickBladeTapeIDRedGoalie = GetRandomItemId("stickBladeTape", PlayerRole.Goalie, 0.3f)
+			FlagID = GetRandomItemId(AppearanceSubcategory.Flags, PlayerRole.Attacker, -1),
+			HeadgearIDBlueAttacker = GetRandomItemId(AppearanceSubcategory.Headgear, PlayerRole.Attacker, 513),
+			HeadgearIDRedAttacker = GetRandomItemId(AppearanceSubcategory.Headgear, PlayerRole.Attacker, 513),
+			HeadgearIDBlueGoalie = GetRandomItemId(AppearanceSubcategory.Headgear, PlayerRole.Goalie, 527),
+			HeadgearIDRedGoalie = GetRandomItemId(AppearanceSubcategory.Headgear, PlayerRole.Goalie, 527),
+			MustacheID = GetRandomItemId(AppearanceSubcategory.Mustaches, PlayerRole.Attacker, -1, 0.5f),
+			BeardID = GetRandomItemId(AppearanceSubcategory.Beards, PlayerRole.Attacker, -1, 0.5f),
+			JerseyIDBlueAttacker = GetRandomItemId(AppearanceSubcategory.Jerseys, PlayerRole.Attacker, 2048),
+			JerseyIDRedAttacker = GetRandomItemId(AppearanceSubcategory.Jerseys, PlayerRole.Attacker, 2048),
+			JerseyIDBlueGoalie = GetRandomItemId(AppearanceSubcategory.Jerseys, PlayerRole.Goalie, 2048),
+			JerseyIDRedGoalie = GetRandomItemId(AppearanceSubcategory.Jerseys, PlayerRole.Goalie, 2048),
+			StickSkinIDBlueAttacker = GetRandomItemId(AppearanceSubcategory.StickSkins, PlayerRole.Attacker, 2621),
+			StickSkinIDRedAttacker = GetRandomItemId(AppearanceSubcategory.StickSkins, PlayerRole.Attacker, 2621),
+			StickSkinIDBlueGoalie = GetRandomItemId(AppearanceSubcategory.StickSkins, PlayerRole.Goalie, 2621),
+			StickSkinIDRedGoalie = GetRandomItemId(AppearanceSubcategory.StickSkins, PlayerRole.Goalie, 2621),
+			StickShaftTapeIDBlueAttacker = GetRandomItemId(AppearanceSubcategory.StickShaftTapes, PlayerRole.Attacker, -1, 0.3f),
+			StickShaftTapeIDRedAttacker = GetRandomItemId(AppearanceSubcategory.StickShaftTapes, PlayerRole.Attacker, -1, 0.3f),
+			StickShaftTapeIDBlueGoalie = GetRandomItemId(AppearanceSubcategory.StickShaftTapes, PlayerRole.Goalie, -1, 0.3f),
+			StickShaftTapeIDRedGoalie = GetRandomItemId(AppearanceSubcategory.StickShaftTapes, PlayerRole.Goalie, -1, 0.3f),
+			StickBladeTapeIDBlueAttacker = GetRandomItemId(AppearanceSubcategory.StickBladeTapes, PlayerRole.Attacker, -1, 0.3f),
+			StickBladeTapeIDRedAttacker = GetRandomItemId(AppearanceSubcategory.StickBladeTapes, PlayerRole.Attacker, -1, 0.3f),
+			StickBladeTapeIDBlueGoalie = GetRandomItemId(AppearanceSubcategory.StickBladeTapes, PlayerRole.Goalie, -1, 0.3f),
+			StickBladeTapeIDRedGoalie = GetRandomItemId(AppearanceSubcategory.StickBladeTapes, PlayerRole.Goalie, -1, 0.3f)
 		};
 	}
 

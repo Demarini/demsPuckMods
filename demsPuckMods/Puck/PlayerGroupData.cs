@@ -28,4 +28,14 @@ public class PlayerGroupData
 			return false;
 		}
 	}
+
+	public bool HasBecomeUnreachable(PlayerGroupData oldGroupData)
+	{
+		bool flag = oldGroupData?.id == id && oldGroupData.IsUnreachable;
+		if (IsUnreachable)
+		{
+			return !flag;
+		}
+		return false;
+	}
 }

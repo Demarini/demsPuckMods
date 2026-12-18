@@ -6,22 +6,14 @@ using UnityEngine;
 
 public class Song
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Song");
 
 	private static readonly string[] CoverExtensions = new string[3] { ".png", ".jpg", ".jpeg" };
 
 	private static readonly string[] ConfigExtensions = new string[1] { ".json" };
 
-	public AudioClip AudioClip;
-
-	public Texture2D CoverTexture;
-
 	private readonly string configFilePath;
-
-	private readonly SongConfig config;
-
-	private float duration;
 
 	public string Id { get; }
 
@@ -29,33 +21,29 @@ public class Song
 
 	public string CoverFilePath { get; }
 
+	public SongConfig Config { get; }
+
+	public Texture2D CoverTexture { get; private set; }
+
 	public string Name
 	{
 		get
 		{
-			if (!string.IsNullOrEmpty(config.name))
+			if (!string.IsNullOrEmpty(Config.name))
 			{
-				return config.name;
+				return Config.name;
 			}
 			return Id;
 		}
 	}
 
-	public string Artist => config.artist ?? string.Empty;
+	public string Artist => Config.artist ?? string.Empty;
 
 	public string Link { get; }
 
-	public float Duration
-	{
-		get
-		{
-			if (duration <= 0f)
-			{
-				duration = AudioUtils.ReadDuration(AudioFilePath);
-			}
-			return duration;
-		}
-	}
+	public float? DropPosition { get; }
+
+	public float Duration { get; private set; }
 
 	public bool HasAudioFile => AudioFilePath != null;
 
@@ -68,8 +56,13 @@ public class Song
 		AudioFilePath = FindFile(filePaths, AudioUtils.AudioExtensions);
 		CoverFilePath = FindFile(filePaths, CoverExtensions);
 		configFilePath = FindFile(filePaths, ConfigExtensions);
-		config = LoadConfig(configFilePath) ?? new SongConfig();
-		Link = GetOpenableLink(config.link);
+		Config = LoadConfig(configFilePath) ?? new SongConfig();
+		Link = GetOpenableLink(Config.link);
+		DropPosition = ParseDropPosition(Config.drop);
+		if (!HasAudioFile)
+		{
+			Duration = Config.length.GetValueOrDefault();
+		}
 	}
 
 	public bool HasSameFilesAs(Song other)
@@ -81,17 +74,48 @@ public class Song
 		return false;
 	}
 
+	public void MeasureDuration()
+	{
+		if (!(Duration > 0f))
+		{
+			Duration = AudioUtils.ReadDuration(AudioFilePath);
+			if (Duration <= 0f)
+			{
+				Logger.Error("Could not determine the length of song " + Id + ", it will not advance automatically");
+			}
+		}
+	}
+
+	public void LoadCover()
+	{
+		if (!HasCoverFile)
+		{
+			return;
+		}
+		try
+		{
+			Texture2D texture2D = new Texture2D(2, 2);
+			if (texture2D.LoadImage(File.ReadAllBytes(CoverFilePath), markNonReadable: true))
+			{
+				CoverTexture = texture2D;
+			}
+			else
+			{
+				Logger.Error("Failed to load cover for song " + Id);
+			}
+		}
+		catch (Exception ex)
+		{
+			Logger.Error("Failed to load cover for song " + Id + ": " + ex.Message);
+		}
+	}
+
 	public void Dispose()
 	{
-		if (AudioClip != null)
-		{
-			UnityEngine.Object.Destroy(AudioClip);
-		}
 		if (CoverTexture != null)
 		{
 			UnityEngine.Object.Destroy(CoverTexture);
 		}
-		AudioClip = null;
 		CoverTexture = null;
 	}
 
@@ -112,6 +136,20 @@ public class Song
 		}
 		Logger.Warning("Ignoring link " + link + " for song " + Id + ", only http and https are allowed");
 		return string.Empty;
+	}
+
+	private float? ParseDropPosition(string drop)
+	{
+		if (string.IsNullOrEmpty(drop))
+		{
+			return null;
+		}
+		if (TimeUtils.TryParseDuration(drop, out var seconds))
+		{
+			return seconds;
+		}
+		Logger.Warning("Ignoring drop " + drop + " for song " + Id + ", only seconds and m:ss are allowed");
+		return null;
 	}
 
 	private static List<string> ReadFilePaths(string directoryPath)

@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class TutorialCoach
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TutorialCoach");
 
 	private readonly ITutorialHost host;

@@ -5,5 +5,6 @@ public enum UISound
 	Notification,
 	Whoosh,
 	Tick,
-	Success
+	Success,
+	Reveal
 }

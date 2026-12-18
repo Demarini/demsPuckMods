@@ -2,7 +2,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class Country
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Country");
 
 	public string capital { get; set; }

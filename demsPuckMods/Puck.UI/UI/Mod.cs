@@ -70,6 +70,8 @@ public class Mod : VisualElement
 
 	private bool isEnabled;
 
+	private string enableError;
+
 	private bool canToggle = true;
 
 	private VisualElement previewVisualElement;
@@ -77,6 +79,8 @@ public class Mod : VisualElement
 	private Label descriptionLabel;
 
 	private Label statusLabel;
+
+	private Label errorLabel;
 
 	private VisualElement warningIcon;
 
@@ -166,6 +170,26 @@ public class Mod : VisualElement
 		}
 	}
 
+	public string EnableError
+	{
+		get
+		{
+			return enableError;
+		}
+		set
+		{
+			if (!(enableError == value))
+			{
+				enableError = value;
+				Refresh();
+				if (enableError == null)
+				{
+					HideErrorTooltip();
+				}
+			}
+		}
+	}
+
 	public bool CanToggle
 	{
 		get
@@ -197,6 +221,9 @@ public class Mod : VisualElement
 		descriptionLabel = this.Query<Label>("DescriptionLabel");
 		previewVisualElement = this.Query<VisualElement>("Preview");
 		statusLabel = this.Query<Label>("Status");
+		errorLabel = this.Query<Label>("ErrorLabel");
+		errorLabel.RegisterCallback<PointerEnterEvent>(OnErrorLabelPointerEnter);
+		errorLabel.RegisterCallback<PointerLeaveEvent>(OnErrorLabelPointerLeave);
 		warningIcon = this.Query<VisualElement>("WarningIcon");
 		toggle = this.Query<Toggle>();
 		toggle.RegisterValueChangedCallback(OnToggleValueChanged);
@@ -215,6 +242,12 @@ public class Mod : VisualElement
 		if (modPreview != null)
 		{
 			modPreview.Clicked -= OnModPreviewClicked;
+		}
+		if (errorLabel != null)
+		{
+			errorLabel.UnregisterCallback<PointerEnterEvent>(OnErrorLabelPointerEnter);
+			errorLabel.UnregisterCallback<PointerLeaveEvent>(OnErrorLabelPointerLeave);
+			HideErrorTooltip();
 		}
 	}
 
@@ -236,19 +269,34 @@ public class Mod : VisualElement
 		{
 			toggle.SetValueWithoutNotify(isEnabled);
 			toggle.SetEnabled(canToggle);
-			bool flag = canToggle && !isEnabled;
-			bool enable = !hasFiles || (flag && isCompatible);
-			((AbstractBaseField)toggle).label = (isEnabled ? "ENABLED" : "DISABLED");
-			toggle.EnableInClassList("enabled", isEnabled);
+			bool flag = enableError != null;
+			bool flag2 = canToggle && !isEnabled;
+			bool enable = !hasFiles || (flag2 && isCompatible);
+			toggle.label = (flag ? "FAILED" : (isEnabled ? "ENABLED" : "DISABLED"));
+			toggle.EnableInClassList("enabled", isEnabled && !flag);
+			toggle.EnableInClassList("failed", flag);
 			EnableInClassList("disabled", enable);
 			if (statusLabel != null)
 			{
 				UIUtils.SetShown(statusLabel, !hasFiles);
 			}
+			if (errorLabel != null)
+			{
+				errorLabel.text = (flag ? ("FAILED TO LOAD: " + enableError) : string.Empty);
+				UIUtils.SetShown(errorLabel, flag);
+			}
 			if (warningIcon != null)
 			{
-				UIUtils.SetShown(warningIcon, hasFiles && !isCompatible);
+				UIUtils.SetShown(warningIcon, hasFiles && (flag || !isCompatible));
 			}
+		}
+	}
+
+	private void HideErrorTooltip()
+	{
+		if (errorLabel != null)
+		{
+			EventManager.Trigger(new TooltipHideRequested(errorLabel));
 		}
 	}
 
@@ -262,5 +310,18 @@ public class Mod : VisualElement
 	private void OnModPreviewClicked()
 	{
 		this.LinkClicked?.Invoke();
+	}
+
+	private void OnErrorLabelPointerEnter(PointerEnterEvent e)
+	{
+		if (enableError != null)
+		{
+			EventManager.Trigger(new TooltipShowRequested(errorLabel, enableError, Array.Empty<TooltipOption>(), null));
+		}
+	}
+
+	private void OnErrorLabelPointerLeave(PointerLeaveEvent e)
+	{
+		HideErrorTooltip();
 	}
 }

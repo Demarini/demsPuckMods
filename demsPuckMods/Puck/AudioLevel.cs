@@ -17,6 +17,10 @@ public struct AudioLevel : INetworkSerializable, IEquatable<AudioLevel>
 
 	public byte Sequence;
 
+	public bool IsInstant => Fade.IsInstant;
+
+	public short CompressedValue => Compress(Value);
+
 	public AudioLevel(float value)
 		: this(value, hasFrom: false, 0f, default(AudioFade), 0)
 	{
@@ -39,6 +43,11 @@ public struct AudioLevel : INetworkSerializable, IEquatable<AudioLevel>
 		From = (hasFrom ? Quantize(from) : 0f);
 		Fade = fade;
 		Sequence = (byte)((!fade.IsInstant) ? sequence : 0);
+	}
+
+	public static AudioLevel FromCompressedValue(short compressedValue)
+	{
+		return new AudioLevel(Decompress(compressedValue));
 	}
 
 	public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter

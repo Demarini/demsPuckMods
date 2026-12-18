@@ -8,7 +8,7 @@ using UnityEngine;
 
 public class SocketIOBackendTransport : IBackendTransport
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SocketIOBackendTransport");
 
 	private const string BackendUrlAssetName = "backend_url";
@@ -62,12 +62,18 @@ public class SocketIOBackendTransport : IBackendTransport
 	public SocketIOBackendTransport(BackendTimings timings)
 	{
 		this.timings = timings;
-		url = LoadBackendUrl();
+		url = LoadBackendUrl(ApplicationManager.IsDedicatedGameServer);
 		forcePolling = bool.TryParse(CommandLineUtils.GetCommandLineArgument("--polling"), out var result) && result;
 	}
 
-	private static string LoadBackendUrl()
+	public static string LoadBackendUrl(bool isDedicatedGameServer, string[] args = null)
 	{
+		string text = (isDedicatedGameServer ? CommandLineUtils.GetEnvironmentVariableOrCommandLineArgument("PUCK_BACKEND_URL", "--backendUrl", args) : Environment.GetEnvironmentVariable("PUCK_BACKEND_URL"));
+		if (!string.IsNullOrWhiteSpace(text))
+		{
+			Logger.Info("Backend url overridden at launch");
+			return text.Trim();
+		}
 		TextAsset textAsset = Resources.Load<TextAsset>("backend_url");
 		if (textAsset == null)
 		{

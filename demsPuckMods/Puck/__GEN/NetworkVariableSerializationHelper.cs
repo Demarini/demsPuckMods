@@ -11,8 +11,6 @@ internal class NetworkVariableSerializationHelper
 	{
 		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<MusicState>();
 		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<MusicState>();
-		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<AudioLevel>();
-		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<AudioLevel>();
 		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<NetworkObjectReference>();
 		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<NetworkObjectReference>();
 		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<GameState>();
@@ -23,8 +21,6 @@ internal class NetworkVariableSerializationHelper
 		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<VoteState>();
 		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<VoteVoter>();
 		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<VoteVoter>();
-		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedByMemcpy<byte>();
-		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<byte>();
 		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedByMemcpy<bool>();
 		NetworkVariableSerializationTypedInitializers.InitializeEqualityChecker_UnmanagedIEquatable<bool>();
 		NetworkVariableSerializationTypedInitializers.InitializeSerializer_UnmanagedINetworkSerializable<PlayerGameState>();

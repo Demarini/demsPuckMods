@@ -88,7 +88,7 @@ public static class SettingsConstants
 
 	public const float DEFAULT_SETTINGS_UI_VOLUME = 1f;
 
-	public const float DEFAULT_SETTINGS_MUSIC_VOLUME = 1f;
+	public const float DEFAULT_SETTINGS_MUSIC_VOLUME = 0.5f;
 
 	public const FullScreenMode DEFAULT_SETTINGS_FULL_SCREEN_MODE = FullScreenMode.FullScreenWindow;
 

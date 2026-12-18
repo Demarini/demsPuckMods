@@ -26,17 +26,15 @@ public class SlowMotionEffects : MonoBehaviour
 
 	private void OnSlowMotionStarted(SlowMotionStarted message)
 	{
-		float rampInSeconds = message.RampInSeconds;
-		float holdSeconds = message.HoldSeconds;
-		float rampOutSeconds = message.RampOutSeconds;
-		float duration = rampInSeconds + holdSeconds;
-		slowMotionCameraFovPunch = message.CameraFovPunch;
+		SlowMotion slowMotion = message.SlowMotion;
+		float duration = slowMotion.RampInSeconds + slowMotion.HoldSeconds;
+		slowMotionCameraFovPunch = slowMotion.CameraFovPunch;
 		cameraPunchSequence?.Kill();
 		if (slowMotionCameraFovPunch > 0f)
 		{
 			cameraPunchSequence = DOTween.Sequence().SetClock(Clock.App).SetTarget(this);
 			cameraPunchSequence.Append(DOVirtual.Float(slowMotionCameraAmount, 1f, duration, ApplyCameraPunch).SetEase(Ease.InOutSine));
-			cameraPunchSequence.Append(DOVirtual.Float(1f, 0f, rampOutSeconds, ApplyCameraPunch).SetEase(Ease.InOutSine));
+			cameraPunchSequence.Append(DOVirtual.Float(1f, 0f, slowMotion.RampOutSeconds, ApplyCameraPunch).SetEase(Ease.InOutSine));
 			cameraPunchSequence.OnComplete(delegate
 			{
 				ApplyCameraPunch(0f);

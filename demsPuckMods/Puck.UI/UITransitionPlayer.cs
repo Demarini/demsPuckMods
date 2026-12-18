@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine.UIElements;
@@ -40,22 +41,32 @@ public sealed class UITransitionPlayer
 		}
 	}
 
+	public void ShowAtOnce(UITransition transition)
+	{
+		Show(null, transition);
+	}
+
 	public void Replay(UITransition transition)
 	{
 		HideAtOnce();
 		Show(transition);
 	}
 
-	public void Hide(UITransition hideTransition)
+	public void Hide(UITransition hideTransition, Action onHidden = null)
 	{
 		tween?.Kill();
 		if (hideTransition == null)
 		{
 			element.style.display = DisplayStyle.None;
+			onHidden?.Invoke();
 			return;
 		}
 		StopPicking();
-		tween = hideTransition.TweenToHidden(element).OnComplete(HideAtOnce).SetClock(Clock.App);
+		tween = hideTransition.TweenToHidden(element).OnComplete(delegate
+		{
+			HideAtOnce();
+			onHidden?.Invoke();
+		}).SetClock(Clock.App);
 	}
 
 	public void HideAtOnce()

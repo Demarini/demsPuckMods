@@ -61,8 +61,6 @@ public class Crossfade : VisualElement
 		}
 	}
 
-	private const float FadeDurationSeconds = 0.2f;
-
 	private int activeIndex;
 
 	private int interval;
@@ -185,7 +183,7 @@ public class Crossfade : VisualElement
 			ShowActiveChild();
 			return;
 		}
-		fadeTween = FadeChild(shownChild, 0f).OnComplete(delegate
+		fadeTween = FadeTransition.Default.TweenToHidden(shownChild).SetClock(Clock.App).OnComplete(delegate
 		{
 			FadeInChild(activeChild);
 		});
@@ -197,15 +195,7 @@ public class Crossfade : VisualElement
 		SetChildActive(child, isActive: true);
 		child.style.opacity = 0f;
 		shownChild = child;
-		fadeTween = FadeChild(child, 1f);
-	}
-
-	private Tween FadeChild(VisualElement child, float opacity)
-	{
-		return DOVirtual.Float(child.style.opacity.value, opacity, 0.2f, delegate(float value)
-		{
-			child.style.opacity = value;
-		}).SetClock(Clock.App);
+		fadeTween = FadeTransition.Default.TweenToShown(child).SetClock(Clock.App);
 	}
 
 	private void SetChildActive(VisualElement child, bool isActive)

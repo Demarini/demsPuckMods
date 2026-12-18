@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class GameModeManager : NetworkBehaviourSingleton<GameModeManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("GameModeManager");
 
 	private readonly EventListener eventListener = new EventListener();

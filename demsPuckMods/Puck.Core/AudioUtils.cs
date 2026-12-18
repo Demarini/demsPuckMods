@@ -8,10 +8,10 @@ using UnityEngine;
 
 public static class AudioUtils
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("AudioUtils");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, AudioType> AudioTypesByExtension = new Dictionary<string, AudioType>(StringComparer.OrdinalIgnoreCase)
 	{
 		{
@@ -32,7 +32,7 @@ public static class AudioUtils
 		return audioReader?.Duration ?? 0f;
 	}
 
-	public static AudioReader Open(string filePath)
+	public static AudioReader Open(string filePath, float startPosition = 0f)
 	{
 		AudioType audioType = GetAudioType(filePath);
 		if (audioType == AudioType.UNKNOWN)
@@ -43,7 +43,12 @@ public static class AudioUtils
 		try
 		{
 			fileStream = File.OpenRead(filePath);
-			return (audioType == AudioType.MPEG) ? CreateMpegReader(fileStream) : CreateOggVorbisReader(fileStream);
+			AudioReader audioReader = ((audioType == AudioType.MPEG) ? CreateMpegReader(fileStream) : CreateOggVorbisReader(fileStream));
+			if (audioReader.IsValid)
+			{
+				audioReader.StartAt(startPosition);
+			}
+			return audioReader;
 		}
 		catch (Exception ex)
 		{
@@ -51,15 +56,6 @@ public static class AudioUtils
 			Logger.Error("Could not open " + filePath + ": " + ex.Message);
 			return null;
 		}
-	}
-
-	public static AudioClip CreateAudioClip(string name, AudioReader reader)
-	{
-		if (reader == null || !reader.IsValid)
-		{
-			return null;
-		}
-		return AudioClip.Create(name, reader.SampleCount, reader.Channels, reader.SampleRate, stream: false);
 	}
 
 	private static AudioType GetAudioType(string filePath)
@@ -77,17 +73,19 @@ public static class AudioUtils
 
 	private static AudioReader CreateMpegReader(Stream stream)
 	{
-		//IL_0001: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0007: Expected O, but got Unknown
-		MpegFile val = new MpegFile(stream);
-		return new AudioReader(stream, (IDisposable)val, (Func<float[], int, int, int>)val.ReadSamples, val.Channels, val.SampleRate, (int)(val.Length / 4 / val.Channels));
+		MpegFile file = new MpegFile(stream);
+		return new AudioReader(stream, file, file.ReadSamples, delegate(int sample)
+		{
+			file.Position = (long)sample * (long)file.Channels * 4;
+		}, file.Channels, file.SampleRate, (int)(file.Length / 4 / file.Channels));
 	}
 
 	private static AudioReader CreateOggVorbisReader(Stream stream)
 	{
-		//IL_0002: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0008: Expected O, but got Unknown
-		VorbisReader val = new VorbisReader(stream, true);
-		return new AudioReader(stream, (IDisposable)val, (Func<float[], int, int, int>)val.ReadSamples, val.Channels, val.SampleRate, (int)val.TotalSamples);
+		VorbisReader reader = new VorbisReader(stream);
+		return new AudioReader(stream, reader, reader.ReadSamples, delegate(int sample)
+		{
+			reader.SeekTo(sample);
+		}, reader.Channels, reader.SampleRate, (int)reader.TotalSamples);
 	}
 }

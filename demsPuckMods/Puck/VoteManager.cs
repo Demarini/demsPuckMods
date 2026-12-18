@@ -8,7 +8,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class VoteManager : NetworkBehaviourSingleton<VoteManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("VoteManager");
 
 	private readonly EventListener eventListener = new EventListener();

@@ -2,15 +2,12 @@ using UnityEngine;
 
 public static class RendererUtils
 {
-	public static void SwapMaterial(MeshRenderer meshRenderer, Material material, int index = 0)
+	public static void SwapMaterial(MeshRenderer meshRenderer, Material material)
 	{
 		Material[] materials = meshRenderer.materials;
-		if (index < materials.Length)
-		{
-			Object.Destroy(materials[index]);
-			materials[index] = new Material(material);
-			meshRenderer.materials = materials;
-		}
+		Object.Destroy(materials[0]);
+		materials[0] = new Material(material);
+		meshRenderer.materials = materials;
 	}
 
 	public static Bounds GetBounds(Renderer[] renderers, Vector3 fallbackCenter)
@@ -39,11 +36,10 @@ public static class RendererUtils
 				continue;
 			}
 			Matrix4x4 matrix4x = root.worldToLocalMatrix * meshFilters[i].transform.localToWorldMatrix;
-			Vector3 min = sharedMesh.bounds.min;
-			Vector3 max = sharedMesh.bounds.max;
-			for (int j = 0; j < 8; j++)
+			Vector3[] corners = BoundsUtils.GetCorners(sharedMesh.bounds);
+			foreach (Vector3 point in corners)
 			{
-				Vector3 vector = matrix4x.MultiplyPoint3x4(new Vector3(((j & 1) == 0) ? min.x : max.x, ((j & 2) == 0) ? min.y : max.y, ((j & 4) == 0) ? min.z : max.z));
+				Vector3 vector = matrix4x.MultiplyPoint3x4(point);
 				if (flag)
 				{
 					result = new Bounds(vector, Vector3.zero);

@@ -14,13 +14,13 @@ public class UIMusicPlayer : UIView
 	[SerializeField]
 	private StyleBackground spotifyTexture;
 
-	[Header("Settings")]
-	[SerializeField]
-	private float temporaryVisibilityDuration = 10f;
+	private SlideFadeTransition slideTransition;
+
+	private VisualElement musicPlayer;
 
 	private Icon coverIcon;
 
-	private Label nameLabel;
+	private Marquee nameMarquee;
 
 	private Crossfade subtitleCrossfade;
 
@@ -34,13 +34,13 @@ public class UIMusicPlayer : UIView
 
 	private bool isPointerOverMusicPlayer;
 
-	protected override UITransition ShowTransition => FadeTransition.Default;
+	protected override UITransition ShowTransition => slideTransition;
 
 	protected override bool ShouldBeVisible
 	{
 		get
 		{
-			if (GlobalStateManager.MusicPlaybackState.HasSongs && GlobalStateManager.MusicPlaybackState.IsPlaying)
+			if (SettingsManager.MusicVolume > 0f && GlobalStateManager.MusicPlaybackState.HasSongs && GlobalStateManager.MusicPlaybackState.IsPlaying)
 			{
 				if (!(TimeManager.AppTime < visibleUntil))
 				{
@@ -56,28 +56,34 @@ public class UIMusicPlayer : UIView
 
 	private void ShowTemporarily()
 	{
-		visibleUntil = TimeManager.AppTime + (double)temporaryVisibilityDuration;
+		visibleUntil = TimeManager.AppTime + (double)MusicPlayerTimings.Current.ShowSeconds;
 	}
 
 	protected override void Initialize()
 	{
 		base.Initialize();
-		VisualElement visualElement = base.View.Query<VisualElement>("MusicPlayer");
-		visualElement.RegisterCallback<PointerEnterEvent>(OnPointerEnterMusicPlayer);
-		visualElement.RegisterCallback<PointerLeaveEvent>(OnPointerLeaveMusicPlayer);
-		coverIcon = visualElement.Q("CoverIconContainer").Q<Icon>();
-		VisualElement e = visualElement.Query<VisualElement>("Details");
-		nameLabel = e.Query<Label>("NameLabel");
+		slideTransition = new SlideFadeTransition(GetHiddenOffset);
+		musicPlayer = base.View.Query<VisualElement>("MusicPlayer");
+		musicPlayer.RegisterCallback<PointerEnterEvent>(OnPointerEnterMusicPlayer);
+		musicPlayer.RegisterCallback<PointerLeaveEvent>(OnPointerLeaveMusicPlayer);
+		coverIcon = musicPlayer.Q("CoverIconContainer").Q<Icon>();
+		VisualElement e = musicPlayer.Query<VisualElement>("Details");
+		nameMarquee = e.Query<Marquee>("NameMarquee");
 		subtitleCrossfade = e.Query<Crossfade>("SubtitleCrossfade");
 		subtitleCrossfade.RegisterCallback<PointerEnterEvent>(OnPointerEnterSubtitle);
 		subtitleCrossfade.RegisterCallback<PointerLeaveEvent>(OnPointerLeaveSubtitle);
 		artistLabel = subtitleCrossfade.Query<Label>("ArtistLabel");
 		linkUniversalButton = QueryUniversalButton(subtitleCrossfade, "LinkUniversalButtonContainer");
 		linkUniversalButton.clicked += OnClickLink;
-		VisualElement parent = visualElement.Query<VisualElement>("Controls");
+		VisualElement parent = musicPlayer.Query<VisualElement>("Controls");
 		nextUniversalButton = QueryUniversalButton(parent, "NextUniversalButtonContainer");
 		nextUniversalButton.clicked += OnClickNext;
 		ShowTemporarily();
+	}
+
+	private Vector2 GetHiddenOffset()
+	{
+		return new Vector2(base.View.layout.width - musicPlayer.layout.xMin, 0f);
 	}
 
 	private UniversalButton QueryUniversalButton(VisualElement parent, string containerName)
@@ -99,7 +105,7 @@ public class UIMusicPlayer : UIView
 	private void SetSong(Song song)
 	{
 		artistLabel.text = ((song != null) ? song.Artist.ToUpper() : string.Empty);
-		nameLabel.text = ((song != null) ? song.Name.ToUpper() : "NO MUSIC");
+		nameMarquee.Text = ((song != null) ? song.Name.ToUpper() : "NO MUSIC");
 	}
 
 	private void SetCover(Texture2D coverTexture)
@@ -179,6 +185,8 @@ public class UIMusicPlayer : UIView
 		Subscribe<MusicPlaybackStateChanged>(OnMusicPlaybackStateChanged);
 		Subscribe<MusicSongChanged>(OnMusicSongChanged);
 		Subscribe<UIPhaseChanged>(OnUIPhaseChanged);
+		Subscribe<MusicVolumeChanged>(OnMusicVolumeChanged);
+		Subscribe<MusicSeeked>(OnMusicSeeked);
 	}
 
 	private void OnMusicSongChanged(MusicSongChanged message)
@@ -188,10 +196,7 @@ public class UIMusicPlayer : UIView
 
 	private void OnUIPhaseChanged(UIPhaseChanged message)
 	{
-		if (message.NewUIPhase == UIPhase.LockerRoom)
-		{
-			ShowTemporarily();
-		}
+		ShowTemporarily();
 	}
 
 	private void OnMusicPlaybackStateChanged(MusicPlaybackStateChanged message)
@@ -214,6 +219,19 @@ public class UIMusicPlayer : UIView
 				RestartSubtitle();
 			}
 		}
+	}
+
+	private void OnMusicVolumeChanged(MusicVolumeChanged message)
+	{
+		if (message.OldValue <= 0f && message.NewValue > 0f)
+		{
+			ShowTemporarily();
+		}
+	}
+
+	private void OnMusicSeeked(MusicSeeked message)
+	{
+		ShowTemporarily();
 	}
 
 	protected override void Render()

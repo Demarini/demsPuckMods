@@ -5,8 +5,6 @@ using UnityEngine.UIElements;
 
 public class UIPopups : UIView
 {
-	private const float BackdropFadeTime = 0.25f;
-
 	[Header("References")]
 	[SerializeField]
 	private VisualTreeAsset popupAsset;
@@ -35,19 +33,21 @@ public class UIPopups : UIView
 
 	private Dictionary<string, Overlay> nameBackdropMap = new Dictionary<string, Overlay>();
 
+	private readonly List<Popup> closingPopups = new List<Popup>();
+
 	protected override bool ShouldBeVisible
 	{
 		get
 		{
-			if (namePopupMap.Count <= 0)
+			if (namePopupMap.Count <= 0 && nameBackdropMap.Count <= 0)
 			{
-				return nameBackdropMap.Count > 0;
+				return closingPopups.Count > 0;
 			}
 			return true;
 		}
 	}
 
-	public override bool BlocksGameInput => base.IsVisible;
+	public override bool BlocksGameInput => namePopupMap.Count > 0;
 
 	protected internal override bool HandleCancel()
 	{
@@ -57,27 +57,34 @@ public class UIPopups : UIView
 	protected override void Initialize()
 	{
 		popups = base.View.Query<VisualElement>("Popups");
-		foreach (Popup value in namePopupMap.Values)
-		{
-			value.Dispose();
-		}
-		foreach (Overlay value2 in nameBackdropMap.Values)
-		{
-			value2.Dispose();
-		}
-		namePopupMap.Clear();
-		nameBackdropMap.Clear();
+		ClearPopups();
 		popups.Clear();
 		UpdateMousePollingRateWarning(GlobalStateManager.MousePollingRateWarningPhase);
 	}
 
 	public override void OnDestroy()
 	{
-		foreach (Overlay value in nameBackdropMap.Values)
+		ClearPopups();
+		base.OnDestroy();
+	}
+
+	private void ClearPopups()
+	{
+		foreach (Popup value in namePopupMap.Values)
 		{
 			value.Dispose();
 		}
-		base.OnDestroy();
+		foreach (Popup closingPopup in closingPopups)
+		{
+			closingPopup.Dispose();
+		}
+		foreach (Overlay value2 in nameBackdropMap.Values)
+		{
+			value2.Dispose();
+		}
+		namePopupMap.Clear();
+		closingPopups.Clear();
+		nameBackdropMap.Clear();
 	}
 
 	private void ShowPopup(string name, string title, BasePopupContent content, bool showOkButton, bool showCloseButton, object data = null, bool showBackdrop = false, bool showSpinner = false, bool showDontShowAgain = false)
@@ -99,15 +106,25 @@ public class UIPopups : UIView
 
 	private void HidePopup(string name)
 	{
-		Popup popupByName = GetPopupByName(name);
-		if (popupByName != null)
+		Popup popup = GetPopupByName(name);
+		if (popup != null)
 		{
-			popups.Remove(popupByName.VisualElement);
 			namePopupMap.Remove(name);
-			popupByName.Dispose();
+			closingPopups.Add(popup);
+			popup.Close(delegate
+			{
+				RemoveClosedPopup(popup);
+			});
 			HideBackdrop(name);
 			EventManager.Trigger(new PopupHide(name));
 		}
+	}
+
+	private void RemoveClosedPopup(Popup popup)
+	{
+		closingPopups.Remove(popup);
+		popups.Remove(popup.VisualElement);
+		popup.Dispose();
 	}
 
 	private void ShowBackdrop(Popup popup)
@@ -116,8 +133,6 @@ public class UIPopups : UIView
 		{
 			value = CreateBackdrop(popup);
 		}
-		value.FadeOut = true;
-		value.FadeTime = 0.25f;
 		value.VisualElement.BringToFront();
 		value.Show();
 	}
@@ -125,7 +140,7 @@ public class UIPopups : UIView
 	private Overlay CreateBackdrop(Popup popup)
 	{
 		string name = popup.Name;
-		Overlay backdrop = new Overlay(overlayAsset.Instantiate().Q("Overlay"), name, popup.ShowSpinner);
+		Overlay backdrop = new Overlay(overlayAsset.Instantiate().Q("Overlay"), name, FadeTransition.Window, FadeTransition.Window, popup.ShowSpinner);
 		Overlay overlay = backdrop;
 		overlay.Hidden = (Action)Delegate.Combine(overlay.Hidden, (Action)delegate
 		{

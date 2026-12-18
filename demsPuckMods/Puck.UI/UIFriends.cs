@@ -28,6 +28,8 @@ public class UIFriends : UIView
 		}
 	}
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	protected override void Initialize()
 	{
 		friends = base.View.Q<Window>("Friends");

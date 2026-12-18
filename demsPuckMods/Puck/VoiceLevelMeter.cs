@@ -1,5 +1,3 @@
-using UnityEngine;
-
 public class VoiceLevelMeter
 {
 	private float level;
@@ -32,8 +30,7 @@ public class VoiceLevelMeter
 				target = 0f;
 			}
 		}
-		float t = 1f - Mathf.Exp(-15f * deltaTime);
-		level = Mathf.Lerp(level, target, t);
+		level = SmoothingUtils.Approach(level, target, 15f, deltaTime);
 		return level;
 	}
 }

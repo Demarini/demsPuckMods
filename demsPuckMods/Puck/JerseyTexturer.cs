@@ -1,12 +1,13 @@
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 [RequireComponent(typeof(MeshRendererTexturer))]
 [ExecuteInEditMode]
-public class JerseyTexturer : MonoBehaviour
+public class JerseyTexturer : MonoBehaviour, IItemAssetSource
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("JerseyTexturer");
 
 	[Header("References")]
@@ -18,6 +19,13 @@ public class JerseyTexturer : MonoBehaviour
 	protected virtual void Awake()
 	{
 		meshRendererTexturer = GetComponent<MeshRendererTexturer>();
+	}
+
+	public IEnumerable<int> GetItemIds()
+	{
+		return from jersey in jerseys
+			where jersey.IsDrawable
+			select jersey.ID;
 	}
 
 	public void SetJerseyID(int jerseyID, PlayerTeam team)

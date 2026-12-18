@@ -2,80 +2,63 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Unity.Jobs.LowLevel.Unsafe;
 using Unity.Multiplayer;
-using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 public static class ApplicationManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ApplicationManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly Action<string> DefaultUrlOpener = Application.OpenURL;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static bool isDisplayChangeInProgress = false;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Debouncer mouseVisibilityDebouncer = new Debouncer(0f, Clock.App);
 
-	private const float ServerDiagnosticsIntervalSeconds = 0f;
+	private const string ServerDiagnosticsIntervalEnvironmentVariable = "PUCK_APPLICATION_DIAGNOSTICS_INTERVAL";
 
-	private const int UnlimitedTargetFrameRate = -1;
+	private const string ServerDiagnosticsIntervalArgument = "--applicationDiagnosticsInterval";
+
+	private const int DedicatedServerJobWorkerCount = 0;
 
 	private const float ClientDiagnosticsIntervalSeconds = 1f;
 
-	private const int FrameTimeBucketCount = 201;
+	[AutoStaticsCleanup]
+	private static float serverDiagnosticsIntervalSeconds = 0f;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static TimeHistogram frameTimeHistogram = new TimeHistogram(0.0005f, 201);
+	[NoAutoStaticsCleanup]
+	private static ApplicationDiagnosticsRecorder diagnosticsRecorder;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static float diagnosticsTime = 0f;
-
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static int lastGcCollectionCount = 0;
-
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static bool isAfterGcCollection = false;
-
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static int gcCollectionCount = 0;
-
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static double maxFrameTimeNearGc = 0.0;
-
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-	private static MemoryCounters memoryCounters;
+	[NoAutoStaticsCleanup]
+	private static int? replacedJobWorkerCount;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		isDisplayChangeInProgress = false;
 		mouseVisibilityDebouncer = new Debouncer(0f, Clock.App);
-		frameTimeHistogram = new TimeHistogram(0.0005f, 201);
-		diagnosticsTime = 0f;
-		lastGcCollectionCount = 0;
-		isAfterGcCollection = false;
-		gcCollectionCount = 0;
-		maxFrameTimeNearGc = 0.0;
+		serverDiagnosticsIntervalSeconds = 0f;
 		UrlOpener = DefaultUrlOpener;
 		LatestApplicationDiagnostics = null;
 	}, "ApplicationManager");
 
-	public static bool IsDedicatedGameServer => (int)MultiplayerRolesManager.ActiveMultiplayerRoleMask == 2;
+	public static bool IsDedicatedGameServer => MultiplayerRolesManager.ActiveMultiplayerRoleMask == MultiplayerRoleFlags.Server;
 
 	public static ushort Version => VersionUtils.GetCompatibilityVersion(Application.version);
 
 	public static string VersionName => "B" + Application.version;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static Action<string> UrlOpener { get; set; } = DefaultUrlOpener;
 
 	public static bool IsDisplayChangeInProgress
@@ -96,7 +79,7 @@ public static class ApplicationManager
 		}
 	}
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static ApplicationDiagnostics? LatestApplicationDiagnostics { get; private set; }
 
 	private static float DiagnosticsInterval
@@ -107,14 +90,22 @@ public static class ApplicationManager
 			{
 				return 1f;
 			}
-			return 0f;
+			return serverDiagnosticsIntervalSeconds;
 		}
 	}
 
 	public static void Initialize()
 	{
 		LatestApplicationDiagnostics = null;
-		lastGcCollectionCount = GC.CollectionCount(0);
+		serverDiagnosticsIntervalSeconds = DiagnosticsUtils.ReadInterval("PUCK_APPLICATION_DIAGNOSTICS_INTERVAL", "--applicationDiagnosticsInterval");
+		if (DiagnosticsInterval > 0f)
+		{
+			diagnosticsRecorder = new ApplicationDiagnosticsRecorder();
+		}
+		if (IsDedicatedGameServer)
+		{
+			RunJobsOnMainThread();
+		}
 		eventListener.Subscribe<FullScreenModeChanged>(OnFullScreenModeChanged);
 		eventListener.Subscribe<DisplayIndexChanged>(OnDisplayIndexChanged);
 		eventListener.Subscribe<ResolutionIndexChanged>(OnResolutionIndexChanged);
@@ -127,16 +118,37 @@ public static class ApplicationManager
 		eventListener.Subscribe<PatreonOpenRequested>(OnPatreonOpenRequested);
 		eventListener.Subscribe<ExternalLinkOpenRequested>(OnExternalLinkOpenRequested);
 		eventListener.Subscribe<GameExitRequested>(OnGameExitRequested);
-		eventListener.Subscribe<ServerStarted>(OnServerStarted);
+		eventListener.Subscribe<PhysicsManagerInitialized>(OnPhysicsManagerInitialized);
+		eventListener.Subscribe<PhysicsManagerTickRateChanged>(OnPhysicsManagerTickRateChanged);
 		InitializeAsync();
 	}
 
 	public static void Dispose()
 	{
 		DisposeListeners();
-		memoryCounters?.Dispose();
-		memoryCounters = null;
+		diagnosticsRecorder?.Dispose();
+		diagnosticsRecorder = null;
+		FramePacer.Stop();
+		RestoreJobWorkers();
 		LatestApplicationDiagnostics = null;
+	}
+
+	private static void RunJobsOnMainThread()
+	{
+		Logger.Info($"Running jobs on the main thread ({JobsUtility.JobWorkerCount} job workers before)");
+		replacedJobWorkerCount = JobsUtility.JobWorkerCount;
+		JobsUtility.JobWorkerCount = 0;
+	}
+
+	private static void RestoreJobWorkers()
+	{
+		int? num = replacedJobWorkerCount;
+		if (num.HasValue)
+		{
+			int valueOrDefault = num.GetValueOrDefault();
+			JobsUtility.JobWorkerCount = valueOrDefault;
+			replacedJobWorkerCount = null;
+		}
 	}
 
 	private static async Task InitializeAsync()
@@ -277,84 +289,32 @@ public static class ApplicationManager
 		Application.Quit();
 	}
 
-	private static void OnServerStarted(ServerStarted message)
+	private static void OnPhysicsManagerInitialized(PhysicsManagerInitialized message)
 	{
 		if (IsDedicatedGameServer)
 		{
-			SetTargetFrameRate(message.ServerConfig.tickRate);
+			RunOnePhysicsTickPerFrame(message.TickRate);
+		}
+	}
+
+	private static void OnPhysicsManagerTickRateChanged(PhysicsManagerTickRateChanged message)
+	{
+		if (IsDedicatedGameServer)
+		{
+			RunOnePhysicsTickPerFrame(message.NewTickRate);
 		}
 	}
 
 	public static void Update(float deltaTime)
 	{
-		float diagnosticsInterval = DiagnosticsInterval;
-		if (!(diagnosticsInterval <= 0f))
+		if (diagnosticsRecorder != null)
 		{
-			if (memoryCounters == null)
+			diagnosticsRecorder.RecordFrame(deltaTime, Time.fixedDeltaTime);
+			if (diagnosticsRecorder.TryTakeWindow(DiagnosticsInterval, out var diagnostics))
 			{
-				memoryCounters = new MemoryCounters();
-			}
-			RecordFrame(deltaTime);
-			diagnosticsTime += deltaTime;
-			if (!(diagnosticsTime < diagnosticsInterval))
-			{
-				TakeDiagnostics();
+				TriggerDiagnosticsEvent(diagnostics);
 			}
 		}
-	}
-
-	private static void RecordFrame(float frameTime)
-	{
-		if (!(frameTime <= 0f))
-		{
-			frameTimeHistogram.Add(frameTime);
-			RecordGcCollections(frameTime);
-		}
-	}
-
-	private static void RecordGcCollections(float frameTime)
-	{
-		int num = GC.CollectionCount(0);
-		bool num2 = num != lastGcCollectionCount;
-		if (num2 || isAfterGcCollection)
-		{
-			maxFrameTimeNearGc = Math.Max(maxFrameTimeNearGc, frameTime);
-		}
-		gcCollectionCount += num - lastGcCollectionCount;
-		lastGcCollectionCount = num;
-		isAfterGcCollection = num2;
-	}
-
-	private static void TakeDiagnostics()
-	{
-		TriggerDiagnosticsEvent(GetApplicationDiagnostics());
-		diagnosticsTime = 0f;
-		frameTimeHistogram.Reset();
-		gcCollectionCount = 0;
-		maxFrameTimeNearGc = 0.0;
-	}
-
-	private static ApplicationDiagnostics GetApplicationDiagnostics()
-	{
-		NetworkManager singleton = NetworkManager.Singleton;
-		return new ApplicationDiagnostics
-		{
-			Uptime = Time.realtimeSinceStartup,
-			WindowTime = diagnosticsTime,
-			FrameCount = frameTimeHistogram.Count,
-			AverageFrameTime = frameTimeHistogram.Average,
-			P95FrameTime = frameTimeHistogram.GetPercentile(0.95),
-			MaxFrameTime = frameTimeHistogram.Max,
-			GcCollectionCount = gcCollectionCount,
-			MaxFrameTimeNearGc = maxFrameTimeNearGc,
-			GcUsedBytes = memoryCounters.GcUsedBytes,
-			GcReservedBytes = memoryCounters.GcReservedBytes,
-			TotalUsedBytes = memoryCounters.TotalUsedBytes,
-			SystemUsedBytes = memoryCounters.SystemUsedBytes,
-			ListenerCount = EventManager.ListenerCount,
-			NetworkObjectCount = (((bool)singleton && singleton.SpawnManager != null) ? singleton.SpawnManager.SpawnedObjectsList.Count : 0),
-			PlayerCount = PlayerRegistry.GetPlayers().Count
-		};
 	}
 
 	private static void TriggerDiagnosticsEvent(ApplicationDiagnostics applicationDiagnostics)
@@ -400,19 +360,22 @@ public static class ApplicationManager
 
 	private static void ApplyFpsLimit(int fpsLimit)
 	{
-		if (fpsLimit != int.MaxValue)
+		if (fpsLimit == int.MaxValue)
 		{
-			SetTargetFrameRate(fpsLimit);
-			return;
+			Logger.Info("Removing the frame rate limit");
+			Application.targetFrameRate = -1;
 		}
-		Logger.Info("Removing the frame rate limit");
-		Application.targetFrameRate = -1;
+		else
+		{
+			Logger.Info($"Setting target frame rate to {fpsLimit}");
+			Application.targetFrameRate = fpsLimit;
+		}
 	}
 
-	private static void SetTargetFrameRate(int targetFrameRate)
+	private static void RunOnePhysicsTickPerFrame(int tickRate)
 	{
-		Logger.Info($"Setting target frame rate to {targetFrameRate}");
-		Application.targetFrameRate = targetFrameRate;
+		Logger.Info($"Pacing frames to {tickRate} per second with one physics tick each");
+		FramePacer.Start(tickRate);
 	}
 
 	public static void SetQuality(ApplicationQuality quality)
@@ -488,12 +451,7 @@ public static class ApplicationManager
 	{
 		isDisplayChangeInProgress = false;
 		mouseVisibilityDebouncer = new Debouncer(0f, Clock.App);
-		frameTimeHistogram = new TimeHistogram(0.0005f, 201);
-		diagnosticsTime = 0f;
-		lastGcCollectionCount = 0;
-		isAfterGcCollection = false;
-		gcCollectionCount = 0;
-		maxFrameTimeNearGc = 0.0;
+		serverDiagnosticsIntervalSeconds = 0f;
 		UrlOpener = DefaultUrlOpener;
 		LatestApplicationDiagnostics = null;
 	}

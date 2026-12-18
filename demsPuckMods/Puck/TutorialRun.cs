@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class TutorialRun
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TutorialRun");
 
 	private readonly ITutorialHost host;

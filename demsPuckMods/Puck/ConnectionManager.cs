@@ -8,7 +8,7 @@ using UnityEngine;
 
 public class ConnectionManager : MonoBehaviourSingleton<ConnectionManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ConnectionManager");
 
 	private readonly EventListener eventListener = new EventListener();
@@ -33,6 +33,7 @@ public class ConnectionManager : MonoBehaviourSingleton<ConnectionManager>
 	public override void Awake()
 	{
 		base.Awake();
+		UnityTransportReceiveHarmonyPatch.Patch();
 		joinTicketRequester = new JoinTicketRequester(ConnectWithJoinTicket, RejectJoinWithoutTicket);
 		joinRequestRouter = new JoinRequestRouter();
 		reconnectionCoordinator = new ReconnectionCoordinator();
@@ -66,6 +67,7 @@ public class ConnectionManager : MonoBehaviourSingleton<ConnectionManager>
 			NetworkManager.Singleton.OnClientStopped -= Client_OnClientStopped;
 			NetworkManager.Singleton.OnClientDisconnectCallback -= Client_OnClientDisconnect;
 		}
+		UnityTransportReceiveHarmonyPatch.Unpatch();
 		playerPresenceReporter.Dispose();
 		reconnectionCoordinator.Dispose();
 		joinRequestRouter.Dispose();

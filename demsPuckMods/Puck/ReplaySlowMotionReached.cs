@@ -1,1 +1,1 @@
-public readonly record struct ReplaySlowMotionReached(ReplaySlowMotion SlowMotion) : IServerEvent;
+public readonly record struct ReplaySlowMotionReached(SlowMotion SlowMotion) : IServerEvent;

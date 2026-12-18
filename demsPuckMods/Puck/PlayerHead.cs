@@ -4,9 +4,9 @@ using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 [ExecuteInEditMode]
-public class PlayerHead : MonoBehaviour
+public class PlayerHead : MonoBehaviour, IItemAssetSource
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PlayerHead");
 
 	[Header("References")]
@@ -21,6 +21,19 @@ public class PlayerHead : MonoBehaviour
 
 	[SerializeField]
 	private List<Beard> beards = new List<Beard>();
+
+	public IEnumerable<int> GetItemIds()
+	{
+		return (from flag in flags
+			where flag.IsDrawable
+			select flag.ID).Concat(from item in headgear
+			where item.IsDrawable
+			select item.ID).Concat(from mustache in mustaches
+			where mustache.IsDrawable
+			select mustache.ID).Concat(from beard in beards
+			where beard.IsDrawable
+			select beard.ID);
+	}
 
 	public void SetFlagID(int flagID)
 	{

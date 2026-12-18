@@ -4,16 +4,16 @@ using UnityEngine;
 
 public class SynchronizedObjectSnapshot
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SynchronizedObjectSnapshot");
 
 	private List<SynchronizedObject> objects = new List<SynchronizedObject>();
 
 	private List<Vector3> positions = new List<Vector3>();
 
-	private List<SynchronizedObjectData> data = new List<SynchronizedObjectData>();
+	private List<SynchronizedObjectDecodedData> decodedData = new List<SynchronizedObjectDecodedData>();
 
-	public int Count => data.Count;
+	public int Count => decodedData.Count;
 
 	public Vector3 GetPosition(int index)
 	{
@@ -32,14 +32,19 @@ public class SynchronizedObjectSnapshot
 
 	public SynchronizedObjectData GetData(int index)
 	{
-		return data[index];
+		return decodedData[index].Data;
+	}
+
+	public SynchronizedObjectDecodedData GetDecodedData(int index)
+	{
+		return decodedData[index];
 	}
 
 	public void Capture(SynchronizedObjectRegistry registry)
 	{
 		objects.Clear();
 		positions.Clear();
-		data.Clear();
+		decodedData.Clear();
 		IReadOnlyList<SynchronizedObject> readOnlyList = registry.Objects;
 		for (int i = 0; i < readOnlyList.Count; i++)
 		{
@@ -55,7 +60,7 @@ public class SynchronizedObjectSnapshot
 				SynchronizedObjectPose pose = synchronizedObject.GetPose();
 				objects.Add(synchronizedObject);
 				positions.Add(pose.Position);
-				data.Add(new SynchronizedObjectData(networkObjectId, pose.Position, pose.Rotation, pose.LinearVelocity, pose.AngularVelocity));
+				decodedData.Add(new SynchronizedObjectDecodedData(new SynchronizedObjectData(networkObjectId, pose.Position, pose.Rotation, pose.LinearVelocity, pose.AngularVelocity)));
 			}
 		}
 	}
@@ -64,6 +69,6 @@ public class SynchronizedObjectSnapshot
 	{
 		objects.Clear();
 		positions.Clear();
-		data.Clear();
+		decodedData.Clear();
 	}
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Unity.Netcode;
+using UnityEngine;
 
 public class InputLatencySimulator
 {
@@ -79,8 +80,8 @@ public class InputLatencySimulator
 
 	public void SendDue()
 	{
-		double appTime = TimeManager.AppTime;
-		while (delayedRpcs.Count > 0 && delayedRpcs.Peek().DueTime <= appTime)
+		double num = TimeManager.AppTime + (double)TimeManager.AppDeltaTime / 2.0;
+		while (delayedRpcs.Count > 0 && delayedRpcs.Peek().DueTime <= num)
 		{
 			delayedRpcs.Dequeue().Rpc();
 		}
@@ -112,8 +113,18 @@ public class InputLatencySimulator
 
 	private void Delay(Action rpc)
 	{
-		double num = (IsSimulating() ? ((double)SettingsManager.PracticeLatency / 1000.0) : 0.0);
+		double num = (IsSimulating() ? GetSimulatedDelay() : 0.0);
 		double dueTime = (lastDueTime = Math.Max(TimeManager.AppTime + num, lastDueTime));
 		delayedRpcs.Enqueue(new DelayedRpc(dueTime, rpc));
+	}
+
+	private double GetSimulatedDelay()
+	{
+		return Math.Max((double)SettingsManager.PracticeLatency / 1000.0 + GetNetworkBufferingDelay(), 0.0);
+	}
+
+	private static double GetNetworkBufferingDelay()
+	{
+		return (0f - SettingsUtils.GetTargetTimelinePositionFromNetworkBuffering(SettingsManager.NetworkBuffering)) * Time.fixedDeltaTime;
 	}
 }

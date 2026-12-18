@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 public class UIView : MonoBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIView");
 
 	private readonly EventListener eventListener = new EventListener();
@@ -44,6 +44,8 @@ public class UIView : MonoBehaviour
 	public virtual bool AllowsGameInputWhileCapturing => false;
 
 	public virtual bool ClaimsClick => false;
+
+	public virtual bool DimsScene => false;
 
 	public VisualElement View { get; private set; }
 

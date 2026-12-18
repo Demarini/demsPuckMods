@@ -6,7 +6,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class TCPServer
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TCPServer");
 
 	public SimpleTcpServer Server;

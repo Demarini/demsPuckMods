@@ -4,7 +4,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class Plugin : BasePlugin<BasePluginState>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Plugin");
 
 	public override string Id { get; }

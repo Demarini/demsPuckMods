@@ -29,10 +29,11 @@ public sealed class SlideFadeTransition : UITransition
 	{
 		float opacity = element.style.opacity.value;
 		Translate value = element.style.translate.value;
-		Vector2 offset = new Vector2(value.x.value, value.y.value);
+		Vector2 currentOffset = new Vector2(value.x.value, value.y.value);
+		bool isHidden = opacity <= 0f;
 		return TweenUtils.AnimateLinearly(0.2f, delegate(float progress)
 		{
-			Vector2 vector = offset * (1f - progress);
+			Vector2 vector = (isHidden ? getHiddenOffset() : currentOffset) * (1f - progress);
 			element.style.opacity = Mathf.Lerp(opacity, 1f, progress);
 			element.style.translate = new Translate(vector.x, vector.y);
 		});

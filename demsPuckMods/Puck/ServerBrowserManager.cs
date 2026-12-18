@@ -6,13 +6,13 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ServerBrowserManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ServerBrowserManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly BackgroundJob pingWave = new BackgroundJob(Logger);
 
 	public static void Initialize()

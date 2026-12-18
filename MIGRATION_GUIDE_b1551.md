@@ -202,3 +202,13 @@ PuckUtilities, FixChat, ServerNameInspector, FpsMeter, TestProject.
 
 ## Servers (historical, pre-release)
 Linode servers 1/2 were on b24731491 against the live backend. Dedicated servers on an outdated build are now refused by the backend and quit, so they must move to the new dedicated-server build (SteamCMD app 3481440) the moment the public branch flips, with every server-side mod (MOTD, PuckAIPractice, SceneryLoader) republished in `B1551/` layout first. New: server/game-mode config files get missing fields filled in and written back; a partial `phaseDurationMap` no longer crashes; `approvalTimeout` config option (8s default).
+
+## B1692 (2026-12-18, "Christmas update")
+
+Not cosmetic: Puck.dll grew 1.56 → 1.69 MB and the Unity engine assemblies changed too. New systems: `HolidayManager`/`HolidayDecoration`/`StringLights` (seasonal props in the level prefab, gated on `GlobalStateManager.Holiday`, never shown on dedicated servers), an item shop/catalog (`ItemCatalog*`, `Shop*`, `ItemModel*`, `UIItemReveal`), synchronized audio + a music player wired to `Level.MusicSpeakers`, and a `SynchronizedObjectRecord*` replay codec (`ReplaySlowMotion` → `Puck.Core.SlowMotion`).
+
+Mod impact (audit of every Harmony target and reflected member: all present):
+- `Server.FrameRate` → `Server.InputRate` (InputControl `StopControlPatch`). Only compile break.
+- SceneryLoader: holiday props and PA speakers survived the hangar name lists. `RemoveArena` now hides any `HolidayDecoration` in `level_default` (component match, so next holiday is covered), re-hides them one frame after `HolidayChanged`, and disables the renderers under each `Level.MusicSpeakers` ancestor named like a speaker while leaving the AudioSources alive so server music still plays.
+- Loader: a client on B1692 loads our `B1572` folders with only a warning (`"<id> has no B1692 directory, loading … B1572 instead"`); dedicated servers do the same. Republished with `B1692` folders anyway (`-NoLiveLayer`, the live layer is obsolete).
+- Servers: dedicated app build 27500815; the old 0x6 fix was not needed.

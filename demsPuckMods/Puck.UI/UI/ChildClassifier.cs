@@ -34,12 +34,17 @@ public class ChildClassifier : VisualElement
 
 	private List<VisualElement> GetChildren()
 	{
-		return Children().ToList();
+		return Children().Where(IsFlowChild).ToList();
 	}
 
 	private List<VisualElement> GetVisibleChildren()
 	{
-		return Children().ToList().FindAll((VisualElement child) => child.resolvedStyle.display == DisplayStyle.Flex);
+		return GetChildren().FindAll((VisualElement child) => child.resolvedStyle.display == DisplayStyle.Flex);
+	}
+
+	private static bool IsFlowChild(VisualElement child)
+	{
+		return !child.ClassListContains("layer");
 	}
 
 	private void SetFirstChild(VisualElement child)

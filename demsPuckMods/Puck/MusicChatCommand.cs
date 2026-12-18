@@ -22,23 +22,23 @@ public class MusicChatCommand
 		switch ((args.Length != 0) ? args[0].ToLower() : string.Empty)
 		{
 		case "list":
-			SendMusicTrackList(player);
+			SendSongList(player);
 			break;
 		case "play":
-			PlayMusicTrackByNeedle(player, string.Join(" ", args, 1, args.Length - 1));
+			PlaySongByNeedle(player, string.Join(" ", args, 1, args.Length - 1));
 			break;
 		case "seek":
-			SeekMusicTrack(player, (args.Length > 1) ? args[1] : string.Empty);
+			SeekSong(player, (args.Length > 1) ? args[1] : string.Empty);
 			break;
 		case "pause":
-			SetMusicPlaying(player, isPlaying: false, "paused the music");
+			PauseMusic(player);
 			break;
 		case "resume":
-			SetMusicPlaying(player, isPlaying: true, "resumed the music");
+			ResumeMusic(player);
 			break;
 		case "next":
-			audioManager.Session.Server_PlayNextTrack();
-			BroadcastMusicChange(player, "changed the music to " + audioManager.Session.TrackId);
+			audioManager.Session.Server_PlayNextSong();
+			BroadcastMusicChange(player, "changed the music to " + audioManager.Session.SongId);
 			break;
 		default:
 			chatManager.Server_SendErrorMessage("Usage: /music list | play <track> | seek <seconds|m:ss> | pause | resume | next", player.OwnerClientId);
@@ -46,7 +46,7 @@ public class MusicChatCommand
 		}
 	}
 
-	private void SendMusicTrackList(Player player)
+	private void SendSongList(Player player)
 	{
 		List<string> list = new List<string>();
 		foreach (Song song in audioManager.Library.Songs)
@@ -56,7 +56,7 @@ public class MusicChatCommand
 		chatManager.Server_SendChunkedChatMessage(list, "#b8b8b8", player.OwnerClientId);
 	}
 
-	private void PlayMusicTrackByNeedle(Player player, string needle)
+	private void PlaySongByNeedle(Player player, string needle)
 	{
 		if (string.IsNullOrWhiteSpace(needle))
 		{
@@ -74,35 +74,44 @@ public class MusicChatCommand
 			chatManager.Server_SendErrorMessage("More than one track matches " + needle, player.OwnerClientId);
 			return;
 		}
-		audioManager.Session.Server_PlayTrack(list[0].Id);
+		audioManager.Session.Server_PlaySong(list[0]);
 		BroadcastMusicChange(player, "changed the music to " + list[0].Id);
 	}
 
-	private void SeekMusicTrack(Player player, string positionArgument)
+	private void SeekSong(Player player, string positionArgument)
 	{
 		if (!TimeUtils.TryParseDuration(positionArgument, out var seconds))
 		{
 			chatManager.Server_SendErrorMessage("Usage: /music seek <seconds|m:ss>", player.OwnerClientId);
 		}
-		else if (HasMusicTrack(player))
+		else if (RequireSong(player))
 		{
 			audioManager.Session.Server_Seek(seconds);
 			BroadcastMusicChange(player, "moved the music to " + TimeUtils.FormatDuration(seconds));
 		}
 	}
 
-	private void SetMusicPlaying(Player player, bool isPlaying, string description)
+	private void PauseMusic(Player player)
 	{
-		if (HasMusicTrack(player))
+		if (RequireSong(player))
 		{
-			audioManager.Session.Server_SetPlaying(isPlaying);
-			BroadcastMusicChange(player, description);
+			audioManager.Session.Server_Hold();
+			BroadcastMusicChange(player, "paused the music");
 		}
 	}
 
-	private bool HasMusicTrack(Player player)
+	private void ResumeMusic(Player player)
 	{
-		if (!string.IsNullOrEmpty(audioManager.Session.TrackId))
+		if (RequireSong(player))
+		{
+			audioManager.Session.Server_SetPlaying(isPlaying: true);
+			BroadcastMusicChange(player, "resumed the music");
+		}
+	}
+
+	private bool RequireSong(Player player)
+	{
+		if (audioManager.Session.HasSong)
 		{
 			return true;
 		}

@@ -1,0 +1,1 @@
+public readonly record struct PlayerClaimOfferResponded(PlayerClaimOfferRequest Request, PlayerClaimOfferResponse Response);

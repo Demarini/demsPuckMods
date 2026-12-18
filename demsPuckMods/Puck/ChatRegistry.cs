@@ -6,11 +6,11 @@ using UnityEngine;
 
 public static class ChatRegistry
 {
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<ChatMessage> chatMessages = new List<ChatMessage>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		chatMessages.Clear();
 		OpenQuickChatCategory = null;
@@ -19,10 +19,10 @@ public static class ChatRegistry
 
 	public static IReadOnlyList<ChatMessage> ChatMessages => chatMessages;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static QuickChatCategory? OpenQuickChatCategory { get; private set; }
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static IReadOnlyList<QuickChat> OpenQuickChats { get; private set; } = Array.Empty<QuickChat>();
 
 	public static void Add(ChatMessage chatMessage)

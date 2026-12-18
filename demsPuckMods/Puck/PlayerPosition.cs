@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class PlayerPosition : NetworkBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PlayerPosition");
 
 	[Header("Settings")]

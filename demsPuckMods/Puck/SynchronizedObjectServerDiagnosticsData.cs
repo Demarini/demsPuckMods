@@ -4,13 +4,14 @@ public struct SynchronizedObjectServerDiagnosticsData
 
 	public SynchronizedObjectPlayerDiagnosticsData[] Players;
 
-	public string DescribeHeader()
+	public string[] Describe()
 	{
-		string text = "player".PadRight(24) + SynchronizedObjectPlayerDiagnosticsData.Column("default");
-		for (int i = 0; i < BandMinDistances.Length; i++)
+		DiagnosticsTable diagnosticsTable = new DiagnosticsTable("replication");
+		SynchronizedObjectPlayerDiagnosticsData[] players = Players;
+		foreach (SynchronizedObjectPlayerDiagnosticsData synchronizedObjectPlayerDiagnosticsData in players)
 		{
-			text += SynchronizedObjectPlayerDiagnosticsData.Column($"{BandMinDistances[i]} m");
+			synchronizedObjectPlayerDiagnosticsData.AddRow(diagnosticsTable, BandMinDistances);
 		}
-		return text + SynchronizedObjectPlayerDiagnosticsData.Column("culled") + SynchronizedObjectPlayerDiagnosticsData.Column("noOrigin");
+		return DiagnosticsTable.DescribeReport("Replication", diagnosticsTable);
 	}
 }

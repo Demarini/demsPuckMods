@@ -30,6 +30,8 @@ public class GameManager : NetworkBehaviourSingleton<GameManager>
 
 	public bool IsTicking => ticker.IsRunning;
 
+	public float SecondsUntilPhaseExpires => (float)Tick + ticker.SecondsUntilTick;
+
 	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
 	{
 		GameState.Reset();
@@ -91,6 +93,11 @@ public class GameManager : NetworkBehaviourSingleton<GameManager>
 		GlobalStateManager.GameState = newGameState;
 	}
 
+	public static float GetPhaseSeconds(int duration)
+	{
+		return (float)duration + 1f;
+	}
+
 	private void Server_Tick()
 	{
 		if (NetworkManager.Singleton.IsServer)
@@ -129,18 +136,18 @@ public class GameManager : NetworkBehaviourSingleton<GameManager>
 		}
 	}
 
-	public void Server_StartSlowMotion(float scale, float rampInSeconds, float holdSeconds, float rampOutSeconds, float audioPitchFloor = 1f, float cameraFovPunch = 0f)
+	public void Server_StartSlowMotion(SlowMotion slowMotion)
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			scale = Mathf.Clamp(scale, 0.01f, 1f);
-			TimeManager.StartSlowMotion(scale, rampInSeconds, holdSeconds, rampOutSeconds);
-			Server_NotifySlowMotionRpc(scale, rampInSeconds, holdSeconds, rampOutSeconds, audioPitchFloor, cameraFovPunch);
+			slowMotion.Scale = Mathf.Clamp(slowMotion.Scale, 0.01f, 1f);
+			TimeManager.StartSlowMotion(slowMotion);
+			Server_NotifySlowMotionRpc(slowMotion);
 		}
 	}
 
 	[Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
-	private void Server_NotifySlowMotionRpc(float scale, float rampInSeconds, float holdSeconds, float rampOutSeconds, float audioPitchFloor, float cameraFovPunch)
+	private void Server_NotifySlowMotionRpc(SlowMotion slowMotion)
 	{
 		NetworkManager networkManager = base.NetworkManager;
 		if ((object)networkManager == null || !networkManager.IsListening)
@@ -156,19 +163,14 @@ public class GameManager : NetworkBehaviourSingleton<GameManager>
 				DeferLocal = true
 			};
 			RpcParams rpcParams = default(RpcParams);
-			FastBufferWriter bufferWriter = __beginSendRpc(1445539067u, rpcParams, attributeParams, SendTo.Everyone, RpcDelivery.Reliable);
-			bufferWriter.WriteValueSafe(in scale, default(FastBufferWriter.ForPrimitives));
-			bufferWriter.WriteValueSafe(in rampInSeconds, default(FastBufferWriter.ForPrimitives));
-			bufferWriter.WriteValueSafe(in holdSeconds, default(FastBufferWriter.ForPrimitives));
-			bufferWriter.WriteValueSafe(in rampOutSeconds, default(FastBufferWriter.ForPrimitives));
-			bufferWriter.WriteValueSafe(in audioPitchFloor, default(FastBufferWriter.ForPrimitives));
-			bufferWriter.WriteValueSafe(in cameraFovPunch, default(FastBufferWriter.ForPrimitives));
-			__endSendRpc(ref bufferWriter, 1445539067u, rpcParams, attributeParams, SendTo.Everyone, RpcDelivery.Reliable);
+			FastBufferWriter bufferWriter = __beginSendRpc(4258291426u, rpcParams, attributeParams, SendTo.Everyone, RpcDelivery.Reliable);
+			bufferWriter.WriteValueSafe(in slowMotion, default(FastBufferWriter.ForNetworkSerializable));
+			__endSendRpc(ref bufferWriter, 4258291426u, rpcParams, attributeParams, SendTo.Everyone, RpcDelivery.Reliable);
 		}
 		if (__rpc_exec_stage == __RpcExecStage.Execute)
 		{
 			__rpc_exec_stage = __RpcExecStage.Send;
-			EventManager.Trigger(new SlowMotionStarted(scale, rampInSeconds, holdSeconds, rampOutSeconds, audioPitchFloor, cameraFovPunch));
+			EventManager.Trigger(new SlowMotionStarted(slowMotion));
 		}
 	}
 
@@ -295,8 +297,7 @@ public class GameManager : NetworkBehaviourSingleton<GameManager>
 
 	private void OnReplaySlowMotionReached(ReplaySlowMotionReached message)
 	{
-		ReplaySlowMotion slowMotion = message.SlowMotion;
-		Server_StartSlowMotion(slowMotion.Scale, slowMotion.RampInSeconds, slowMotion.HoldSeconds, slowMotion.RampOutSeconds, slowMotion.AudioPitchFloor, slowMotion.CameraFovPunch);
+		Server_StartSlowMotion(message.SlowMotion);
 	}
 
 	private void OnReplayCellyCamReached(ReplayCellyCamReached message)
@@ -323,26 +324,21 @@ public class GameManager : NetworkBehaviourSingleton<GameManager>
 
 	protected override void __initializeRpcs()
 	{
-		__registerRpc(1445539067u, __rpc_handler_1445539067, "Server_NotifySlowMotionRpc", RpcInvokePermission.Server);
+		__registerRpc(4258291426u, __rpc_handler_4258291426, "Server_NotifySlowMotionRpc", RpcInvokePermission.Server);
 		__registerRpc(3581845443u, __rpc_handler_3581845443, "Server_NotifyReplayCellyCamRpc", RpcInvokePermission.Server);
 		__registerRpc(2324051025u, __rpc_handler_2324051025, "Server_NotifySlowMotionStopRpc", RpcInvokePermission.Server);
 		__registerRpc(1809670267u, __rpc_handler_1809670267, "Server_NotifyGoalScoredRpc", RpcInvokePermission.Server);
 		base.__initializeRpcs();
 	}
 
-	private static void __rpc_handler_1445539067(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	private static void __rpc_handler_4258291426(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
 		if ((object)networkManager != null && networkManager.IsListening)
 		{
-			reader.ReadValueSafe(out float value, default(FastBufferWriter.ForPrimitives));
-			reader.ReadValueSafe(out float value2, default(FastBufferWriter.ForPrimitives));
-			reader.ReadValueSafe(out float value3, default(FastBufferWriter.ForPrimitives));
-			reader.ReadValueSafe(out float value4, default(FastBufferWriter.ForPrimitives));
-			reader.ReadValueSafe(out float value5, default(FastBufferWriter.ForPrimitives));
-			reader.ReadValueSafe(out float value6, default(FastBufferWriter.ForPrimitives));
+			reader.ReadValueSafe(out SlowMotion value, default(FastBufferWriter.ForNetworkSerializable));
 			target.__rpc_exec_stage = __RpcExecStage.Execute;
-			((GameManager)target).Server_NotifySlowMotionRpc(value, value2, value3, value4, value5, value6);
+			((GameManager)target).Server_NotifySlowMotionRpc(value);
 			target.__rpc_exec_stage = __RpcExecStage.Send;
 		}
 	}

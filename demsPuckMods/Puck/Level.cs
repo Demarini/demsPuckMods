@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class Level : NetworkBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Level");
 
 	private readonly EventListener eventListener = new EventListener();

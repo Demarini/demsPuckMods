@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class AdminManager : MonoBehaviourSingleton<AdminManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("AdminManager");
 
 	private readonly EventListener eventListener = new EventListener();

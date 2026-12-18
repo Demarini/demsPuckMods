@@ -6,7 +6,7 @@ public class MatchStatistics
 {
 	private readonly record struct GoalRecord(PlayerTeam Team, PlayerSnapshot? Scorer);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MatchStatistics");
 
 	private readonly GameManager gameManager;
@@ -213,12 +213,11 @@ public class MatchStatistics
 
 	private void RecordGoalAgainst(PlayerTeam byTeam)
 	{
-		PlayerTeam? opposingTeam = PlayerUtils.GetOpposingTeam(byTeam);
 		IReadOnlyList<Player> players = PlayerRegistry.GetPlayers();
 		for (int i = 0; i < players.Count; i++)
 		{
 			Player player = players[i];
-			if (player.Team == opposingTeam && player.Role == PlayerRole.Goalie && IsOnIce(player))
+			if (PlayerUtils.IsOpposingGoalie(player, byTeam) && IsOnIce(player))
 			{
 				PlayerSnapshot playerSnapshot = PlayerSnapshot.From(player);
 				Logger.Info("Goal against " + PlayerSnapshot.Describe(playerSnapshot));

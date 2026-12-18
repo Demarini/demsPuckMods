@@ -2,7 +2,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class WhitelistManager : MonoBehaviourSingleton<WhitelistManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("WhitelistManager");
 
 	private readonly EventListener eventListener = new EventListener();

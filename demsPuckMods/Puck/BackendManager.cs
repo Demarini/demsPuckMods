@@ -7,57 +7,57 @@ using UnityEngine;
 
 public static class BackendManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("BackendManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, int> matchmakingPoolTeamSizes = new Dictionary<string, int>
 	{
 		{ "3v3", 3 },
 		{ "5v5", 5 }
 	};
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static string[] preferredMatchmakingPoolIds = Array.Empty<string>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static string[] selectedMatchmakingPoolIds = Array.Empty<string>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static SecondTicker matchingTicker = new SecondTicker(Clock.Real);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static int? lastKnownMmr;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ServerAuthenticateRequest pendingServerAuthenticateRequest;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static SecondTicker matchJoinTimeoutTicker = new SecondTicker(Clock.Real);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static SecondTicker cooldownTicker = new SecondTicker(Clock.Real);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Debouncer maxMatchmakingPingDebouncer = new Debouncer(1f, Clock.App);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Freshness playerStatisticsFreshness = new Freshness();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static SecondTicker playerStatisticsTicker = new SecondTicker(Clock.Real);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Backoff playerStatisticsRetry = new Backoff();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly HashSet<string> playerStatisticsWatchers = new HashSet<string>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		preferredMatchmakingPoolIds = Array.Empty<string>();
 		selectedMatchmakingPoolIds = Array.Empty<string>();
@@ -77,12 +77,12 @@ public static class BackendManager
 
 	public static bool IsMatchingTickerRunning => matchingTicker.IsRunning;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static int MatchingTick { get; private set; }
 
 	public static bool IsMatchJoinTimeoutTickerRunning => matchJoinTimeoutTicker.IsRunning;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static int MatchJoinTimeoutTick { get; private set; }
 
 	public static IReadOnlyList<string> SelectedMatchmakingPoolIds => selectedMatchmakingPoolIds;
@@ -103,6 +103,7 @@ public static class BackendManager
 		eventListener.Subscribe<MatchmakingStopRequested>(OnMatchmakingStopRequested);
 		eventListener.Subscribe<MatchmakingPoolSelectionRequested>(OnMatchmakingPoolSelectionRequested);
 		eventListener.Subscribe<IdentityChangeRequested>(OnIdentityChangeRequested);
+		eventListener.Subscribe<ItemClaimRequested>(OnItemClaimRequested);
 		eventListener.Subscribe<ItemPurchaseRequested>(OnItemPurchaseRequested);
 		eventListener.Subscribe<MicroTxnAuthorizationResponse>(OnMicroTxnAuthorizationResponse);
 		eventListener.Subscribe<BackendDisconnected>(OnBackendDisconnected);
@@ -528,9 +529,17 @@ public static class BackendManager
 		});
 	}
 
+	private static void OnItemClaimRequested(ItemClaimRequested message)
+	{
+		BackendTransportManager.Send(new PlayerClaimOfferRequest
+		{
+			offerId = message.Offer.id
+		});
+	}
+
 	private static void OnItemPurchaseRequested(ItemPurchaseRequested message)
 	{
-		EventManager.Trigger(new TransactionStarting(message.Item.id));
+		EventManager.Trigger(new TransactionStarting(message.Offer.id));
 		if (!SteamIntegrationManager.IsOverlayEnabled)
 		{
 			EventManager.Trigger(new TransactionStartFailed("Steam overlay disabled"));
@@ -538,7 +547,7 @@ public static class BackendManager
 		}
 		BackendTransportManager.Send(new PlayerStartTransactionRequest
 		{
-			itemId = message.Item.id
+			offerId = message.Offer.id
 		});
 	}
 

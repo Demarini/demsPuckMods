@@ -29,6 +29,10 @@ public class UIMods : UIView
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Mods;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	public override bool DimsScene => true;
+
 	protected override void Initialize()
 	{
 		mods = base.View.Q<Window>("Mods");
@@ -69,7 +73,8 @@ public class UIMods : UIView
 		mod.HasFiles = true;
 		mod.IsCompatible = plugin.IsCompatible;
 		mod.CanToggle = plugin.HasAssembly;
-		mod.IsEnabled = plugin.IsEnabled;
+		mod.IsEnabled = plugin.IsEnabled || plugin.HasEnableFailed;
+		mod.EnableError = plugin.EnableError;
 		ModPreview modPreview = row.Q<ModPreview>();
 		modPreview.IsLinkEnabled = false;
 		modPreview.LinkText = plugin.Id;
@@ -100,7 +105,8 @@ public class UIMods : UIView
 		mod2.HasFiles = mod.HasLocalFiles;
 		mod2.IsCompatible = mod.IsCompatible;
 		mod2.CanToggle = mod.HasAssembly;
-		mod2.IsEnabled = mod.IsEnabled;
+		mod2.IsEnabled = mod.IsEnabled || mod.HasEnableFailed;
+		mod2.EnableError = mod.EnableError;
 		ModPreview modPreview = row.Q<ModPreview>();
 		modPreview.LinkText = mod.SteamWorkshopItem?.Details?.Title ?? mod.Id;
 		modPreview.IsStatisticsVisible = mod.SteamWorkshopItem?.Details != null;

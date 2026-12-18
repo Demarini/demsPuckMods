@@ -39,7 +39,7 @@ public class UIOverlays : UIView
 		ClearOverlays();
 		if (GlobalStateManager.PlayerState.PlayerData == null)
 		{
-			ShowOverlay("loading", requiresSpinner: true, fadeIn: false, fadeOut: true);
+			ShowOverlay("loading", requiresSpinner: true);
 		}
 	}
 
@@ -57,7 +57,7 @@ public class UIOverlays : UIView
 		{
 			if (shouldShow)
 			{
-				ShowOverlay(identifier, requiresSpinner: true, fadeIn: false, fadeOut: true);
+				ShowOverlay(identifier, requiresSpinner: true);
 			}
 			else
 			{
@@ -142,12 +142,12 @@ public class UIOverlays : UIView
 		return num * num * (3f - 2f * num);
 	}
 
-	private void ShowOverlay(string identifier, bool requiresSpinner = false, bool fadeIn = false, bool fadeOut = false, float fadeTime = 0.25f, bool autoHide = false, float hideTimeout = 0.25f)
+	private void ShowOverlay(string identifier, bool requiresSpinner = false)
 	{
 		Overlay overlay;
 		if (!identifierOverlaysMap.ContainsKey(identifier))
 		{
-			overlay = new Overlay(overlayAsset.Instantiate(), identifier, requiresSpinner);
+			overlay = new Overlay(overlayAsset.Instantiate(), identifier, null, FadeTransition.Default, requiresSpinner);
 			Overlay overlay2 = overlay;
 			overlay2.Hidden = (Action)Delegate.Combine(overlay2.Hidden, (Action)delegate
 			{
@@ -162,11 +162,6 @@ public class UIOverlays : UIView
 		{
 			overlay = identifierOverlaysMap[identifier];
 		}
-		overlay.FadeIn = fadeIn;
-		overlay.FadeOut = fadeOut;
-		overlay.FadeTime = fadeTime;
-		overlay.AutoHide = autoHide;
-		overlay.HideTimeout = hideTimeout;
 		overlay.Show();
 	}
 
@@ -201,7 +196,7 @@ public class UIOverlays : UIView
 
 	private void OnGoalScored(GoalScored message)
 	{
-		FlashScreen(PlayerUtils.GetTeamColor(message.ByTeam), 0.4f, 0.08f, 0.28f, 0.42f);
+		FlashScreen(PlayerUtils.GetTeamColor(message.ByTeam), 0.4f, GameplayConstants.GOAL_SLOW_MOTION.RampInSeconds, GameplayConstants.GOAL_SLOW_MOTION.HoldSeconds, GameplayConstants.GOAL_SLOW_MOTION.RampOutSeconds);
 	}
 
 	private void OnBaseCameraEnabled(BaseCameraEnabled message)
@@ -211,7 +206,7 @@ public class UIOverlays : UIView
 
 	private void OnBaseCameraDisabled(BaseCameraDisabled message)
 	{
-		ShowOverlay("camera", requiresSpinner: false, fadeIn: false, fadeOut: true);
+		ShowOverlay("camera");
 	}
 
 	private void OnPlayerDataChanged(PlayerDataChanged message)

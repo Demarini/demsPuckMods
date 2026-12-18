@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 public class ShotTracker
 {
@@ -15,6 +16,8 @@ public class ShotTracker
 		public bool IsStopSave;
 
 		public PlayerSnapshot? LastStickToucher;
+
+		public PlayerSnapshot? GoalieOnPuckSinceSave;
 	}
 
 	private readonly MatchStatistics statistics;
@@ -52,17 +55,13 @@ public class ShotTracker
 			StartShot(orAddShot, orAddShot.LastStickToucher.Value, isOnTarget: true);
 		}
 		ResolvePendingStop(puck, orAddShot, toucher);
-		bool flag = TryStopShot(orAddShot, toucher);
-		if (!flag)
+		if (!TryStopShot(orAddShot, toucher))
 		{
 			ResolvePendingShot(orAddShot, toucher);
 		}
 		if (isStick)
 		{
 			orAddShot.LastStickToucher = toucher;
-		}
-		if (isStick || flag)
-		{
 			orAddShot.IsInFlight = false;
 		}
 	}
@@ -79,6 +78,23 @@ public class ShotTracker
 			{
 				value.IsInFlight = false;
 			}
+		}
+	}
+
+	public void HandleReleaseOntoGoalie(Puck puck, PuckRelease release, PlayerSnapshot goalie)
+	{
+		if (shots.TryGetValue(puck, out var value) && !IsOnPuckSinceSave(value, goalie))
+		{
+			StartShot(value, release.Releaser, isOnTarget: true);
+			TryStopShot(value, goalie);
+		}
+	}
+
+	public void HandlePuckOffPlayer(Puck puck, PlayerSnapshot player)
+	{
+		if (shots.TryGetValue(puck, out var value) && IsOnPuckSinceSave(value, player))
+		{
+			value.GoalieOnPuckSinceSave = null;
 		}
 	}
 
@@ -166,7 +182,7 @@ public class ShotTracker
 		PlayerSnapshot valueOrDefault = pendingShooter.GetValueOrDefault();
 		if (shot.Stopper.HasValue)
 		{
-			if (!IsThreateningGoal(puck, valueOrDefault))
+			if (!IsHeadingIntoGoal(puck, valueOrDefault.Team, puck.Rigidbody.linearVelocity))
 			{
 				ConfirmStop(shot);
 			}
@@ -234,8 +250,14 @@ public class ShotTracker
 				{
 					return false;
 				}
+				shot.IsInFlight = false;
 				shot.Stopper = toucher;
 				shot.IsStopSave = toucher.Role == PlayerRole.Goalie && shot.IsOnTarget;
+				if (shot.IsStopSave)
+				{
+					shot.GoalieOnPuckSinceSave = toucher;
+					shot.LastStickToucher = null;
+				}
 				return true;
 			}
 		}
@@ -316,7 +338,7 @@ public class ShotTracker
 
 	private static bool IsUnreleasedShotAtGoalie(Puck puck, Shot shot, PlayerSnapshot toucher)
 	{
-		if (toucher.Role != PlayerRole.Goalie || shot.IsInFlight)
+		if (toucher.Role != PlayerRole.Goalie || shot.IsInFlight || IsOnPuckSinceSave(shot, toucher))
 		{
 			return false;
 		}
@@ -326,29 +348,34 @@ public class ShotTracker
 			PlayerSnapshot valueOrDefault = lastStickToucher.GetValueOrDefault();
 			if (valueOrDefault.Team != toucher.Team)
 			{
-				return IsHeadingIntoGoal(puck, valueOrDefault.Team);
+				return IsHeadingIntoGoal(puck, valueOrDefault.Team, puck.VelocityBeforeCollisions);
 			}
 		}
 		return false;
 	}
 
+	private static bool IsOnPuckSinceSave(Shot shot, PlayerSnapshot player)
+	{
+		return shot.GoalieOnPuckSinceSave?.SteamId == player.SteamId;
+	}
+
 	private static bool IsDeflectedTowardGoal(Puck puck, Shot shot, PlayerSnapshot stopper, PlayerSnapshot toucher)
 	{
-		if (stopper.Role == PlayerRole.Goalie || toucher.Team != stopper.Team)
+		if (toucher.Team != stopper.Team)
 		{
 			return false;
 		}
 		PlayerSnapshot? pendingShooter = shot.PendingShooter;
 		if (pendingShooter.HasValue)
 		{
-			return IsHeadingIntoGoal(puck, pendingShooter.GetValueOrDefault().Team);
+			return IsHeadingIntoGoal(puck, pendingShooter.GetValueOrDefault().Team, puck.VelocityBeforeCollisions);
 		}
 		return false;
 	}
 
-	private static bool IsHeadingIntoGoal(Puck puck, PlayerTeam shootingTeam)
+	private static bool IsHeadingIntoGoal(Puck puck, PlayerTeam shootingTeam, Vector3 velocity)
 	{
-		PuckTrajectory trajectory = puck.PredictTrajectory(puck.transform.position, puck.VelocityBeforeCollisions);
+		PuckTrajectory trajectory = puck.PredictTrajectory(puck.transform.position, velocity);
 		return PuckReleaseClassifier.IsOnTarget(shootingTeam, trajectory);
 	}
 

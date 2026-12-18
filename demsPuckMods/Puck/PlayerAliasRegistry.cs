@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Unity.Scripting.LifecycleManagement;
@@ -6,11 +5,11 @@ using UnityEngine;
 
 public static class PlayerAliasRegistry
 {
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly Dictionary<string, int> steamIdAliasNumberMap = new Dictionary<string, int>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		steamIdAliasNumberMap.Clear();
 	}, "PlayerAliasRegistry");

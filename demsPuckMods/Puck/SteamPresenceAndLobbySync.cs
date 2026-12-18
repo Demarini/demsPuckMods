@@ -4,10 +4,10 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class SteamPresenceAndLobbySync
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, Tween> friendInviteCooldowns = new Dictionary<string, Tween>();
 
 	public static void Initialize()

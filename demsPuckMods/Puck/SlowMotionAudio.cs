@@ -18,12 +18,12 @@ public class SlowMotionAudio
 		this.mixer = mixer;
 	}
 
-	public void Start(SlowMotionStarted slowMotion)
+	public void Start(SlowMotion slowMotion)
 	{
 		targetScale = slowMotion.Scale;
 		pitchFloor = slowMotion.AudioPitchFloor;
 		sequence?.Kill();
-		sequence = TweenUtils.RampHoldRamp(scale, slowMotion.Scale, 1f, slowMotion.RampInSeconds, slowMotion.HoldSeconds, slowMotion.RampOutSeconds, Ease.InQuad, Ease.OutQuad, ApplyScale).SetClock(Clock.App).SetTarget(this);
+		sequence = slowMotion.RampScale(scale, ApplyScale).SetClock(Clock.App).SetTarget(this);
 		sequence.OnComplete(delegate
 		{
 			ApplyScale(1f);

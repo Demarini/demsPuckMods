@@ -103,6 +103,22 @@ public class PlayerInput : NetworkBehaviour
 
 	private float tickAccumulator;
 
+	private bool isLookHeld;
+
+	private bool isTrackHeld;
+
+	private bool hasLatestLookAngle;
+
+	private short latestLookAngleX;
+
+	private short latestLookAngleY;
+
+	private ushort lookAngleSequence;
+
+	private bool hasAppliedLookAngle;
+
+	private ushort appliedLookAngleSequence;
+
 	private InputLatencySimulator latencySimulator;
 
 	[HideInInspector]
@@ -133,6 +149,18 @@ public class PlayerInput : NetworkBehaviour
 		set
 		{
 			initialLookAngle = new Vector3(value, 0f, 0f);
+		}
+	}
+
+	private bool IsLookAngleRelayed
+	{
+		get
+		{
+			if (!isLookHeld)
+			{
+				return isTrackHeld;
+			}
+			return true;
 		}
 	}
 
@@ -207,7 +235,7 @@ public class PlayerInput : NetworkBehaviour
 		{
 			return;
 		}
-		tickAccumulator += Time.deltaTime * (float)GlobalStateManager.Server.FrameRate;
+		tickAccumulator += Time.deltaTime * (float)GlobalStateManager.Server.InputRate;
 		if (tickAccumulator >= 1f)
 		{
 			while (tickAccumulator >= 1f)
@@ -510,7 +538,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_MoveInputRpc(x, y, base.RpcTarget.Everyone);
+				Server_MoveInputRpc(x, y, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -573,7 +601,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if ((rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L) && playerBodyId == GetPlayerBodyId())
 			{
-				Server_RaycastOriginAngleInputRpc(x, y, base.RpcTarget.Everyone);
+				Server_RaycastOriginAngleInputRpc(x, y, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -631,18 +659,29 @@ public class PlayerInput : NetworkBehaviour
 			BytePacker.WriteValueBitPacked(bufferWriter, y);
 			__endSendRpc(ref bufferWriter, 2301322626u, rpcParams, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
 		}
-		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
 		{
-			__rpc_exec_stage = __RpcExecStage.Send;
-			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
+			return;
+		}
+		__rpc_exec_stage = __RpcExecStage.Send;
+		if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
+		{
+			latestLookAngleX = x;
+			latestLookAngleY = y;
+			hasLatestLookAngle = true;
+			if (IsLookAngleRelayed)
 			{
-				Server_LookAngleInputRpc(x, y, base.RpcTarget.Everyone);
+				Server_LookAngleInputRpc(x, y, ++lookAngleSequence, base.IsOwnedByServer ? base.RpcTarget.Everyone : base.RpcTarget.NotOwner);
+			}
+			else
+			{
+				Server_LookAngleInputRpc(x, y, lookAngleSequence, base.RpcTarget.Server);
 			}
 		}
 	}
 
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true, Delivery = RpcDelivery.Unreliable)]
-	public void Server_LookAngleInputRpc(short x, short y, RpcParams rpcParams = default(RpcParams))
+	public void Server_LookAngleInputRpc(short x, short y, ushort sequence, RpcParams rpcParams = default(RpcParams))
 	{
 		NetworkManager networkManager = base.NetworkManager;
 		if ((object)networkManager == null || !networkManager.IsListening)
@@ -658,17 +697,45 @@ public class PlayerInput : NetworkBehaviour
 				DeferLocal = true,
 				Delivery = RpcDelivery.Unreliable
 			};
-			FastBufferWriter bufferWriter = __beginSendRpc(1047632353u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
+			FastBufferWriter bufferWriter = __beginSendRpc(795176440u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
 			BytePacker.WriteValueBitPacked(bufferWriter, x);
 			BytePacker.WriteValueBitPacked(bufferWriter, y);
-			__endSendRpc(ref bufferWriter, 1047632353u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
+			BytePacker.WriteValueBitPacked(bufferWriter, sequence);
+			__endSendRpc(ref bufferWriter, 795176440u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
 		}
 		if (__rpc_exec_stage == __RpcExecStage.Execute)
 		{
 			__rpc_exec_stage = __RpcExecStage.Send;
-			Vector2 value = new Vector2(NetworkUtils.DecompressShortToFloat(x, minimumLookAngle.x, maximumLookAngle.x), NetworkUtils.DecompressShortToFloat(y, minimumLookAngle.y, maximumLookAngle.y));
-			value = VectorMath.Vector2Clamp(value, minimumLookAngle, maximumLookAngle);
-			LookAngleInput.ServerValue = value;
+			ApplyLookAngleInput(x, y, sequence);
+		}
+	}
+
+	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, DeferLocal = true)]
+	public void Server_ReliableLookAngleInputRpc(short x, short y, ushort sequence, RpcParams rpcParams = default(RpcParams))
+	{
+		NetworkManager networkManager = base.NetworkManager;
+		if ((object)networkManager == null || !networkManager.IsListening)
+		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
+			return;
+		}
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
+		{
+			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
+			{
+				InvokePermission = RpcInvokePermission.Server,
+				DeferLocal = true
+			};
+			FastBufferWriter bufferWriter = __beginSendRpc(2774638121u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
+			BytePacker.WriteValueBitPacked(bufferWriter, x);
+			BytePacker.WriteValueBitPacked(bufferWriter, y);
+			BytePacker.WriteValueBitPacked(bufferWriter, sequence);
+			__endSendRpc(ref bufferWriter, 2774638121u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
+		}
+		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		{
+			__rpc_exec_stage = __RpcExecStage.Send;
+			ApplyLookAngleInput(x, y, sequence);
 		}
 	}
 
@@ -754,7 +821,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_SlideInputRpc(value, base.RpcTarget.Everyone);
+				Server_SlideInputRpc(value, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -811,7 +878,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_SprintInputRpc(value, base.RpcTarget.Everyone);
+				Server_SprintInputRpc(value, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -863,13 +930,20 @@ public class PlayerInput : NetworkBehaviour
 			bufferWriter.WriteValueSafe(in value, default(FastBufferWriter.ForPrimitives));
 			__endSendRpc(ref bufferWriter, 3231418942u, rpcParams, attributeParams, SendTo.Server, RpcDelivery.Reliable);
 		}
-		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
 		{
-			__rpc_exec_stage = __RpcExecStage.Send;
-			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
+			return;
+		}
+		__rpc_exec_stage = __RpcExecStage.Send;
+		if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
+		{
+			bool isLookAngleRelayed = IsLookAngleRelayed;
+			isTrackHeld = value;
+			if (!isLookAngleRelayed && IsLookAngleRelayed)
 			{
-				Server_TrackInputRpc(value, base.RpcTarget.Everyone);
+				Server_RelayLatestLookAngle();
 			}
+			Server_TrackInputRpc(value, base.RpcTarget.Everyone);
 		}
 	}
 
@@ -920,13 +994,20 @@ public class PlayerInput : NetworkBehaviour
 			bufferWriter.WriteValueSafe(in value, default(FastBufferWriter.ForPrimitives));
 			__endSendRpc(ref bufferWriter, 894150284u, rpcParams, attributeParams, SendTo.Server, RpcDelivery.Reliable);
 		}
-		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
 		{
-			__rpc_exec_stage = __RpcExecStage.Send;
-			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
+			return;
+		}
+		__rpc_exec_stage = __RpcExecStage.Send;
+		if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
+		{
+			bool isLookAngleRelayed = IsLookAngleRelayed;
+			isLookHeld = value;
+			if (!isLookAngleRelayed && IsLookAngleRelayed)
 			{
-				Server_LookInputRpc(value, base.RpcTarget.Everyone);
+				Server_RelayLatestLookAngle();
 			}
+			Server_LookInputRpc(value, base.RpcTarget.Everyone);
 		}
 	}
 
@@ -1162,7 +1243,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_ExtendLeftInputRpc(value, base.RpcTarget.Everyone);
+				Server_ExtendLeftInputRpc(value, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -1219,7 +1300,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_ExtendRightInputRpc(value, base.RpcTarget.Everyone);
+				Server_ExtendRightInputRpc(value, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -1276,7 +1357,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_LateralLeftInputRpc(value, base.RpcTarget.Everyone);
+				Server_LateralLeftInputRpc(value, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -1333,7 +1414,7 @@ public class PlayerInput : NetworkBehaviour
 			__rpc_exec_stage = __RpcExecStage.Send;
 			if (rpcParams.Receive.SenderClientId == base.OwnerClientId || rpcParams.Receive.SenderClientId == 0L)
 			{
-				Server_LateralRightInputRpc(value, base.RpcTarget.Everyone);
+				Server_LateralRightInputRpc(value, base.RpcTarget.Server);
 			}
 		}
 	}
@@ -1427,19 +1508,30 @@ public class PlayerInput : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			Server_MoveInputRpc(NetworkUtils.CompressFloatToShort(MoveInput.ServerValue.x, -1f, 1f), NetworkUtils.CompressFloatToShort(MoveInput.ServerValue.y, -1f, 1f), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_RaycastOriginAngleInputRpc(NetworkUtils.CompressFloatToShort(StickRaycastOriginAngleInput.ServerValue.x, minimumStickRaycastOriginAngle.x, maximumStickRaycastOriginAngle.x), NetworkUtils.CompressFloatToShort(StickRaycastOriginAngleInput.ServerValue.y, minimumStickRaycastOriginAngle.y, maximumStickRaycastOriginAngle.y), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_LookAngleInputRpc(NetworkUtils.CompressFloatToShort(LookAngleInput.ServerValue.x, minimumLookAngle.x, maximumLookAngle.x), NetworkUtils.CompressFloatToShort(LookAngleInput.ServerValue.y, minimumLookAngle.y, maximumLookAngle.y), base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
+			Server_ReliableLookAngleInputRpc(NetworkUtils.CompressFloatToShort(LookAngleInput.ServerValue.x, minimumLookAngle.x, maximumLookAngle.x), NetworkUtils.CompressFloatToShort(LookAngleInput.ServerValue.y, minimumLookAngle.y, maximumLookAngle.y), lookAngleSequence, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 			Server_BladeAngleInputRpc(BladeAngleInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_SlideInputRpc(SlideInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_SprintInputRpc(SprintInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 			Server_TrackInputRpc(TrackInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 			Server_LookInputRpc(LookInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_ExtendLeftInputRpc(ExtendLeftInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_ExtendRightInputRpc(ExtendRightInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_LateralLeftInputRpc(LateralLeftInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
-			Server_LateralRightInputRpc(LateralRightInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
 			Server_TalkInputRpc(TalkInput.ServerValue, base.RpcTarget.Single(clientId, RpcTargetUse.Persistent));
+		}
+	}
+
+	private void Server_RelayLatestLookAngle()
+	{
+		short x = (hasLatestLookAngle ? latestLookAngleX : NetworkUtils.CompressFloatToShort(LookAngleInput.ServerValue.x, minimumLookAngle.x, maximumLookAngle.x));
+		short y = (hasLatestLookAngle ? latestLookAngleY : NetworkUtils.CompressFloatToShort(LookAngleInput.ServerValue.y, minimumLookAngle.y, maximumLookAngle.y));
+		Server_ReliableLookAngleInputRpc(x, y, ++lookAngleSequence, base.IsOwnedByServer ? base.RpcTarget.NotServer : base.RpcTarget.NotOwner);
+	}
+
+	private void ApplyLookAngleInput(short x, short y, ushort sequence)
+	{
+		if (!hasAppliedLookAngle || !NetworkUtils.IsNewerSequence(appliedLookAngleSequence, sequence))
+		{
+			appliedLookAngleSequence = sequence;
+			hasAppliedLookAngle = true;
+			Vector2 value = new Vector2(NetworkUtils.DecompressShortToFloat(x, minimumLookAngle.x, maximumLookAngle.x), NetworkUtils.DecompressShortToFloat(y, minimumLookAngle.y, maximumLookAngle.y));
+			value = VectorMath.Vector2Clamp(value, minimumLookAngle, maximumLookAngle);
+			LookAngleInput.ServerValue = value;
 		}
 	}
 
@@ -1492,7 +1584,8 @@ public class PlayerInput : NetworkBehaviour
 		__registerRpc(3329631766u, __rpc_handler_3329631766, "Client_RaycastOriginAngleInputRpc", RpcInvokePermission.Everyone);
 		__registerRpc(3031376689u, __rpc_handler_3031376689, "Server_RaycastOriginAngleInputRpc", RpcInvokePermission.Server);
 		__registerRpc(2301322626u, __rpc_handler_2301322626, "Client_LookAngleInputRpc", RpcInvokePermission.Everyone);
-		__registerRpc(1047632353u, __rpc_handler_1047632353, "Server_LookAngleInputRpc", RpcInvokePermission.Server);
+		__registerRpc(795176440u, __rpc_handler_795176440, "Server_LookAngleInputRpc", RpcInvokePermission.Server);
+		__registerRpc(2774638121u, __rpc_handler_2774638121, "Server_ReliableLookAngleInputRpc", RpcInvokePermission.Server);
 		__registerRpc(4018011136u, __rpc_handler_4018011136, "Client_BladeAngleInputRpc", RpcInvokePermission.Everyone);
 		__registerRpc(817646686u, __rpc_handler_817646686, "Server_BladeAngleInputRpc", RpcInvokePermission.Server);
 		__registerRpc(3775351339u, __rpc_handler_3775351339, "Client_SlideInputRpc", RpcInvokePermission.Everyone);
@@ -1593,16 +1686,32 @@ public class PlayerInput : NetworkBehaviour
 		}
 	}
 
-	private static void __rpc_handler_1047632353(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	private static void __rpc_handler_795176440(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
 		if ((object)networkManager != null && networkManager.IsListening)
 		{
 			ByteUnpacker.ReadValueBitPacked(reader, out short value);
 			ByteUnpacker.ReadValueBitPacked(reader, out short value2);
+			ByteUnpacker.ReadValueBitPacked(reader, out ushort value3);
 			RpcParams ext = rpcParams.Ext;
 			target.__rpc_exec_stage = __RpcExecStage.Execute;
-			((PlayerInput)target).Server_LookAngleInputRpc(value, value2, ext);
+			((PlayerInput)target).Server_LookAngleInputRpc(value, value2, value3, ext);
+			target.__rpc_exec_stage = __RpcExecStage.Send;
+		}
+	}
+
+	private static void __rpc_handler_2774638121(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	{
+		NetworkManager networkManager = target.NetworkManager;
+		if ((object)networkManager != null && networkManager.IsListening)
+		{
+			ByteUnpacker.ReadValueBitPacked(reader, out short value);
+			ByteUnpacker.ReadValueBitPacked(reader, out short value2);
+			ByteUnpacker.ReadValueBitPacked(reader, out ushort value3);
+			RpcParams ext = rpcParams.Ext;
+			target.__rpc_exec_stage = __RpcExecStage.Execute;
+			((PlayerInput)target).Server_ReliableLookAngleInputRpc(value, value2, value3, ext);
 			target.__rpc_exec_stage = __RpcExecStage.Send;
 		}
 	}

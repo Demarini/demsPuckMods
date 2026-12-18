@@ -7,25 +7,25 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(AudioSource), typeof(UIManager))]
 public class UISoundPlayer : MonoBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UISoundPlayer");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> HoverSoundProperty = new CustomStyleProperty<string>("--hover-sound");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> PressSoundProperty = new CustomStyleProperty<string>("--press-sound");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> ClickSoundProperty = new CustomStyleProperty<string>("--click-sound");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> ReleaseSoundProperty = new CustomStyleProperty<string>("--release-sound");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> OpenSoundProperty = new CustomStyleProperty<string>("--open-sound");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<string> ChangeSoundProperty = new CustomStyleProperty<string>("--change-sound");
 
 	private const float ChangeSoundIntervalSeconds = 0.05f;
@@ -54,6 +54,9 @@ public class UISoundPlayer : MonoBehaviour
 
 	[SerializeField]
 	private AudioClip successAudioClip;
+
+	[SerializeField]
+	private AudioClip revealAudioClip;
 
 	private AudioSource voiceTemplate;
 
@@ -161,6 +164,7 @@ public class UISoundPlayer : MonoBehaviour
 			UISound.Whoosh => whooshAudioClip, 
 			UISound.Tick => tickAudioClip, 
 			UISound.Success => successAudioClip, 
+			UISound.Reveal => revealAudioClip, 
 			_ => null, 
 		};
 	}

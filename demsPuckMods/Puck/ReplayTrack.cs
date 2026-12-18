@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
-public class ReplayTrack<TSample> where TSample : struct
+public class ReplayTrack<TSample> : IReplayTrack where TSample : struct
 {
 	private const int ChunkSamples = 1024;
 
-	private List<TSample[]> chunks = new List<TSample[]>();
+	private readonly ObjectPool<TSample[]> chunkPool;
 
-	private TSample[] spareChunk;
+	private List<TSample[]> chunks = new List<TSample[]>();
 
 	private int retainedChunks;
 
@@ -17,9 +18,26 @@ public class ReplayTrack<TSample> where TSample : struct
 
 	private int EndTick => startTick + count - 1;
 
-	public ReplayTrack(int retainedTicks)
+	public static ObjectPool<TSample[]> CreateChunkPool()
 	{
+		return new ObjectPool<TSample[]>(() => new TSample[1024]);
+	}
+
+	public ReplayTrack(int retainedTicks, ObjectPool<TSample[]> chunkPool)
+	{
+		this.chunkPool = chunkPool;
 		retainedChunks = GetChunksAlwaysCoveringAtLeast(retainedTicks);
+	}
+
+	public void Release()
+	{
+		for (int i = 0; i < chunks.Count; i++)
+		{
+			chunkPool.Release(chunks[i]);
+		}
+		chunks.Clear();
+		startTick = 0;
+		count = 0;
 	}
 
 	private static int GetChunksAlwaysCoveringAtLeast(int retainedTicks)
@@ -76,16 +94,9 @@ public class ReplayTrack<TSample> where TSample : struct
 	{
 		while (index >= chunks.Count * 1024)
 		{
-			chunks.Add(TakeChunk());
+			chunks.Add(chunkPool.Get());
 		}
 		chunks[index / 1024][index % 1024] = sample;
-	}
-
-	private TSample[] TakeChunk()
-	{
-		TSample[] result = spareChunk ?? new TSample[1024];
-		spareChunk = null;
-		return result;
 	}
 
 	private TSample Read(int index)
@@ -99,7 +110,7 @@ public class ReplayTrack<TSample> where TSample : struct
 		{
 			while (chunks.Count > retainedChunks)
 			{
-				spareChunk = chunks[0];
+				chunkPool.Release(chunks[0]);
 				chunks.RemoveAt(0);
 				startTick += 1024;
 				count -= 1024;

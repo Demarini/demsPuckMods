@@ -155,8 +155,8 @@ namespace demsInputControl.InputControl
                 NetworkUtils.DecompressShortToFloat(x, -1f, 1f),
                 NetworkUtils.DecompressShortToFloat(y, -1f, 1f));
 
-            // PlayerInput.TickRate is gone; inputs tick at the server frame rate the client was told about.
-            int frameRate = GlobalStateManager.Server.FrameRate;
+            // PlayerInput.TickRate is gone; inputs tick at the server input rate the client was told about (B1692 renamed Server.FrameRate to InputRate, matching PlayerInput.tickAccumulator).
+            int frameRate = GlobalStateManager.Server.InputRate;
             float tickRate = frameRate > 0 ? frameRate : 200f;
             float tickInterval = 1f / tickRate;
             float now = Time.time;

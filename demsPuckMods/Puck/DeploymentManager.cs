@@ -7,7 +7,7 @@ public class DeploymentManager : MonoBehaviour
 {
 	private readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("DeploymentManager");
 
 	private Tween emptyTween;
@@ -35,8 +35,7 @@ public class DeploymentManager : MonoBehaviour
 		string environmentVariable2 = Environment.GetEnvironmentVariable("PUCK_DEPLOYMENT_PORT");
 		string environmentVariable3 = Environment.GetEnvironmentVariable("PUCK_DEPLOYMENT_STOP_WHEN_EMPTY");
 		StopWhenEmpty = string.Equals(environmentVariable3, "true", StringComparison.OrdinalIgnoreCase);
-		string text = Environment.GetEnvironmentVariable("PUCK_DEPLOYMENT_ID") ?? CommandLineUtils.GetCommandLineArgument("--deploymentId");
-		DeploymentId = (string.IsNullOrEmpty(text) ? null : text);
+		DeploymentId = CommandLineUtils.GetEnvironmentVariableOrCommandLineArgument("PUCK_DEPLOYMENT_ID", "--deploymentId");
 		if (!string.IsNullOrEmpty(environmentVariable))
 		{
 			Provider = DeploymentProvider.Edgegap;

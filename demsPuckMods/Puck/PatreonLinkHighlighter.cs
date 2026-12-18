@@ -11,7 +11,7 @@ public static class PatreonLinkHighlighter
 		UIHighlight.SettingsPatreonLink
 	};
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
 	public static void Initialize()

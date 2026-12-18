@@ -9,9 +9,9 @@ internal class AppearanceGroup
 
 	public string TabName { get; }
 
-	public string ItemCategory { get; }
+	public bool IsOptional { get; }
 
-	public List<AppearanceItem> Items { get; }
+	public List<int> ItemIds { get; } = new List<int>();
 
 	public Tab Tab { get; set; }
 
@@ -19,14 +19,13 @@ internal class AppearanceGroup
 
 	public VisualElement ItemList { get; set; }
 
-	public List<RadioButton> RadioButtons { get; } = new List<RadioButton>();
+	public KeyedElementList<int, AppearanceItemRow> Rows { get; set; }
 
-	public AppearanceGroup(AppearanceCategory category, AppearanceSubcategory subcategory, string tabName, string itemCategory, List<AppearanceItem> items)
+	public AppearanceGroup(AppearanceCategory category, AppearanceSubcategory subcategory, string tabName, bool isOptional)
 	{
 		Category = category;
 		Subcategory = subcategory;
 		TabName = tabName;
-		ItemCategory = itemCategory;
-		Items = items;
+		IsOptional = isOptional;
 	}
 }

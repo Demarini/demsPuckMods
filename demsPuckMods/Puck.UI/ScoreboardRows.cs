@@ -42,6 +42,7 @@ public static class ScoreboardRows
 		UIUtils.SetTeamClass(row, entry.Team);
 		UIUtils.SetStatusClasses(row, entry.SupporterLevel, entry.AdminLevel);
 		row.EnableInClassList("muted", entry.IsMuted);
+		row.EnableInClassList("simulatedPing", entry.IsPingSimulated);
 	}
 
 	private static void BuildUsernameCell(VisualElement cell)

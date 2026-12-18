@@ -1,3 +1,4 @@
+using System;
 using UI;
 using UnityEngine.UIElements;
 
@@ -35,6 +36,8 @@ public class Popup
 
 	private Toggle dontShowAgainToggle;
 
+	private UITransitionPlayer transitionPlayer;
+
 	public Popup(VisualElement visualElement, string name, string title, BasePopupContent content, bool showOkButton, bool showCloseButton, object data = null, bool showBackdrop = false, bool showSpinner = false, bool showDontShowAgain = false)
 	{
 		VisualElement = visualElement;
@@ -71,14 +74,28 @@ public class Popup
 		}
 		Content.Initialize();
 		content.Add(Content.VisualElement);
+		transitionPlayer = new UITransitionPlayer(VisualElement);
+		transitionPlayer.Replay(FadeTransition.Window);
+	}
+
+	public void Close(Action onClosed)
+	{
+		StopAnswering();
+		transitionPlayer.Hide(FadeTransition.Window, onClosed);
 	}
 
 	public void Dispose()
 	{
-		window.CloseClicked -= OnClickClose;
-		okButton.clicked -= OnClickOk;
+		transitionPlayer.Kill();
+		StopAnswering();
 		content.Remove(Content.VisualElement);
 		Content.Dispose();
+	}
+
+	private void StopAnswering()
+	{
+		window.CloseClicked -= OnClickClose;
+		okButton.clicked -= OnClickOk;
 	}
 
 	private PopupResult ToResult()

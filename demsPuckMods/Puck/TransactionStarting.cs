@@ -1,1 +1,1 @@
-public readonly record struct TransactionStarting(int ItemId);
+public readonly record struct TransactionStarting(int OfferId);

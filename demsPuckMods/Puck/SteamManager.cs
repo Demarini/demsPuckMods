@@ -8,41 +8,41 @@ using UnityEngine;
 
 public static class SteamManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SteamManager");
 
 	private const float RunCallbackInterval = 1f / 30f;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<SteamServersConnected_t> steamServersConnectedCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<SteamServerConnectFailure_t> steamServerConnectFailureCallback;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static Callback<SteamServersDisconnected_t> steamServersDisconnectedCallback;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Tween callbackTween;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Tween steamInitializationRetryTween;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		callbackTween = null;
 		steamInitializationRetryTween = null;
 		InitializationAttempts = 0;
 	}, "SteamManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static bool IsInitialized { get; private set; }
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static bool IsConnected { get; private set; }
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static int InitializationAttempts { get; private set; }
 
 	public static void Initialize()
@@ -85,14 +85,9 @@ public static class SteamManager
 		}
 		Logger.Info("Initializing Steam");
 		EventManager.Trigger<SteamInitializationStarted>();
-		if (ApplicationManager.IsDedicatedGameServer)
-		{
-			IsInitialized = GameServer.Init(BitConverter.ToUInt32(IPAddress.Any.GetAddressBytes(), 0), 0, 0, EServerMode.eServerModeNoAuthentication, null);
-		}
-		else
-		{
-			IsInitialized = SteamAPI.Init();
-		}
+		string OutSteamErrMsg;
+		ESteamAPIInitResult eSteamAPIInitResult = (ApplicationManager.IsDedicatedGameServer ? GameServer.InitEx(BitConverter.ToUInt32(IPAddress.Any.GetAddressBytes(), 0), 0, 0, EServerMode.eServerModeNoAuthentication, null, out OutSteamErrMsg) : SteamAPI.InitEx(out OutSteamErrMsg));
+		IsInitialized = eSteamAPIInitResult == ESteamAPIInitResult.k_ESteamAPIInitResult_OK;
 		if (IsInitialized)
 		{
 			InitializationAttempts = 0;
@@ -110,26 +105,18 @@ public static class SteamManager
 				EventManager.Trigger<SteamInitialized>();
 				OnSteamServersConnected(default(SteamServersConnected_t));
 			}
+			return;
 		}
-		else
+		InitializationAttempts++;
+		string text = (ApplicationManager.IsDedicatedGameServer ? "game server" : "client");
+		Logger.Warning($"Failed to initialize as {text} (attempt {InitializationAttempts}): {eSteamAPIInitResult} {OutSteamErrMsg}");
+		EventManager.Trigger(new SteamInitializationFailed(InitializationAttempts));
+		steamInitializationRetryTween?.Kill();
+		steamInitializationRetryTween = TimeManager.Delay(SteamTimings.Current.InitializationRetryDelaySeconds, delegate
 		{
-			InitializationAttempts++;
-			if (ApplicationManager.IsDedicatedGameServer)
-			{
-				Logger.Info($"Failed to initialize as game server (attempt {InitializationAttempts})");
-			}
-			else
-			{
-				Logger.Info($"Failed to initialize as client (attempt {InitializationAttempts})");
-			}
-			EventManager.Trigger(new SteamInitializationFailed(InitializationAttempts));
-			steamInitializationRetryTween?.Kill();
-			steamInitializationRetryTween = TimeManager.Delay(SteamTimings.Current.InitializationRetryDelaySeconds, delegate
-			{
-				Logger.Info("Retrying Steam initialization");
-				InitializeSteam();
-			}, Clock.Real);
-		}
+			Logger.Info("Retrying Steam initialization");
+			InitializeSteam();
+		}, Clock.Real);
 	}
 
 	private static void DisposeSteam()
@@ -182,23 +169,23 @@ public static class SteamManager
 
 	private static void StartCallbackLoop()
 	{
-		if (!IsInitialized)
+		if (IsInitialized)
 		{
-			return;
+			callbackTween?.Kill();
+			callbackTween = TimeManager.Delay(1f / 30f, RunCallbacks, Clock.Real).SetLoops(-1);
 		}
-		callbackTween?.Kill();
-		callbackTween = TimeManager.Delay(1f / 30f, delegate
+	}
+
+	private static void RunCallbacks()
+	{
+		if (ApplicationManager.IsDedicatedGameServer)
 		{
-			if (ApplicationManager.IsDedicatedGameServer)
-			{
-				GameServer.RunCallbacks();
-			}
-			else
-			{
-				SteamAPI.RunCallbacks();
-			}
-			StartCallbackLoop();
-		}, Clock.Real);
+			GameServer.RunCallbacks();
+		}
+		else
+		{
+			SteamAPI.RunCallbacks();
+		}
 	}
 
 	private static void StopCallbackLoop()

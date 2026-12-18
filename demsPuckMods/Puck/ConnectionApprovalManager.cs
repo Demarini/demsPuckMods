@@ -13,7 +13,7 @@ using UnityEngine;
 [RequireComponent(typeof(BanManager))]
 public class ConnectionApprovalManager : MonoBehaviourSingleton<ConnectionApprovalManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ConnectionApprovalManager");
 
 	private readonly EventListener eventListener = new EventListener();

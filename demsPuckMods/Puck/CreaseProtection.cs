@@ -17,10 +17,10 @@ public class CreaseProtection
 		public readonly HashSet<PlayerBody> Filtered = new HashSet<PlayerBody>();
 	}
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("CreaseProtection");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly HashSet<string> CreaseZoneIds = new HashSet<string> { "Crease" };
 
 	private readonly Dictionary<Zone, Crease> creases = new Dictionary<Zone, Crease>();

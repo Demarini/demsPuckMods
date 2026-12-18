@@ -10,6 +10,18 @@ public class StickSkin
 
 	public Material Material;
 
+	public bool IsDrawable
+	{
+		get
+		{
+			if (Material != null)
+			{
+				return Team != (StickSkinTeam)0;
+			}
+			return false;
+		}
+	}
+
 	public bool IsForTeam(PlayerTeam team)
 	{
 		return team switch

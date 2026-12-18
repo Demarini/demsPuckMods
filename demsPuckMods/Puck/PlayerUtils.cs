@@ -122,6 +122,15 @@ public static class PlayerUtils
 		};
 	}
 
+	public static bool IsOpposingGoalie(Player player, PlayerTeam team)
+	{
+		if (player.Role == PlayerRole.Goalie)
+		{
+			return player.Team == GetOpposingTeam(team);
+		}
+		return false;
+	}
+
 	public static string WrapInTeamColor(string text, PlayerTeam team)
 	{
 		return StringUtils.WrapInColor(text, GetTeamColorHex(team));

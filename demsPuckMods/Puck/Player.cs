@@ -10,7 +10,7 @@ public class Player : NetworkBehaviour
 {
 	private readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Player");
 
 	[Header("Settings")]
@@ -160,6 +160,18 @@ public class Player : NetworkBehaviour
 	public bool IsReplay => isReplay.Value;
 
 	public bool IsBot => isBot.Value;
+
+	public bool HasRemoteClient
+	{
+		get
+		{
+			if (!IsReplay && !IsBot)
+			{
+				return base.OwnerClientId != 0;
+			}
+			return false;
+		}
+	}
 
 	public bool CanSpawnProps => canSpawnProps.Value;
 

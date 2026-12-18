@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.CompilerServices;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -15,12 +14,12 @@ public struct ServerHostingTimings
 	};
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		Current = Default;
 	}, "ServerHostingTimings");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static ServerHostingTimings Current { get; set; } = Default;
 
 	public float DeploymentEmptyTimeoutSeconds { get; init; }

@@ -1,9 +1,7 @@
+using System.Globalization;
+
 public struct SynchronizedObjectPlayerDiagnosticsData
 {
-	public const int PLAYER_COLUMN_WIDTH = 24;
-
-	public const int COLUMN_WIDTH = 10;
-
 	public ulong ClientId;
 
 	public string Username;
@@ -16,33 +14,13 @@ public struct SynchronizedObjectPlayerDiagnosticsData
 
 	public int[] BandCounts;
 
-	public string Describe()
+	public void AddRow(DiagnosticsTable table, float[] bandMinDistances)
 	{
-		string text = DescribePlayer() + Column(DefaultCount);
+		table.AddRow().Add("client_id", ClientId).Add("default", DefaultCount);
 		for (int i = 0; i < BandCounts.Length; i++)
 		{
-			text += Column(BandCounts[i]);
+			table.Add("band_" + bandMinDistances[i].ToString(CultureInfo.InvariantCulture) + "m", BandCounts[i]);
 		}
-		return text + Column(CulledCount) + Column(NoOriginCount);
-	}
-
-	public static string Column(string text)
-	{
-		return text.PadLeft(10);
-	}
-
-	private static string Column(int value)
-	{
-		return Column(value.ToString());
-	}
-
-	private string DescribePlayer()
-	{
-		string text = $"{Username} ({ClientId})";
-		if (text.Length >= 24)
-		{
-			text = text.Substring(0, 23);
-		}
-		return text.PadRight(24);
+		table.Add("culled", CulledCount).Add("no_origin", NoOriginCount).Add("username", Username);
 	}
 }

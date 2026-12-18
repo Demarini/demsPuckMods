@@ -1,4 +1,4 @@
-using System.Linq;
+using System;
 using System.Text.Json.Serialization;
 
 public class Item
@@ -9,103 +9,18 @@ public class Item
 
 	public string description { get; set; }
 
-	public string[] categories { get; set; } = new string[0];
+	public string type { get; set; }
 
-	public int price { get; set; }
-
-	public string code { get; set; }
+	public string[] roles { get; set; } = new string[0];
 
 	[JsonIgnore]
-	public bool IsFlag => categories.Contains("flag");
+	public bool IsAttackerItem => Array.IndexOf(roles, "attacker") >= 0;
 
 	[JsonIgnore]
-	public bool IsHeadgear => categories.Contains("headgear");
+	public bool IsGoalieItem => Array.IndexOf(roles, "goalie") >= 0;
 
 	[JsonIgnore]
-	public bool IsMustache => categories.Contains("mustache");
-
-	[JsonIgnore]
-	public bool IsBeard => categories.Contains("beard");
-
-	[JsonIgnore]
-	public bool IsJersey => categories.Contains("jersey");
-
-	[JsonIgnore]
-	public bool IsStickSkin => categories.Contains("stickSkin");
-
-	[JsonIgnore]
-	public bool IsStickShaftTape => categories.Contains("stickShaftTape");
-
-	[JsonIgnore]
-	public bool IsStickBladeTape => categories.Contains("stickBladeTape");
-
-	[JsonIgnore]
-	public bool HasRolePostfix
-	{
-		get
-		{
-			if (!categories.Contains("attacker"))
-			{
-				return categories.Contains("goalie");
-			}
-			return true;
-		}
-	}
-
-	[JsonIgnore]
-	public bool IsAttackerItem
-	{
-		get
-		{
-			if (HasRolePostfix)
-			{
-				return categories.Contains("attacker");
-			}
-			return true;
-		}
-	}
-
-	[JsonIgnore]
-	public bool IsGoalieItem
-	{
-		get
-		{
-			if (HasRolePostfix)
-			{
-				return categories.Contains("goalie");
-			}
-			return true;
-		}
-	}
-
-	[JsonIgnore]
-	public bool IsPurchased
-	{
-		get
-		{
-			if (GlobalStateManager.PlayerState.PlayerData != null)
-			{
-				return GlobalStateManager.PlayerState.PlayerData.items.Any((PlayerItem item) => item.itemId == id);
-			}
-			return false;
-		}
-	}
-
-	[JsonIgnore]
-	public bool IsOwned
-	{
-		get
-		{
-			if (price != 0)
-			{
-				return IsPurchased;
-			}
-			return true;
-		}
-	}
-
-	[JsonIgnore]
-	public bool IsUnlisted => categories.Contains("unlisted");
+	public bool IsOwned => ItemManager.IsItemOwned(this, GlobalStateManager.PlayerState.PlayerData);
 
 	[JsonIgnore]
 	public string EditorDisplayName => $"{name} ({id})";

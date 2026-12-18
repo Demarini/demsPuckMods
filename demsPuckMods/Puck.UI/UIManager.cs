@@ -9,8 +9,10 @@ using UnityEngine.UIElements;
 [DefaultExecutionOrder(-100)]
 public class UIManager : MonoBehaviourSingleton<UIManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIManager");
+
+	private const string SceneDimName = "SceneDim";
 
 	private readonly EventListener eventListener = new EventListener();
 
@@ -22,13 +24,15 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 
 	private static readonly int UIPixelsPerPointId = Shader.PropertyToID("_UIPixelsPerPoint");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<UIView> views = new List<UIView>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly List<UIView> viewsAwaitingAttach = new List<UIView>();
 
 	private UINavigator navigator;
+
+	private UISceneDim sceneDim;
 
 	private Vector2 lastPointerPosition = Vector2.zero;
 
@@ -37,7 +41,7 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 	private int initializedUIVersion = -1;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		views.Clear();
 		viewsAwaitingAttach.Clear();
@@ -65,18 +69,15 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 
 	private void Start()
 	{
-		//IL_000d: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0017: Expected O, but got Unknown
-		PanelRenderer.RegisterUIReloadCallback(new VersionedUIReloadCallback(OnUIReload));
+		PanelRenderer.RegisterUIReloadCallback(OnUIReload);
 	}
 
 	private void OnDestroy()
 	{
-		//IL_000d: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0017: Expected O, but got Unknown
-		PanelRenderer.UnregisterUIReloadCallback(new VersionedUIReloadCallback(OnUIReload));
+		PanelRenderer.UnregisterUIReloadCallback(OnUIReload);
 		eventListener.Dispose();
 		navigator.Dispose();
+		sceneDim?.Kill();
 		UIView[] components = GetComponents<UIView>();
 		for (int i = 0; i < components.Length; i++)
 		{
@@ -177,6 +178,7 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 				LogViewFailure(view, "apply visibility", exception);
 			}
 		}
+		sceneDim?.Paint(views.Exists((UIView view) => view.IsVisible && view.DimsScene));
 		RefreshUIState();
 	}
 
@@ -203,6 +205,17 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 	private static void LogViewFailure(UIView view, string stage, Exception exception)
 	{
 		Logger.Exception(view.GetType().Name + " failed to " + stage, exception);
+	}
+
+	private static UISceneDim CreateSceneDim(VisualElement rootVisualElement)
+	{
+		VisualElement visualElement = rootVisualElement.Q("SceneDim");
+		if (visualElement != null)
+		{
+			return new UISceneDim(visualElement);
+		}
+		Logger.Error("Root has no SceneDim element, so windows will not dim the scene");
+		return null;
 	}
 
 	private void SetUIScale(float value)
@@ -254,6 +267,8 @@ public class UIManager : MonoBehaviourSingleton<UIManager>
 		{
 			initializedUIVersion = version;
 			RootVisualElement = rootVisualElement;
+			sceneDim?.Kill();
+			sceneDim = CreateSceneDim(rootVisualElement);
 			SetUIScale(SettingsManager.UserInterfaceScale);
 			AttachViews();
 			EventManager.Trigger<UIReady>();

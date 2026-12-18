@@ -56,14 +56,20 @@ public class RadialMenu : VisualElement
 
 	private const float ClockToPainterDegrees = -90f;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<Color> FillColorProperty = new CustomStyleProperty<Color>("--radial-menu-fill-color");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<Color> HoveredColorProperty = new CustomStyleProperty<Color>("--radial-menu-hovered-color");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly CustomStyleProperty<float> GapProperty = new CustomStyleProperty<float>("--radial-menu-gap");
+
+	private readonly VisualElement wedges = new VisualElement
+	{
+		name = "Wedges",
+		pickingMode = PickingMode.Ignore
+	};
 
 	private readonly VisualElement slots = new VisualElement
 	{
@@ -99,7 +105,6 @@ public class RadialMenu : VisualElement
 			{
 				deadZone = b;
 				Arrange();
-				MarkDirtyRepaint();
 			}
 		}
 	}
@@ -116,7 +121,6 @@ public class RadialMenu : VisualElement
 			{
 				hoveredIndex = value;
 				PaintHovered();
-				MarkDirtyRepaint();
 			}
 		}
 	}
@@ -125,8 +129,14 @@ public class RadialMenu : VisualElement
 	{
 		AddToClassList("radialMenu");
 		base.pickingMode = PickingMode.Ignore;
+		this.AddManipulator(new EffectLayers(new VisualElement
+		{
+			name = "Blur",
+			pickingMode = PickingMode.Ignore
+		}));
+		base.hierarchy.Add(wedges);
 		base.hierarchy.Add(slots);
-		base.generateVisualContent = Draw;
+		wedges.generateVisualContent = Draw;
 		RegisterCallback<CustomStyleResolvedEvent>(OnCustomStyleResolved);
 		RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
 		slots.RegisterCallback<ChildAddedEvent>(OnSlotAdded);
@@ -168,7 +178,6 @@ public class RadialMenu : VisualElement
 			slots[i].style.top = vector.y;
 		}
 		PaintHovered();
-		MarkDirtyRepaint();
 	}
 
 	private static Vector2 GetDirection(float clockDegrees)
@@ -183,6 +192,7 @@ public class RadialMenu : VisualElement
 		{
 			slots[i].EnableInClassList("hovered", i == hoveredIndex);
 		}
+		wedges.MarkDirtyRepaint();
 	}
 
 	private void Draw(MeshGenerationContext context)
@@ -268,6 +278,6 @@ public class RadialMenu : VisualElement
 		{
 			gap = value3;
 		}
-		MarkDirtyRepaint();
+		wedges.MarkDirtyRepaint();
 	}
 }

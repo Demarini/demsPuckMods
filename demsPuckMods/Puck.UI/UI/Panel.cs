@@ -132,7 +132,7 @@ public class Panel : VisualElement
 	{
 		get
 		{
-			return backdrop.resolvedStyle.backgroundColor;
+			return backdrop.style.backgroundColor.value;
 		}
 		set
 		{
@@ -144,7 +144,7 @@ public class Panel : VisualElement
 	{
 		AddToClassList("panel");
 		backdrop = CreateLayer("Backdrop");
-		Add(backdrop);
+		this.AddManipulator(new EffectLayers(CreateLayer("Blur"), backdrop));
 		Add(CreateLayer("Dots"));
 	}
 

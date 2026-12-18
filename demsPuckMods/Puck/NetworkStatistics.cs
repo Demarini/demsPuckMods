@@ -9,16 +9,18 @@ using UnityEngine;
 
 public class NetworkStatistics : MonoBehaviour
 {
-	[Header("Settings")]
-	[SerializeField]
-	[Tooltip("Seconds between ServerNetworkDiagnostics events measuring transport traffic while running as the server. 0 disables diagnostics.")]
-	private float serverDiagnosticsInterval;
+	private const string ServerDiagnosticsIntervalEnvironmentVariable = "PUCK_NETWORK_DIAGNOSTICS_INTERVAL";
 
+	private const string ServerDiagnosticsIntervalArgument = "--networkDiagnosticsInterval";
+
+	[Header("Settings")]
 	[SerializeField]
 	[Tooltip("Seconds between ClientNetworkDiagnostics events measuring transport traffic while running as a client, for UI display. 0 disables diagnostics.")]
 	private float clientDiagnosticsInterval = 1f;
 
 	private readonly EventListener eventListener = new EventListener();
+
+	private float serverDiagnosticsInterval;
 
 	private float diagnosticsTime;
 
@@ -33,12 +35,12 @@ public class NetworkStatistics : MonoBehaviour
 	private double maxStallTime;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		LatestNetworkDiagnostics = null;
 	}, "NetworkStatistics");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static NetworkDiagnostics? LatestNetworkDiagnostics { get; private set; }
 
 	private static bool IsServer
@@ -68,6 +70,7 @@ public class NetworkStatistics : MonoBehaviour
 	private void Awake()
 	{
 		LatestNetworkDiagnostics = null;
+		serverDiagnosticsInterval = DiagnosticsUtils.ReadInterval("PUCK_NETWORK_DIAGNOSTICS_INTERVAL", "--networkDiagnosticsInterval");
 		eventListener.Subscribe<ClientStopped>(OnClientStopped);
 		eventListener.Subscribe<ServerStopped>(OnServerStopped);
 	}

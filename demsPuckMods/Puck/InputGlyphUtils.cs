@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 
 public static class InputGlyphUtils
 {
@@ -20,7 +19,7 @@ public static class InputGlyphUtils
 
 	private const float SpacebarWidthRatio = 3f;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, InputGlyph> KeyboardGlyphs = new Dictionary<string, InputGlyph>(StringComparer.OrdinalIgnoreCase)
 	{
 		{
@@ -157,7 +156,7 @@ public static class InputGlyphUtils
 		}
 	};
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, InputGlyph> MouseGlyphs = new Dictionary<string, InputGlyph>(StringComparer.OrdinalIgnoreCase)
 	{
 		{
@@ -273,7 +272,7 @@ public static class InputGlyphUtils
 
 	private static string GetKeyEngraving(string control)
 	{
-		string text = (Keyboard.current?.TryGetChildControl<KeyControl>(control))?.displayName;
+		string text = (Keyboard.current?.TryGetChildControl(control))?.displayName;
 		return (string.IsNullOrWhiteSpace(text) ? control : text).ToUpperInvariant();
 	}
 }

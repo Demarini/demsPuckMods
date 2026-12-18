@@ -34,6 +34,8 @@ public class UIStatistics : UIView
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Statistics;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	protected override void Initialize()
 	{
 		statistics = base.View.Q<Window>("Statistics");

@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class MusicPlayback
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MusicPlayback");
 
 	private readonly AudioManager manager;
@@ -15,11 +15,13 @@ public class MusicPlayback
 
 	private readonly MusicOutput output;
 
-	private readonly SongLoader loader;
+	private readonly SongStream stream = new SongStream();
 
 	private readonly float fadeInDuration;
 
 	private readonly float fadeOutDuration;
+
+	private Song currentSong;
 
 	private bool isPaused;
 
@@ -51,9 +53,9 @@ public class MusicPlayback
 
 	private bool IsAudible => pauseFadeMultiplier > 0f;
 
-	private float Length => output.ClipLength;
+	private float Length => stream.Length;
 
-	private float Position
+	public float Position
 	{
 		get
 		{
@@ -75,11 +77,16 @@ public class MusicPlayback
 		this.fadeInDuration = fadeInDuration;
 		this.fadeOutDuration = fadeOutDuration;
 		output = new MusicOutput(manager.GetComponent<AudioSource>());
-		loader = manager.gameObject.AddComponent<SongLoader>();
 	}
 
-	public void ApplyFade()
+	public void Dispose()
 	{
+		stream.Dispose();
+	}
+
+	public void Update()
+	{
+		stream.DecodeAhead(Position);
 		AdvancePauseFade();
 		output.SetFadeMultiplier(FadeMultiplier());
 		PauseOutputWhenSilent();
@@ -147,7 +154,8 @@ public class MusicPlayback
 
 	public void RefreshAfterLibraryChange()
 	{
-		if (!ApplicationManager.IsDedicatedGameServer && library.CurrentSong == null)
+		bool flag = currentSong != null && library.Find(currentSong.Id) == currentSong;
+		if (!(ApplicationManager.IsDedicatedGameServer || flag))
 		{
 			if (manager.IsServerDriven)
 			{
@@ -168,7 +176,17 @@ public class MusicPlayback
 	{
 		appliedSequence = 0u;
 		appliedPositionSequence = 0u;
-		ClearPlayback();
+	}
+
+	public bool TryContinue()
+	{
+		if (!output.HasClip)
+		{
+			return false;
+		}
+		PublishSongChange(currentSong);
+		SetPlaying(isPlaying: true);
+		return true;
 	}
 
 	public void Client_ApplyMusicState(MusicState musicState)
@@ -197,29 +215,35 @@ public class MusicPlayback
 		}
 		appliedSequence = musicState.Sequence;
 		appliedPositionSequence = musicState.PositionSequence;
-		if (musicState.TrackId.IsEmpty)
+		if (musicState.SongId.IsEmpty)
 		{
 			ClearPlayback();
 			return;
 		}
-		int num = library.FindIndex(musicState.TrackId.ToString());
-		if (num < 0)
+		Song song = library.Find(musicState.SongId.ToString());
+		if (song == null)
 		{
-			Logger.Warning($"Server selected track {musicState.TrackId}, which is missing locally");
+			Logger.Warning($"Server selected song {musicState.SongId}, which is missing locally");
 			ClearPlayback();
+			return;
 		}
-		else if (num != library.CurrentIndex || library.CurrentSong?.AudioClip == null)
+		if (hasNewPosition && song == currentSong)
 		{
-			SelectServerSong(num, musicState);
+			EventManager.Trigger<MusicSeeked>();
 		}
-		else if (hasNewPosition)
+		float position = WrapToLength(ServerPosition(musicState));
+		if (song != currentSong || !stream.CanPlayFrom(position))
 		{
-			SeekTo(WrapToClipLength(ServerPosition(musicState)), musicState.IsPlaying);
+			SelectServerSong(song, musicState);
+			return;
 		}
-		else
+		if (!hasNewPosition)
 		{
 			SetPlaying(musicState.IsPlaying);
+			return;
 		}
+		pauseFadeMultiplier = 0f;
+		SeekTo(position, musicState.IsPlaying);
 	}
 
 	private float ServerPosition(MusicState musicState)
@@ -231,7 +255,7 @@ public class MusicPlayback
 		return musicState.Position + (Time.realtimeSinceStartup - positionReceivedTime);
 	}
 
-	private float WrapToClipLength(float position)
+	private float WrapToLength(float position)
 	{
 		if (!(Length > 0f))
 		{
@@ -265,13 +289,16 @@ public class MusicPlayback
 
 	public void SelectNextSong()
 	{
-		SelectLocalSong(library.NextIndex());
+		if (!ApplicationManager.IsDedicatedGameServer && library.HasSongs)
+		{
+			BeginSongSelection(library.TakeNextSong());
+			loadSongCoroutine = manager.StartCoroutine(ILoadNextPlayableSong());
+		}
 	}
 
 	private void Play()
 	{
-		output.Play();
-		ApplyPlaybackState(output.Position, isPlaying: true);
+		SeekTo(Position, isPlaying: true);
 	}
 
 	private void Pause()
@@ -281,7 +308,7 @@ public class MusicPlayback
 
 	private void SeekTo(float position, bool isPlaying)
 	{
-		output.SeekTo(position, isPlaying || IsAudible);
+		output.SeekTo(stream.GetBufferTime(position), isPlaying || IsAudible);
 		ApplyPlaybackState(position, isPlaying);
 	}
 
@@ -304,7 +331,11 @@ public class MusicPlayback
 	{
 		if (isPlaying != GlobalStateManager.MusicPlaybackState.IsPlaying)
 		{
-			OnPlayingChanged(isPlaying);
+			GlobalStateManager.MusicPlaybackState = GlobalStateManager.MusicPlaybackState with
+			{
+				IsPlaying = isPlaying
+			};
+			EventManager.Trigger(new MusicPlayingChanged(isPlaying));
 		}
 	}
 
@@ -320,6 +351,11 @@ public class MusicPlayback
 
 	public void ResumeLocalPlaylist()
 	{
+		if (TryContinue())
+		{
+			library.MarkPlayed(currentSong);
+			return;
+		}
 		isPaused = false;
 		SelectNextSong();
 	}
@@ -343,43 +379,24 @@ public class MusicPlayback
 		}
 	}
 
-	private void SelectLocalSong(int index)
-	{
-		if (BeginSongSelection(index))
-		{
-			loadSongCoroutine = manager.StartCoroutine(ILoadNextPlayableSong());
-		}
-	}
-
-	private void SelectServerSong(int index, MusicState musicState)
+	private void SelectServerSong(Song song, MusicState musicState)
 	{
 		PublishPlayingChange(musicState.IsPlaying);
-		if (BeginSongSelection(index))
-		{
-			loadSongCoroutine = manager.StartCoroutine(ILoadServerSelectedSong(musicState));
-		}
+		BeginSongSelection(song);
+		loadSongCoroutine = manager.StartCoroutine(ILoadServerSelectedSong(musicState));
 	}
 
-	private bool BeginSongSelection(int index)
+	private void BeginSongSelection(Song song)
 	{
-		if (ApplicationManager.IsDedicatedGameServer)
-		{
-			return false;
-		}
-		if (!library.HasSongs)
-		{
-			return false;
-		}
 		StopPlayback();
-		library.Select(index);
-		OnSongChanged(library.CurrentSong);
-		return true;
+		currentSong = song;
+		PublishSongChange(song);
 	}
 
 	public void ClearPlayback()
 	{
 		StopPlayback();
-		OnSongChanged(null);
+		PublishSongChange(null);
 	}
 
 	private void StopPlayback()
@@ -388,67 +405,67 @@ public class MusicPlayback
 		{
 			manager.StopCoroutine(loadSongCoroutine);
 		}
-		loader.CancelPendingLoad();
 		loadSongCoroutine = null;
+		stream.Close();
 		CancelScheduledSongEnd();
 		pausedPosition = 0f;
 		pauseFadeMultiplier = 0f;
 		output.Stop();
-		library.CurrentSong?.Dispose();
+		currentSong?.Dispose();
 	}
 
 	private IEnumerator ILoadServerSelectedSong(MusicState musicState)
 	{
-		Song song = library.CurrentSong;
-		yield return ILoadSong(song);
+		Song song = currentSong;
+		yield return ILoadSong(song, ServerPosition(musicState));
 		loadSongCoroutine = null;
-		if (song.AudioClip == null)
+		if (!stream.IsReady)
 		{
 			song.Dispose();
-			Logger.Error("Server selected track " + song.Id + ", which could not be loaded");
+			Logger.Error("Server selected song " + song.Id + ", which could not be loaded");
 		}
 		else
 		{
-			output.SetClip(song.AudioClip);
-			SeekTo(WrapToClipLength(ServerPosition(musicState)), musicState.IsPlaying);
+			output.SetClip(stream.Buffer);
+			SeekTo(WrapToLength(ServerPosition(musicState)), musicState.IsPlaying);
 		}
 	}
 
 	private IEnumerator ILoadNextPlayableSong()
 	{
-		HashSet<Song> attemptedSongs = new HashSet<Song>();
-		while (library.CurrentSong != null && attemptedSongs.Add(library.CurrentSong))
+		HashSet<Song> failedSongs = new HashSet<Song>();
+		while (currentSong != null && failedSongs.Count < library.Songs.Count)
 		{
-			Song song = library.CurrentSong;
-			yield return ILoadSong(song);
-			if (song.AudioClip != null)
+			if (!failedSongs.Contains(currentSong))
 			{
-				loadSongCoroutine = null;
-				output.SetClip(song.AudioClip);
-				if (!isPaused)
+				yield return ILoadSong(currentSong, 0f);
+				if (stream.IsReady)
 				{
-					Play();
+					loadSongCoroutine = null;
+					output.SetClip(stream.Buffer);
+					if (!isPaused)
+					{
+						Play();
+					}
+					yield break;
 				}
-				yield break;
+				currentSong.Dispose();
+				failedSongs.Add(currentSong);
 			}
-			song.Dispose();
-			library.Select(library.NextIndex());
+			currentSong = library.TakeNextSong();
 		}
 		loadSongCoroutine = null;
 		Logger.Error("No song in " + library.DirectoryPath + " could be loaded");
 	}
 
-	private IEnumerator ILoadSong(Song song)
+	private IEnumerator ILoadSong(Song song, float startPosition)
 	{
-		if (song.HasCoverFile)
-		{
-			loader.LoadCoverTexture(song);
-		}
-		OnSongChanged(song);
-		yield return loader.ILoadAudioClip(song);
+		song.LoadCover();
+		PublishSongChange(song);
+		yield return stream.IOpen(song.AudioFilePath, startPosition);
 	}
 
-	private void OnSongChanged(Song song)
+	private void PublishSongChange(Song song)
 	{
 		GlobalStateManager.MusicPlaybackState = GlobalStateManager.MusicPlaybackState with
 		{
@@ -456,14 +473,5 @@ public class MusicPlayback
 			IsServerDriven = manager.IsServerDriven
 		};
 		EventManager.Trigger(new MusicSongChanged(song, manager.IsServerDriven));
-	}
-
-	private void OnPlayingChanged(bool isPlaying)
-	{
-		GlobalStateManager.MusicPlaybackState = GlobalStateManager.MusicPlaybackState with
-		{
-			IsPlaying = isPlaying
-		};
-		EventManager.Trigger(new MusicPlayingChanged(isPlaying));
 	}
 }

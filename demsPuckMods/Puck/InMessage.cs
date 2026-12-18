@@ -6,7 +6,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class InMessage
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("InMessage");
 
 	public readonly string MessageName;
@@ -53,8 +53,8 @@ public class InMessage
 			{
 				throw new Exception("Cannot send response to message without event context");
 			}
-			string text = JsonSerializer.Serialize(data, BackendTransportManager.JsonOptions);
-			Logger.Info("WebSocket sending response to message " + MessageName + " (" + text + ")");
+			string json = JsonSerializer.Serialize(data, BackendTransportManager.JsonOptions);
+			Logger.Info("WebSocket sending response to message " + MessageName + " (" + BackendLogUtils.Redact(json) + ")");
 			acknowledge(data);
 		}
 		catch (Exception ex)

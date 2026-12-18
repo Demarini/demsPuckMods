@@ -43,7 +43,17 @@ public class UIScoreboard : UIView
 
 	private static ScoreboardEntry GetEntry(Player player)
 	{
-		return new ScoreboardEntry(player.Team, PlayerUtils.GetDisplayName(player), player.IsBot ? ((int?)null) : new int?(player.Mmr), null, player.Goals, player.Assists, player.ShotsOnGoal, player.Saves, player.GoalsAgainst, GetPositionText(player), (long)player.Ping, PlayerUtils.GetDisplaySupporterLevel(player), PlayerUtils.GetDisplayAdminLevel(player), MuteListManager.IsMuted(player.SteamId));
+		bool flag = IsPingSimulated(player);
+		return new ScoreboardEntry(player.Team, PlayerUtils.GetDisplayName(player), player.IsBot ? ((int?)null) : new int?(player.Mmr), null, player.Goals, player.Assists, player.ShotsOnGoal, player.Saves, player.GoalsAgainst, GetPositionText(player), flag ? ((long)SettingsManager.PracticeLatency) : ((long)player.Ping), PlayerUtils.GetDisplaySupporterLevel(player), PlayerUtils.GetDisplayAdminLevel(player), MuteListManager.IsMuted(player.SteamId), flag);
+	}
+
+	private static bool IsPingSimulated(Player player)
+	{
+		if (player.IsLocalPlayer)
+		{
+			return PracticeLatencyUtils.IsSimulating();
+		}
+		return false;
 	}
 
 	private static string GetPositionText(Player player)
@@ -201,6 +211,8 @@ public class UIScoreboard : UIView
 		Subscribe<PlayerSavesChanged>(OnPlayerSavesChanged);
 		Subscribe<PlayerGoalsAgainstChanged>(OnPlayerGoalsAgainstChanged);
 		Subscribe<PlayerPingChanged>(OnPlayerPingChanged);
+		Subscribe<PracticeLatencyChanged>(OnPracticeLatencyChanged);
+		Subscribe<GameModeClientConfigChanged>(OnGameModeClientConfigChanged);
 		Subscribe<PlayerPositionChanged>(OnPlayerPositionChanged);
 		Subscribe<PlayerSupporterLevelChanged>(OnPlayerSupporterLevelChanged);
 		Subscribe<PlayerAdminLevelChanged>(OnPlayerAdminLevelChanged);
@@ -261,6 +273,16 @@ public class UIScoreboard : UIView
 	}
 
 	private void OnPlayerPingChanged(PlayerPingChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnPracticeLatencyChanged(PracticeLatencyChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnGameModeClientConfigChanged(GameModeClientConfigChanged message)
 	{
 		MarkDirty();
 	}

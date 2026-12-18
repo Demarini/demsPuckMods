@@ -12,7 +12,7 @@ public static class TerminalUtils
 
 	private static readonly Regex RichTextColorRegex = new Regex("</?color(=[^>]*)?>", RegexOptions.Compiled);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TerminalUtils");
 
 	private const int STD_OUTPUT_HANDLE = -11;

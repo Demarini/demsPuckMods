@@ -18,10 +18,10 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 {
 	private readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ServerManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger uPnPLogger = new Logger("uPnPHelper");
 
 	[HideInInspector]
@@ -111,7 +111,7 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 		{
 			LoadConfig("./server_config.json", "--serverConfigPath", "--serverConfig", "PUCK_SERVER_CONFIG");
 		}
-		trustKey = Environment.GetEnvironmentVariable("PUCK_TRUST_KEY") ?? CommandLineUtils.GetCommandLineArgument("--trustKey");
+		trustKey = CommandLineUtils.GetEnvironmentVariableOrCommandLineArgument("PUCK_TRUST_KEY", "--trustKey");
 		DeploymentManager = GetComponent<DeploymentManager>();
 		ConnectionApprovalManager = GetComponent<ConnectionApprovalManager>();
 		TimeoutManager = GetComponent<TimeoutManager>();
@@ -594,7 +594,7 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 			Port = PublicPort,
 			Name = ServerConfig.name,
 			MaxPlayers = ServerConfig.maxPlayers,
-			FrameRate = ServerConfig.tickRate,
+			InputRate = ServerConfig.tickRate,
 			UseVoip = ServerConfig.useVoip,
 			GameMode = ServerConfig.gameMode,
 			AuthenticationPhase = GlobalStateManager.ServerState.AuthenticationPhase,
@@ -614,25 +614,26 @@ public class ServerManager : NetworkBehaviourSingleton<ServerManager>
 	{
 		if (ApplicationManager.IsDedicatedGameServer)
 		{
-			Logger.Info(ApplicationDiagnostics.DescribeHeader() + "\n" + message.ApplicationDiagnostics.Describe());
+			LogLines(message.ApplicationDiagnostics.Describe());
 		}
 	}
 
 	private void OnServerNetworkDiagnostics(ServerNetworkDiagnostics message)
 	{
-		Logger.Info(NetworkDiagnostics.DescribeHeader() + "\n" + message.NetworkDiagnostics.Describe());
+		LogLines(message.NetworkDiagnostics.Describe());
 	}
 
 	private void OnServerObjectSynchronizationDiagnostics(ServerObjectSynchronizationDiagnostics message)
 	{
-		SynchronizedObjectServerDiagnosticsData diagnosticsData = message.DiagnosticsData;
-		StringBuilder stringBuilder = new StringBuilder(diagnosticsData.DescribeHeader());
-		SynchronizedObjectPlayerDiagnosticsData[] players = diagnosticsData.Players;
-		foreach (SynchronizedObjectPlayerDiagnosticsData synchronizedObjectPlayerDiagnosticsData in players)
+		LogLines(message.DiagnosticsData.Describe());
+	}
+
+	private static void LogLines(string[] lines)
+	{
+		foreach (string message in lines)
 		{
-			stringBuilder.Append('\n').Append(synchronizedObjectPlayerDiagnosticsData.Describe());
+			Logger.Info(message);
 		}
-		Logger.Info(stringBuilder.ToString());
 	}
 
 	private void OnServerHostRequested(ServerHostRequested message)

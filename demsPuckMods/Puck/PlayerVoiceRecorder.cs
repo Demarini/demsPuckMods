@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class PlayerVoiceRecorder : NetworkBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PlayerVoiceRecorder");
 
 	private readonly EventListener eventListener = new EventListener();

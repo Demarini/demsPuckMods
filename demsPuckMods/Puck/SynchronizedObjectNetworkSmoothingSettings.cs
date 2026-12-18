@@ -26,7 +26,7 @@ public struct SynchronizedObjectNetworkSmoothingSettings
 	[Tooltip("Playback position in ticks relative to the newest received server tick. 0 plays at the newest tick, hiding the interpolation buffer through extrapolation; -1 plays one tick in the past so extrapolation only occurs when a tick is lost or late, at the cost of one tick of added latency.")]
 	public float TargetTimelinePosition;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly SynchronizedObjectNetworkSmoothingSettings Default = new SynchronizedObjectNetworkSmoothingSettings
 	{
 		TimescaleCorrectionGain = 2f,

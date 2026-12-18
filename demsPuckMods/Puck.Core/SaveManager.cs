@@ -5,11 +5,11 @@ using UnityEngine;
 
 public static class SaveManager
 {
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Debouncer saveDebouncer = new Debouncer(0f, Clock.Real);
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		saveDebouncer = new Debouncer(0f, Clock.Real);
 	}, "SaveManager");

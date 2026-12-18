@@ -402,11 +402,21 @@ public class StickPositioner : NetworkBehaviour
 		}
 	}
 
+	private Vector3 GetAudioPosition()
+	{
+		if (!Stick)
+		{
+			return BladeTargetPosition;
+		}
+		return Stick.BladeHandlePosition;
+	}
+
 	private void UpdateAudio()
 	{
-		windAudioSource.transform.position = BladeTargetPosition;
-		iceHitAudioSource.transform.position = BladeTargetPosition;
-		iceDragAudioSource.transform.position = BladeTargetPosition;
+		Vector3 audioPosition = GetAudioPosition();
+		windAudioSource.transform.position = audioPosition;
+		iceHitAudioSource.transform.position = audioPosition;
+		iceDragAudioSource.transform.position = audioPosition;
 		if ((bool)PlayerBody && PlayerBody.IsFrozen)
 		{
 			windAudioSource.Server_SetVolume(0f);

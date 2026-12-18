@@ -8,11 +8,13 @@ public class BasePluginState
 
 	public bool IsEnabled;
 
+	public string EnableError;
+
 	public bool Equals(BasePluginState other)
 	{
-		if (Path == other.Path && IsReady == other.IsReady)
+		if (Path == other.Path && IsReady == other.IsReady && IsEnabled == other.IsEnabled)
 		{
-			return IsEnabled == other.IsEnabled;
+			return EnableError == other.EnableError;
 		}
 		return false;
 	}
@@ -28,11 +30,11 @@ public class BasePluginState
 
 	public override int GetHashCode()
 	{
-		return HashCode.Combine(Path, IsReady, IsEnabled);
+		return HashCode.Combine(Path, IsReady, IsEnabled, EnableError);
 	}
 
 	public override string ToString()
 	{
-		return $"Path={Path}, IsReady={IsReady}, IsEnabled={IsEnabled}";
+		return $"Path={Path}, IsReady={IsReady}, IsEnabled={IsEnabled}, EnableError={EnableError}";
 	}
 }

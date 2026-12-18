@@ -25,55 +25,53 @@ public class SynchronizedObjectSendPlanner
 
 	private void PlanObject(SynchronizedObjectSnapshot snapshot, int index, SynchronizedPlayerState playerState, SynchronizedObjectSendBuffers buffers, SynchronizedObjectLodCounts lodCounts)
 	{
-		SynchronizedObjectData data = snapshot.GetData(index);
-		ulong networkObjectId = data.NetworkObjectId;
-		SynchronizedObjectSendState sendState = playerState.GetSendState(networkObjectId);
-		sendState.LodSelection = lodSelector.Select(snapshot.GetPosition(index), sendState.LodSelection, snapshot.GetUsesLod(index), snapshot.GetUsesCulling(index));
-		lodCounts?.Add(in sendState.LodSelection);
-		PlanSend(data, ref sendState, buffers);
-		playerState.SetSendState(networkObjectId, sendState);
+		SynchronizedObjectDecodedData decodedData = snapshot.GetDecodedData(index);
+		SynchronizedObjectSendState orAddSendState = playerState.GetOrAddSendState(decodedData.Data.NetworkObjectId);
+		orAddSendState.LodSelection = lodSelector.Select(snapshot.GetPosition(index), orAddSendState.LodSelection, snapshot.GetUsesLod(index), snapshot.GetUsesCulling(index));
+		lodCounts?.Add(in orAddSendState.LodSelection);
+		PlanSend(decodedData, orAddSendState, buffers);
 	}
 
-	private void PlanSend(SynchronizedObjectData synchronizedObjectData, ref SynchronizedObjectSendState sendState, SynchronizedObjectSendBuffers buffers)
+	private void PlanSend(SynchronizedObjectDecodedData current, SynchronizedObjectSendState sendState, SynchronizedObjectSendBuffers buffers)
 	{
 		SynchronizedObjectLodSelection lodSelection = sendState.LodSelection;
 		if (tickCount % lodSelection.TickRateDivisor != 0)
 		{
 			return;
 		}
-		synchronizedObjectData = synchronizedObjectData.WithTickRateDivisor(lodSelection.TickRateDivisor);
-		bool flag = IsFullSendDue(in sendState);
-		ushort num = (ushort)(flag ? 3071 : synchronizedObjectData.GetChangeMask(sendState.LastSentData, lodSelection.UseHighPrecisionRotation));
+		current = current.WithTickRateDivisor(lodSelection.TickRateDivisor);
+		bool flag = IsFullSendDue(sendState);
+		ushort num = (ushort)(flag ? 3071 : current.GetChangeMask(in sendState.LastSentData, lodSelection.UseHighPrecisionRotation));
 		if ((num & 0x3FF) == 0)
 		{
 			if (sendState.IsAwake)
 			{
 				sendState.IsAwake = false;
-				sendState.LastSentData = synchronizedObjectData;
+				sendState.LastSentData = current;
 				sendState.HasLastSentData = true;
-				buffers.AddReliable(synchronizedObjectData.WithAsleep());
+				buffers.AddReliable(current.Data.WithAsleep());
 			}
 			return;
 		}
-		SynchronizedObjectData synchronizedObjectData2 = synchronizedObjectData.WithComponentMask(num, lodSelection.UseHighPrecisionRotation);
+		SynchronizedObjectDecodedData changes = current.WithComponentMask(num, lodSelection.UseHighPrecisionRotation);
 		if (flag)
 		{
-			sendState.LastFullSendTick = GetFullSendTick(in sendState, synchronizedObjectData.NetworkObjectId);
+			sendState.LastFullSendTick = tickCount - tickCount % (uint)tickRate;
 		}
-		sendState.LastSentData = (sendState.HasLastSentData ? sendState.LastSentData.Merge(synchronizedObjectData2) : synchronizedObjectData2);
+		sendState.LastSentData = (sendState.HasLastSentData ? sendState.LastSentData.Merge(in changes) : changes);
 		sendState.HasLastSentData = true;
 		sendState.IsAwake = true;
 		if (flag)
 		{
-			buffers.AddReliable(synchronizedObjectData2);
+			buffers.AddReliable(changes.Data);
 		}
 		else
 		{
-			buffers.AddDelta(synchronizedObjectData2);
+			buffers.AddDelta(changes.Data);
 		}
 	}
 
-	private bool IsFullSendDue(in SynchronizedObjectSendState sendState)
+	private bool IsFullSendDue(SynchronizedObjectSendState sendState)
 	{
 		if (!sendState.HasLastSentData)
 		{
@@ -84,14 +82,5 @@ public class SynchronizedObjectSendPlanner
 			return false;
 		}
 		return tickCount - sendState.LastFullSendTick >= (uint)tickRate;
-	}
-
-	private uint GetFullSendTick(in SynchronizedObjectSendState sendState, ushort networkObjectId)
-	{
-		if (sendState.HasLastSentData)
-		{
-			return tickCount;
-		}
-		return tickCount - (uint)(networkObjectId % tickRate);
 	}
 }

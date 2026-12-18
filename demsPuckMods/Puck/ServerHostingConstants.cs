@@ -24,7 +24,7 @@ public static class ServerHostingConstants
 
 	public const string DEFAULT_SERVER_PASSWORD = null;
 
-	public const ushort DEFAULT_SERVER_FRAME_RATE = 200;
+	public const ushort DEFAULT_SERVER_INPUT_RATE = 200;
 
 	public const bool DEFAULT_SERVER_IS_PUBLIC = true;
 
@@ -36,7 +36,7 @@ public static class ServerHostingConstants
 
 	public const string DEFAULT_SERVER_LEVEL = "default";
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly ModConfig[] DEFAULT_SERVER_MODS = new ModConfig[0];
 
 	public const float DEFAULT_SERVER_APPROVAL_TIMEOUT_SECONDS = 8f;

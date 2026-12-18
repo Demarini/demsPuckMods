@@ -319,7 +319,7 @@ public class Mmr : VisualElement
 
 	private void FitValueRowToFourDigits()
 	{
-		float x = valueLabel.MeasureTextSize("0000", 0f, MeasureMode.Undefined, 0f, MeasureMode.Undefined).x;
+		float x = UIUtils.MeasureSingleLine(valueLabel, "0000").x;
 		if (!Mathf.Approximately(valueRow.style.minWidth.value.value, x))
 		{
 			valueRow.style.minWidth = x;

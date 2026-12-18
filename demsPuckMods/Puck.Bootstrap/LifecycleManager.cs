@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using DG.Tweening;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
 
 public static class LifecycleManager
@@ -38,6 +36,7 @@ public static class LifecycleManager
 		BotManager.Initialize();
 		UIHighlightManager.Initialize();
 		TutorialManager.Initialize();
+		HolidayManager.Initialize();
 	}
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -81,6 +80,7 @@ public static class LifecycleManager
 		DisposeIsolated(SteamManager.Dispose);
 		DisposeIsolated(BackendTransportManager.Dispose);
 		DisposeIsolated(GameSceneManager.Dispose);
+		DisposeIsolated(HolidayManager.Dispose);
 		DisposeIsolated(TutorialManager.Dispose);
 		DisposeIsolated(UIHighlightManager.Dispose);
 		DisposeIsolated(BotManager.Dispose);
@@ -117,35 +117,11 @@ public static class LifecycleManager
 
 	private static void RegisterUpdate()
 	{
-		PlayerLoopSystem currentPlayerLoop = PlayerLoop.GetCurrentPlayerLoop();
-		if (TryGetUpdateIndex(currentPlayerLoop, out var index))
-		{
-			List<PlayerLoopSystem> list = new List<PlayerLoopSystem>(currentPlayerLoop.subSystemList[index].subSystemList)
-			{
-				new PlayerLoopSystem
-				{
-					type = typeof(LifecycleManager),
-					updateDelegate = Update
-				}
-			};
-			currentPlayerLoop.subSystemList[index].subSystemList = list.ToArray();
-			PlayerLoop.SetPlayerLoop(currentPlayerLoop);
-		}
+		PlayerLoopUtils.AddSystem(typeof(Update), typeof(LifecycleManager), Update);
 	}
 
 	private static void UnregisterUpdate()
 	{
-		PlayerLoopSystem currentPlayerLoop = PlayerLoop.GetCurrentPlayerLoop();
-		if (TryGetUpdateIndex(currentPlayerLoop, out var index))
-		{
-			currentPlayerLoop.subSystemList[index].subSystemList = Array.FindAll(currentPlayerLoop.subSystemList[index].subSystemList, (PlayerLoopSystem subSystem) => subSystem.type != typeof(LifecycleManager));
-			PlayerLoop.SetPlayerLoop(currentPlayerLoop);
-		}
-	}
-
-	private static bool TryGetUpdateIndex(PlayerLoopSystem playerLoop, out int index)
-	{
-		index = Array.FindIndex(playerLoop.subSystemList, (PlayerLoopSystem subSystem) => subSystem.type == typeof(Update));
-		return index >= 0;
+		PlayerLoopUtils.RemoveSystems(typeof(LifecycleManager));
 	}
 }

@@ -19,7 +19,7 @@ public class PuckControl
 		public bool IsStickOn => HoldingSince.HasValue;
 	}
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PuckControl");
 
 	private readonly Puck puck;

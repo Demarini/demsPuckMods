@@ -6,7 +6,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class Mod : BasePlugin<BasePluginState>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("Mod");
 
 	public readonly SteamWorkshopItem SteamWorkshopItem;

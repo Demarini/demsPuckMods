@@ -1,5 +1,5 @@
-using System;
 using System.Runtime.CompilerServices;
+using DG.Tweening;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -9,68 +9,68 @@ public static class UnreachableSearchCanceller
 
 	private const string PartyCancelledMessage = "Search cancelled: no server is within every party member's max matchmaking ping";
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static string measuredGroupId;
+	[AutoStaticsCleanup]
+	private static Tween timeoutTween;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
-		measuredGroupId = null;
+		timeoutTween = null;
 	}, "UnreachableSearchCanceller");
 
 	public static void Initialize()
 	{
 		eventListener.Subscribe<PlayerGroupDataChanged>(OnPlayerGroupDataChanged);
-		eventListener.Subscribe<PlayerSetProbeIdRttMapResponded>(OnPlayerSetProbeIdRttMapResponded);
 	}
 
 	public static void Dispose()
 	{
+		StopTimeout();
 		eventListener.Dispose();
 	}
 
-	private static void CancelIfUnreachable(PlayerGroupData groupData)
+	private static void StartTimeout()
 	{
-		if (!(groupData.id != measuredGroupId) && groupData.IsUnreachable)
+		StopTimeout();
+		timeoutTween = TimeManager.Delay(BackendTimings.Current.UnreachableSearchTimeoutSeconds, CancelSearch, Clock.Real);
+	}
+
+	private static void StopTimeout()
+	{
+		timeoutTween?.Kill();
+		timeoutTween = null;
+	}
+
+	private static void CancelSearch()
+	{
+		StopTimeout();
+		PlayerGroupData groupData = GlobalStateManager.PlayerState.GroupData;
+		EventManager.Trigger(new ChatErrorMessageAddRequested((groupData.memberSteamIds.Length > 1) ? "Search cancelled: no server is within every party member's max matchmaking ping" : "Search cancelled: no server is within your max matchmaking ping"));
+		if (groupData.ownerSteamId == GlobalStateManager.PlayerState.PlayerData?.steamId)
 		{
-			measuredGroupId = null;
-			EventManager.Trigger(new ChatErrorMessageAddRequested((groupData.memberSteamIds.Length > 1) ? "Search cancelled: no server is within every party member's max matchmaking ping" : "Search cancelled: no server is within your max matchmaking ping"));
-			if (groupData.ownerSteamId == GlobalStateManager.PlayerState.PlayerData?.steamId)
-			{
-				EventManager.Trigger<MatchmakingStopRequested>();
-			}
+			EventManager.Trigger<MatchmakingStopRequested>();
 		}
 	}
 
 	private static void OnPlayerGroupDataChanged(PlayerGroupDataChanged message)
 	{
 		PlayerGroupData newPlayerGroupData = message.NewPlayerGroupData;
-		if (newPlayerGroupData == null)
+		if (newPlayerGroupData == null || !newPlayerGroupData.IsUnreachable)
 		{
-			measuredGroupId = null;
+			StopTimeout();
 		}
-		else
+		else if (newPlayerGroupData.HasBecomeUnreachable(message.OldPlayerGroupData))
 		{
-			CancelIfUnreachable(newPlayerGroupData);
-		}
-	}
-
-	private static void OnPlayerSetProbeIdRttMapResponded(PlayerSetProbeIdRttMapResponded message)
-	{
-		PlayerGroupData groupData = GlobalStateManager.PlayerState.GroupData;
-		if (message.Response.success && groupData != null && !(groupData.id != message.Request.GroupId))
-		{
-			measuredGroupId = groupData.id;
-			CancelIfUnreachable(groupData);
+			StartTimeout();
 		}
 	}
 
 	[CompilerGenerated]
 	private static void __AutoStaticsCleanup_UnityEngine_PlayModeScope_Both()
 	{
-		measuredGroupId = null;
+		timeoutTween = null;
 	}
 }

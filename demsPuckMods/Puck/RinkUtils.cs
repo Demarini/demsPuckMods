@@ -5,7 +5,7 @@ public static class RinkUtils
 {
 	private const float IceSearchHeight = 1f;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("RinkUtils");
 
 	private static readonly int IceLayers = LayerMask.GetMask("Ice");

@@ -12,7 +12,7 @@ public class ChatManager : NetworkBehaviourSingleton<ChatManager>
 {
 	private readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ChatManager");
 
 	[Header("Settings")]

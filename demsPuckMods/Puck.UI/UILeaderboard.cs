@@ -46,6 +46,8 @@ public class UILeaderboard : UIView
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Competitive;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	public override void Awake()
 	{
 		base.Awake();

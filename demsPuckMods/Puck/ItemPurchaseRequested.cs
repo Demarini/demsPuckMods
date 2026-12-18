@@ -1,1 +1,1 @@
-public readonly record struct ItemPurchaseRequested(Item Item);
+public readonly record struct ItemPurchaseRequested(ShopOffer Offer);

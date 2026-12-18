@@ -87,6 +87,8 @@ public class UIMatchHistory : UIView
 		}
 	}
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	private MatchDetails ShownMatch
 	{
 		get

@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.CompilerServices;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -13,17 +12,18 @@ public struct BackendTimings
 		MatchPlayerJoinTimeoutSeconds = 60f,
 		MatchAutoJoinDelaySeconds = 10,
 		DeployedServerJoinOfferSeconds = 10f,
+		UnreachableSearchTimeoutSeconds = 10f,
 		WebSocketConnectionTimeoutSeconds = 5f,
 		WebSocketReconnect = new BackoffDelays(0.5f, 30f)
 	};
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		Current = Default;
 	}, "BackendTimings");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static BackendTimings Current { get; set; } = Default;
 
 	public float RequestTimeoutSeconds { get; init; }
@@ -37,6 +37,8 @@ public struct BackendTimings
 	public int MatchAutoJoinDelaySeconds { get; init; }
 
 	public float DeployedServerJoinOfferSeconds { get; init; }
+
+	public float UnreachableSearchTimeoutSeconds { get; init; }
 
 	public float WebSocketConnectionTimeoutSeconds { get; init; }
 

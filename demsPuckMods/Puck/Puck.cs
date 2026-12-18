@@ -264,6 +264,19 @@ public class Puck : NetworkBehaviour
 		return false;
 	}
 
+	public bool HasContactWith(Player player)
+	{
+		if ((bool)player.Stick && CollisionReporter.HasContact(player.Stick.gameObject))
+		{
+			return true;
+		}
+		if ((bool)player.PlayerBody)
+		{
+			return CollisionReporter.HasContact(player.PlayerBody.gameObject);
+		}
+		return false;
+	}
+
 	private void Server_UpdateStickTensor(Vector3 inertiaTensor, Quaternion inertiaTensorRotation)
 	{
 		if (NetworkManager.Singleton.IsServer)

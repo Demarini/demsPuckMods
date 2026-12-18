@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class SaveObjectiveTracker : TutorialObjectiveTracker<SaveObjective>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SaveObjectiveTracker");
 
 	private const float SaveConfirmSeconds = 1f;

@@ -7,7 +7,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ProbePinger
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ProbePinger");
 
 	private const string PingRequest = "ping";

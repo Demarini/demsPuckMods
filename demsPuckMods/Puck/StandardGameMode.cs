@@ -164,17 +164,64 @@ public class StandardGameMode<TConfig> : BaseGameMode<TConfig> where TConfig : S
 		{
 			AudioManager.Session.Server_SetPlaying(isPlaying: false);
 		}
-		else if (!AudioManager.Session.IsPlaying)
+		else if ((gamePhase != GamePhase.BlueScore && gamePhase != GamePhase.RedScore) || !AudioManager.Session.Server_TryPlayDrop(GetSecondsUntilGoalIsReplayed()))
 		{
-			if (AudioManager.Session.HasTrack)
-			{
-				AudioManager.Session.Server_SetPlaying(isPlaying: true);
-			}
-			else
-			{
-				AudioManager.Session.Server_PlayNextTrack();
-			}
+			AudioManager.Session.Server_ResumeForBreak(GetSecondsUntilBreakEnds(gamePhase));
 		}
+	}
+
+	private float GetSecondsUntilBreakEnds(GamePhase gamePhase)
+	{
+		switch (gamePhase)
+		{
+		case GamePhase.Warmup:
+			return GetTotalSeconds(gamePhase, GamePhase.PreGame, GamePhase.FaceOff);
+		case GamePhase.BlueScore:
+		case GamePhase.RedScore:
+			if (GameManager.IsOvertime)
+			{
+				GamePhase[] obj = new GamePhase[4]
+				{
+					GamePhase.None,
+					GamePhase.Replay,
+					GamePhase.GameOver,
+					GamePhase.PostGame
+				};
+				obj[0] = gamePhase;
+				return GetTotalSeconds(obj);
+			}
+			return GetTotalSeconds(gamePhase, GamePhase.Replay, GamePhase.FaceOff);
+		case GamePhase.GameOver:
+			return GetTotalSeconds(gamePhase, GamePhase.PostGame);
+		case GamePhase.PreGame:
+		case GamePhase.Replay:
+		case GamePhase.Intermission:
+			return GetTotalSeconds(gamePhase, GamePhase.FaceOff);
+		default:
+			return GetTotalSeconds(gamePhase);
+		}
+	}
+
+	private float GetTotalSeconds(params GamePhase[] gamePhases)
+	{
+		return gamePhases.Sum((GamePhase gamePhase) => GameManager.GetPhaseSeconds(base.Config.phaseDurationMap[gamePhase]));
+	}
+
+	private float GetSecondsUntilGoalIsReplayed()
+	{
+		float secondsUntilPhaseExpires = GameManager.SecondsUntilPhaseExpires;
+		return secondsUntilPhaseExpires + ReplayManager.Server_GetSecondsFromReplayStartToNow(base.Config.phaseDurationMap[GamePhase.Replay], GetGameSecondsPassedAfterGoal(secondsUntilPhaseExpires));
+	}
+
+	private float GetGameSecondsPassedAfterGoal(float appSeconds)
+	{
+		using SlowMotionForecast slowMotionForecast = new SlowMotionForecast();
+		if (base.Config.goalSlowMotion)
+		{
+			slowMotionForecast.StartSlowMotion(GameplayConstants.GOAL_SLOW_MOTION);
+		}
+		slowMotionForecast.AdvanceToAppSeconds(appSeconds);
+		return slowMotionForecast.GameSeconds;
 	}
 
 	protected virtual void PreparePlayerForGamePhase(Player player, GamePhase gamePhase)
@@ -558,7 +605,7 @@ public class StandardGameMode<TConfig> : BaseGameMode<TConfig> where TConfig : S
 	{
 		if (base.Config.goalSlowMotion)
 		{
-			GameManager.Server_StartSlowMotion(0.35f, 0.08f, 0.28f, 0.42f);
+			GameManager.Server_StartSlowMotion(GameplayConstants.GOAL_SLOW_MOTION);
 		}
 	}
 
@@ -577,12 +624,12 @@ public class StandardGameMode<TConfig> : BaseGameMode<TConfig> where TConfig : S
 
 	protected virtual void Server_ScheduleReplayScorerTouchSlowMotion(float touchTime)
 	{
-		ReplayManager.Server_ScheduleSlowMotionAtWorldTime(touchTime - 0.6f, 0.3f, 0.5f, 0.45f, 0.5f, 0.95f, 12f);
+		ReplayManager.Server_ScheduleSlowMotionAtWorldTime(touchTime - 0.6f, GameplayConstants.REPLAY_TOUCH_SLOW_MOTION);
 	}
 
 	protected virtual void Server_ScheduleReplayGoalEntrySlowMotion(float goalTime)
 	{
-		ReplayManager.Server_ScheduleSlowMotionAtWorldTime(goalTime - 0.4f, 0.3f, 0.4f, 0.4f, 0.5f, 0.95f, 12f);
+		ReplayManager.Server_ScheduleSlowMotionAtWorldTime(goalTime - 0.4f, GameplayConstants.REPLAY_GOAL_SLOW_MOTION);
 	}
 
 	protected virtual float? Server_GetReplaySlowMotionTouchTime(Player goalPlayer, Puck puck)
@@ -842,10 +889,7 @@ public class StandardGameMode<TConfig> : BaseGameMode<TConfig> where TConfig : S
 	protected override void HandlePuckReleased(Puck puck, Player player, bool isStick, Vector3 position, Vector3 velocity, float releasedAt)
 	{
 		base.HandlePuckReleased(puck, player, isStick, position, velocity, releasedAt);
-		if (isStick)
-		{
-			puckStatistics.HandleStickRelease(puck, player, position, velocity);
-		}
+		puckStatistics.HandleRelease(puck, player, isStick, position, velocity);
 	}
 
 	protected override void HandlePuckControlGained(Puck puck, Player player)

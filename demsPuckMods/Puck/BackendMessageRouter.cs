@@ -4,10 +4,10 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class BackendMessageRouter
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("BackendMessageRouter");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<string, Action<InMessage>> routes = new Dictionary<string, Action<InMessage>>
 	{
 		{
@@ -57,6 +57,13 @@ public static class BackendMessageRouter
 			delegate(InMessage message)
 			{
 				EventManager.Trigger(new ServerDataReceived(message.GetData<ServerDataMessage>()));
+			}
+		},
+		{
+			"serverItemCatalogData",
+			delegate(InMessage message)
+			{
+				EventManager.Trigger(new ServerItemCatalogDataReceived(message.GetData<ServerItemCatalogDataMessage>()));
 			}
 		},
 		{

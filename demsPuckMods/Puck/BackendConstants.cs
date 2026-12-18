@@ -2,6 +2,10 @@ public static class BackendConstants
 {
 	public const string DEFAULT_BACKEND_URL = "ws://localhost:8080";
 
+	public const string BACKEND_URL_ENVIRONMENT_VARIABLE = "PUCK_BACKEND_URL";
+
+	public const string BACKEND_URL_ARGUMENT = "--backendUrl";
+
 	public const int MATCH_JOIN_WARNING_SECONDS = 10;
 
 	public const string MATCHMAKING_POOL_3V3 = "3v3";
@@ -21,6 +25,40 @@ public static class BackendConstants
 	public const string QUEUE_STATUS_NO_SERVER = "NoServer";
 
 	public const string ERROR_GAME_OUTDATED = "Game outdated";
+
+	public const string ERROR_OFFER_NOT_FOUND = "Offer not found";
+
+	public const string ERROR_OFFER_NOT_FOR_SALE = "Offer not for sale";
+
+	public const string ERROR_OFFER_NOT_CLAIMABLE = "Offer not claimable";
+
+	public const string ERROR_OFFER_SUPPORTER_LEVEL_TOO_LOW = "Supporter level too low";
+
+	public const string ERROR_OFFER_LIMIT_REACHED = "Offer limit reached";
+
+	public const string PLAYER_ITEM_SOURCE_PURCHASE = "purchase";
+
+	public const string PLAYER_ITEM_SOURCE_CLAIM = "claim";
+
+	public const string PLAYER_ITEM_SOURCE_GRANT = "grant";
+
+	public const string ITEM_ROLE_ATTACKER = "attacker";
+
+	public const string ITEM_ROLE_GOALIE = "goalie";
+
+	public const string ITEM_TYPE_FLAG = "flag";
+
+	public const string ITEM_TYPE_HEADGEAR = "headgear";
+
+	public const string ITEM_TYPE_MUSTACHE = "mustache";
+
+	public const string ITEM_TYPE_BEARD = "beard";
+
+	public const string ITEM_TYPE_JERSEY = "jersey";
+
+	public const string ITEM_TYPE_STICK_SKIN = "stickSkin";
+
+	public const string ITEM_TYPE_TAPE = "tape";
 
 	public const string PLAN_KIND_MATCHMAKING = "matchmaking";
 
@@ -45,4 +83,8 @@ public static class BackendConstants
 	public const int PLAYER_MIN_NUMBER = 0;
 
 	public const int PLAYER_MAX_NUMBER = 99;
+
+	public const string LOG_REDACTED_VALUE = "[redacted]";
+
+	public static readonly string[] LOG_REDACTED_KEYS = new string[3] { "ticket", "password", "trustKey" };
 }

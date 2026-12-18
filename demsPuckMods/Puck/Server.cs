@@ -12,7 +12,7 @@ public struct Server : INetworkSerializable, IEquatable<Server>
 
 	public int MaxPlayers;
 
-	public int FrameRate;
+	public int InputRate;
 
 	public bool UseVoip;
 
@@ -37,7 +37,7 @@ public struct Server : INetworkSerializable, IEquatable<Server>
 			fastBufferReader.ReadValueSafe(out Port, default(FastBufferWriter.ForPrimitives));
 			fastBufferReader.ReadValueSafe(out Name, default(FastBufferWriter.ForFixedStrings));
 			fastBufferReader.ReadValueSafe(out MaxPlayers, default(FastBufferWriter.ForPrimitives));
-			fastBufferReader.ReadValueSafe(out FrameRate, default(FastBufferWriter.ForPrimitives));
+			fastBufferReader.ReadValueSafe(out InputRate, default(FastBufferWriter.ForPrimitives));
 			fastBufferReader.ReadValueSafe(out UseVoip, default(FastBufferWriter.ForPrimitives));
 			fastBufferReader.ReadValueSafe(out GameMode, default(FastBufferWriter.ForFixedStrings));
 			fastBufferReader.ReadValueSafe(out AuthenticationPhase, default(FastBufferWriter.ForEnums));
@@ -50,7 +50,7 @@ public struct Server : INetworkSerializable, IEquatable<Server>
 			fastBufferWriter.WriteValueSafe(in Port, default(FastBufferWriter.ForPrimitives));
 			fastBufferWriter.WriteValueSafe(in Name, default(FastBufferWriter.ForFixedStrings));
 			fastBufferWriter.WriteValueSafe(in MaxPlayers, default(FastBufferWriter.ForPrimitives));
-			fastBufferWriter.WriteValueSafe(in FrameRate, default(FastBufferWriter.ForPrimitives));
+			fastBufferWriter.WriteValueSafe(in InputRate, default(FastBufferWriter.ForPrimitives));
 			fastBufferWriter.WriteValueSafe(in UseVoip, default(FastBufferWriter.ForPrimitives));
 			fastBufferWriter.WriteValueSafe(in GameMode, default(FastBufferWriter.ForFixedStrings));
 			fastBufferWriter.WriteValueSafe(in AuthenticationPhase, default(FastBufferWriter.ForEnums));
@@ -60,7 +60,7 @@ public struct Server : INetworkSerializable, IEquatable<Server>
 
 	public bool Equals(Server other)
 	{
-		if (IpAddress == other.IpAddress && Port == other.Port && Name == other.Name && MaxPlayers == other.MaxPlayers && FrameRate == other.FrameRate && UseVoip == other.UseVoip && GameMode == other.GameMode && AuthenticationPhase == other.AuthenticationPhase)
+		if (IpAddress == other.IpAddress && Port == other.Port && Name == other.Name && MaxPlayers == other.MaxPlayers && InputRate == other.InputRate && UseVoip == other.UseVoip && GameMode == other.GameMode && AuthenticationPhase == other.AuthenticationPhase)
 		{
 			return IsTrusted == other.IsTrusted;
 		}
@@ -78,6 +78,6 @@ public struct Server : INetworkSerializable, IEquatable<Server>
 
 	public override int GetHashCode()
 	{
-		return HashCode.Combine(HashCode.Combine(IpAddress, Port, Name, MaxPlayers, FrameRate, UseVoip, GameMode), AuthenticationPhase, IsTrusted);
+		return HashCode.Combine(HashCode.Combine(IpAddress, Port, Name, MaxPlayers, InputRate, UseVoip, GameMode), AuthenticationPhase, IsTrusted);
 	}
 }

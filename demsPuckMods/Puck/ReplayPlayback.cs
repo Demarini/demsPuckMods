@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class ReplayPlayback : MonoBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ReplayPlayback");
 
 	private ReplayRecording recording;
@@ -58,17 +58,19 @@ public class ReplayPlayback : MonoBehaviour
 
 	public void Server_StartReplay(ReplayRecording replayRecording, int fromTick)
 	{
-		if (NetworkManager.Singleton.IsServer && !IsReplaying && replayRecording.TickCount != 0)
+		if (!NetworkManager.Singleton.IsServer || IsReplaying || replayRecording.TickCount == 0)
 		{
-			recording = replayRecording;
-			tick = Mathf.Clamp(fromTick, 0, recording.LastTick);
-			eventIndex = recording.GetIndexAtOrAfterTick(tick);
-			IsReplaying = true;
-			Server_SpawnWorldAtTick();
-			Server_ApplyEvents();
-			Server_ApplyStateSamples();
-			Server_DrivePoses();
+			replayRecording.Release();
+			return;
 		}
+		recording = replayRecording;
+		tick = Mathf.Clamp(fromTick, 0, recording.LastTick);
+		eventIndex = recording.GetIndexAtOrAfterTick(tick);
+		IsReplaying = true;
+		Server_SpawnWorldAtTick();
+		Server_ApplyEvents();
+		Server_ApplyStateSamples();
+		Server_DrivePoses();
 	}
 
 	public void Server_StopReplay()
@@ -300,7 +302,7 @@ public class ReplayPlayback : MonoBehaviour
 			Server_ReplayPuckDespawned((ReplayPuckDespawned)eventData);
 			break;
 		case ReplayEventType.SlowMotion:
-			Server_ReplaySlowMotion((ReplaySlowMotion)eventData);
+			Server_ReplaySlowMotion((SlowMotion)eventData);
 			break;
 		case ReplayEventType.CellyCam:
 			Server_ReplayCellyCam((ReplayCellyCam)eventData);
@@ -393,7 +395,7 @@ public class ReplayPlayback : MonoBehaviour
 		}
 	}
 
-	private static void Server_ReplaySlowMotion(in ReplaySlowMotion slowMotion)
+	private static void Server_ReplaySlowMotion(in SlowMotion slowMotion)
 	{
 		EventManager.Trigger(new ReplaySlowMotionReached(slowMotion));
 	}
@@ -418,6 +420,7 @@ public class ReplayPlayback : MonoBehaviour
 	private void Server_Dispose()
 	{
 		Server_DespawnReplayObjects();
+		recording?.Release();
 		recording = null;
 		tick = 0;
 		eventIndex = 0;

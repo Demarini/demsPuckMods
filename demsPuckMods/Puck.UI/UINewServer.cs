@@ -72,6 +72,10 @@ public class UINewServer : UIView
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.NewServer;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	public override bool DimsScene => true;
+
 	protected override void Initialize()
 	{
 		newServer = base.View.Q<Window>("NewServer");
@@ -101,7 +105,7 @@ public class UINewServer : UIView
 		dedicatedPasswordProtectedToggle.RegisterValueChangedCallback(OnDedicatedPasswordProtectedChanged);
 		dedicatedPasswordProtectedToggle.value = !string.IsNullOrEmpty(dedicatedPassword);
 		dedicatedForm = dedicatedTab.Query<VisualElement>("DedicatedForm");
-		supporterLock = new SupporterLockBanner(dedicatedTab.Q("SupporterLock"), "Cloud servers are only available to supporters");
+		supporterLock = new SupporterLockBanner(dedicatedTab.Q("SupporterLock"), "Cloud servers are only available to supporters", 1);
 		tabView.activeTabChanged += OnActiveTabChanged;
 		selfHostedTab = newServer.Query<Tab>("SelfHostedTab");
 		selfHostedNameInput = selfHostedTab.Q("NameTextFieldInput").Q<ValidatedInput>();
@@ -171,21 +175,16 @@ public class UINewServer : UIView
 		}
 	}
 
-	private static bool IsSupporter()
-	{
-		return PlayerUtils.IsSupporter(GlobalStateManager.PlayerState.PlayerData?.supporterLevel ?? 0);
-	}
-
 	private void SetCloudAvailable()
 	{
-		dedicatedForm.SetEnabled(IsSupporter());
+		dedicatedForm.SetEnabled(supporterLock.IsUnlocked);
 		supporterLock.Paint();
 	}
 
 	private void PaintStartButton(string dedicatedProbeId)
 	{
 		bool num = tabView.activeTab == dedicatedTab;
-		bool flag = num && !IsSupporter();
+		bool flag = num && !supporterLock.IsUnlocked;
 		bool flag2 = ((!num) ? (selfHostedNameInput.IsValid && selfHostedPortInput.IsValid) : (dedicatedNameInput.IsValid && dedicatedProbeId != null));
 		startButton.SetEnabled(dedicatedProbesLoaded && !flag && flag2);
 	}
@@ -245,7 +244,7 @@ public class UINewServer : UIView
 		if (tabView.activeTab == dedicatedTab)
 		{
 			string value = dedicatedProbeDropdown.value;
-			if (IsSupporter() && value != null)
+			if (supporterLock.IsUnlocked && value != null)
 			{
 				DedicatedServerRequested dedicatedServerRequested = new DedicatedServerRequested(dedicatedNameTextField.value, dedicatedMaxPlayers, dedicatedPassword, value);
 				if (GlobalStateManager.PlayerState.HasLiveOwnedServer)

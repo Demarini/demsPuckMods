@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -8,32 +7,32 @@ using UnityEngine;
 
 public static class ServerReadinessManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ServerReadinessManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ServerConfig serverConfig;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static string[] requiredModIds = new string[0];
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static readonly HashSet<string> failedModIds = new HashSet<string>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static bool modWaitTimedOut = false;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Tween progressPollTween;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Tween timeoutTween;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		serverConfig = null;
 		requiredModIds = new string[0];
@@ -44,7 +43,7 @@ public static class ServerReadinessManager
 		Phase = ServerReadinessPhase.NotReady;
 	}, "ServerReadinessManager");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static ServerReadinessPhase Phase { get; private set; } = ServerReadinessPhase.NotReady;
 
 	public static bool IsOpen => Phase == ServerReadinessPhase.Open;
@@ -115,7 +114,7 @@ public static class ServerReadinessManager
 
 	private static void OnModEnableFailed(ModEnableFailed message)
 	{
-		if (Phase == ServerReadinessPhase.Starting && Enumerable.Contains(requiredModIds, message.Mod.Id))
+		if (Phase == ServerReadinessPhase.Starting && requiredModIds.Contains(message.Mod.Id))
 		{
 			Logger.Error("Server mod " + message.Mod.Id + " failed to enable, running without it");
 			failedModIds.Add(message.Mod.Id);

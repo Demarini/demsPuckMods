@@ -96,10 +96,10 @@ public static class VisualElementHarmonyPatch
 		}
 	}
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("VisualElementHarmonyPatch");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Harmony harmony = new Harmony("Puck.VisualElement");
 
 	private static bool IsEditor(VisualElement element)

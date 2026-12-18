@@ -1,10 +1,12 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-public class StickMesh : MonoBehaviour
+public class StickMesh : MonoBehaviour, IItemAssetSource
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("StickMesh");
 
 	[Header("Settings")]
@@ -12,26 +14,17 @@ public class StickMesh : MonoBehaviour
 	private List<StickSkin> skins = new List<StickSkin>();
 
 	[SerializeField]
-	private List<StickTape> shaftTapes = new List<StickTape>();
-
-	[SerializeField]
-	private List<StickTape> bladeTapes = new List<StickTape>();
+	private List<StickTape> tapes = new List<StickTape>();
 
 	[Header("References")]
 	[SerializeField]
 	private MeshRenderer stickMeshRenderer;
 
 	[SerializeField]
-	private GameObject shaftTapeGameObject;
+	private TapeRenderer shaftTapeRenderer;
 
 	[SerializeField]
-	private MeshRenderer shaftTapeMeshRenderer;
-
-	[SerializeField]
-	private GameObject bladeTapeGameObject;
-
-	[SerializeField]
-	private MeshRenderer bladeTapeMeshRenderer;
+	private TapeRenderer bladeTapeRenderer;
 
 	[Space(20f)]
 	[SerializeField]
@@ -46,11 +39,32 @@ public class StickMesh : MonoBehaviour
 	[HideInInspector]
 	public Collider BladeCollider => bladeCollider;
 
+	[HideInInspector]
+	public TapeRenderer ShaftTapeRenderer => shaftTapeRenderer;
+
+	[HideInInspector]
+	public TapeRenderer BladeTapeRenderer => bladeTapeRenderer;
+
+	[HideInInspector]
+	public IReadOnlyList<StickTape> Tapes => tapes;
+
 	private void OnDestroy()
 	{
-		Object.Destroy(stickMeshRenderer.material);
-		Object.Destroy(shaftTapeMeshRenderer.material);
-		Object.Destroy(bladeTapeMeshRenderer.material);
+		UnityEngine.Object.Destroy(stickMeshRenderer.material);
+	}
+
+	public IEnumerable<int> GetItemIds()
+	{
+		return (from skin in skins
+			where skin.IsDrawable
+			select skin.ID).Concat(from tape in tapes
+			where tape.IsDrawable
+			select tape.ID);
+	}
+
+	public StickTape GetTape(int tapeID)
+	{
+		return tapes.Find((StickTape tape) => tape.ID == tapeID && tape.IsDrawable);
 	}
 
 	public void SetSkinID(int skinID, PlayerTeam team)
@@ -68,35 +82,29 @@ public class StickMesh : MonoBehaviour
 
 	public void SetShaftTapeID(int shaftTapeID)
 	{
-		if (shaftTapeID == -1)
-		{
-			shaftTapeGameObject.SetActive(value: false);
-			return;
-		}
-		StickTape stickTape = shaftTapes.Find((StickTape t) => t.ID == shaftTapeID && t.Material != null);
-		if (stickTape == null)
-		{
-			Logger.Warning($"Tried to set invalid shaftTapeID {shaftTapeID}");
-			return;
-		}
-		shaftTapeGameObject.SetActive(value: true);
-		RendererUtils.SwapMaterial(shaftTapeMeshRenderer, stickTape.Material);
+		SetTapeID(shaftTapeRenderer, shaftTapeID, (StickTape tape) => tape.ShaftPattern);
 	}
 
 	public void SetBladeTapeID(int bladeTapeID)
 	{
-		if (bladeTapeID == -1)
+		SetTapeID(bladeTapeRenderer, bladeTapeID, (StickTape tape) => tape.BladePattern);
+	}
+
+	private void SetTapeID(TapeRenderer tapeRenderer, int tapeID, Func<StickTape, TapePattern> getPattern)
+	{
+		if (tapeID == -1)
 		{
-			bladeTapeGameObject.SetActive(value: false);
+			tapeRenderer.SetPattern(null);
 			return;
 		}
-		StickTape stickTape = bladeTapes.Find((StickTape t) => t.ID == bladeTapeID && t.Material != null);
-		if (stickTape == null)
+		StickTape tape = GetTape(tapeID);
+		if (tape == null)
 		{
-			Logger.Warning($"Tried to set invalid bladeTapeID {bladeTapeID}");
-			return;
+			Logger.Warning($"Tried to set invalid tapeID {tapeID} on {tapeRenderer.name}");
 		}
-		bladeTapeGameObject.SetActive(value: true);
-		RendererUtils.SwapMaterial(bladeTapeMeshRenderer, stickTape.Material);
+		else
+		{
+			tapeRenderer.SetPattern(getPattern(tape));
+		}
 	}
 }

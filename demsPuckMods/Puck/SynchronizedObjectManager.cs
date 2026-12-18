@@ -6,8 +6,12 @@ using UnityEngine;
 
 public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedObjectManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SynchronizedObjectManager");
+
+	private const string ServerDiagnosticsIntervalEnvironmentVariable = "PUCK_REPLICATION_DIAGNOSTICS_INTERVAL";
+
+	private const string ServerDiagnosticsIntervalArgument = "--replicationDiagnosticsInterval";
 
 	private readonly EventListener eventListener = new EventListener();
 
@@ -35,10 +39,6 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	private byte serverNoOriginTickRateDivisor = 4;
 
 	[SerializeField]
-	[Tooltip("Seconds between ServerObjectSynchronizationDiagnostics events, one per player, naming how many objects landed on the defaults, in each LOD band, culled and on the no-origin fallback. 0 disables diagnostics.")]
-	private float serverDiagnosticsInterval;
-
-	[SerializeField]
 	[Tooltip("Client-side snapshot interpolation tuning.")]
 	private SynchronizedObjectNetworkSmoothingSettings clientNetworkSmoothingSettings = SynchronizedObjectNetworkSmoothingSettings.Default;
 
@@ -47,6 +47,8 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	private float clientDiagnosticsInterval = 1f;
 
 	private int tickRate = 100;
+
+	private float serverDiagnosticsInterval;
 
 	private SynchronizedObjectRegistry synchronizedObjectRegistry = new SynchronizedObjectRegistry();
 
@@ -65,6 +67,8 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	private SynchronizedObjectSendBuffers serverSendBuffers = new SynchronizedObjectSendBuffers();
 
 	private SynchronizedObjectServerDiagnostics serverDiagnostics = new SynchronizedObjectServerDiagnostics();
+
+	private SynchronizedObjectRecordEncoder serverRecordEncoder = new SynchronizedObjectRecordEncoder();
 
 	private SynchronizedObjectSnapshot serverForceSnapshot = new SynchronizedObjectSnapshot();
 
@@ -95,6 +99,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	public override void Awake()
 	{
 		base.Awake();
+		serverDiagnosticsInterval = DiagnosticsUtils.ReadInterval("PUCK_REPLICATION_DIAGNOSTICS_INTERVAL", "--replicationDiagnosticsInterval");
 		eventListener.Subscribe<SynchronizedObjectSpawned>(OnSynchronizedObjectSpawned);
 		eventListener.Subscribe<SynchronizedObjectDespawned>(OnSynchronizedObjectDespawned);
 		eventListener.Subscribe<PlayerSpawned>(OnPlayerSpawned);
@@ -114,6 +119,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	public override void OnDestroy()
 	{
 		PhysicsManager.OnAfterSimulate -= OnAfterSimulate;
+		serverRecordEncoder.Dispose();
 		eventListener.Dispose();
 		base.OnDestroy();
 	}
@@ -123,6 +129,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		if (base.IsSpawned && !NetworkManager.Singleton.IsServer)
 		{
 			clientReceiver.Update(Time.unscaledDeltaTime);
+			Client_AcknowledgeReceivedTicks();
 		}
 	}
 
@@ -161,6 +168,14 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	{
 		clientNetworkSmoothingSettings.TargetTimelinePosition = value;
 		clientReceiver.Configure(clientNetworkSmoothingSettings, clientDiagnosticsInterval);
+	}
+
+	private void Client_AcknowledgeReceivedTicks()
+	{
+		if (clientReceiver.TryTakeAcknowledgement(out var latestSequence, out var previousMask))
+		{
+			Client_AcknowledgeTicksRpc(latestSequence, previousMask);
+		}
 	}
 
 	private void Client_Dispose()
@@ -219,7 +234,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 			SynchronizedObjectData[] array = serverForceSendBuffers.TakeReliables();
 			if (array.Length != 0)
 			{
-				Server_ReliableSynchronizeObjectsRpc(Server_GetTickHeader(0), array, base.RpcTarget.Single(clientId, RpcTargetUse.Temp));
+				Server_ReliableSynchronizeObjectsRpc(Server_GetTickHeader(0), serverRecordEncoder.EncodeWithoutReferences(array), base.RpcTarget.Single(clientId, RpcTargetUse.Temp));
 			}
 		}
 	}
@@ -275,13 +290,14 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 		if (synchronizedPlayerState.RpcTarget != null)
 		{
 			serverSendPlanner.Plan(serverSnapshot, synchronizedPlayerState, serverTickCount, TickRate, serverSendBuffers, serverDiagnostics.BeginPlayer());
-			synchronizedPlayerState.SendSequenceNumber++;
+			synchronizedPlayerState.SendTickCount++;
 			SynchronizedObjectTickHeader tickHeader = Server_TakeTickHeader(synchronizedPlayerState);
-			Server_SynchronizeObjectsRpc(tickHeader, serverSendBuffers.TakeDeltas(), synchronizedPlayerState.RpcTarget);
+			SynchronizedObjectRecords synchronizedObjectRecords = serverRecordEncoder.EncodeWithReferences(serverSendBuffers.TakeDeltas(), synchronizedPlayerState.SendTickCount, synchronizedPlayerState.SentHistory, synchronizedPlayerState.Acknowledged);
+			Server_SynchronizeObjectsRpc(tickHeader, synchronizedObjectRecords, synchronizedPlayerState.RpcTarget);
 			SynchronizedObjectData[] array = serverSendBuffers.TakeReliables();
 			if (array.Length != 0 || tickHeader.ChangeMask != 0)
 			{
-				Server_ReliableSynchronizeObjectsRpc(tickHeader, array, synchronizedPlayerState.RpcTarget);
+				Server_ReliableSynchronizeObjectsRpc(tickHeader, serverRecordEncoder.EncodeWithoutReferences(array), synchronizedPlayerState.RpcTarget);
 			}
 			serverDiagnostics.EndPlayer(synchronizedPlayerState);
 		}
@@ -319,7 +335,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 	}
 
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
-	private void Server_SynchronizeObjectsRpc(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectData[] synchronizedObjectsData, RpcParams rpcParams = default(RpcParams))
+	private void Server_SynchronizeObjectsRpc(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectRecords synchronizedObjectRecords, RpcParams rpcParams = default(RpcParams))
 	{
 		NetworkManager networkManager = base.NetworkManager;
 		if ((object)networkManager == null || !networkManager.IsListening)
@@ -334,25 +350,20 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 				InvokePermission = RpcInvokePermission.Server,
 				Delivery = RpcDelivery.Unreliable
 			};
-			FastBufferWriter bufferWriter = __beginSendRpc(2889824980u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
+			FastBufferWriter bufferWriter = __beginSendRpc(2040545661u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
 			bufferWriter.WriteValueSafe(in tickHeader, default(FastBufferWriter.ForNetworkSerializable));
-			bool value = synchronizedObjectsData != null;
-			bufferWriter.WriteValueSafe(in value, default(FastBufferWriter.ForPrimitives));
-			if (value)
-			{
-				bufferWriter.WriteValueSafe(synchronizedObjectsData, default(FastBufferWriter.ForNetworkSerializable));
-			}
-			__endSendRpc(ref bufferWriter, 2889824980u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
+			bufferWriter.WriteValueSafe(in synchronizedObjectRecords, default(FastBufferWriter.ForNetworkSerializable));
+			__endSendRpc(ref bufferWriter, 2040545661u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
 		}
 		if (__rpc_exec_stage == __RpcExecStage.Execute)
 		{
 			__rpc_exec_stage = __RpcExecStage.Send;
-			clientReceiver.ReceiveTick(tickHeader, synchronizedObjectsData);
+			clientReceiver.ReceiveTick(tickHeader, synchronizedObjectRecords);
 		}
 	}
 
 	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Reliable)]
-	private void Server_ReliableSynchronizeObjectsRpc(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectData[] synchronizedObjectsData, RpcParams rpcParams = default(RpcParams))
+	private void Server_ReliableSynchronizeObjectsRpc(SynchronizedObjectTickHeader tickHeader, SynchronizedObjectRecords synchronizedObjectRecords, RpcParams rpcParams = default(RpcParams))
 	{
 		NetworkManager networkManager = base.NetworkManager;
 		if ((object)networkManager == null || !networkManager.IsListening)
@@ -367,26 +378,52 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 				InvokePermission = RpcInvokePermission.Server,
 				Delivery = RpcDelivery.Reliable
 			};
-			FastBufferWriter bufferWriter = __beginSendRpc(3545231968u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
+			FastBufferWriter bufferWriter = __beginSendRpc(2208355881u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
 			bufferWriter.WriteValueSafe(in tickHeader, default(FastBufferWriter.ForNetworkSerializable));
-			bool value = synchronizedObjectsData != null;
-			bufferWriter.WriteValueSafe(in value, default(FastBufferWriter.ForPrimitives));
-			if (value)
-			{
-				bufferWriter.WriteValueSafe(synchronizedObjectsData, default(FastBufferWriter.ForNetworkSerializable));
-			}
-			__endSendRpc(ref bufferWriter, 3545231968u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
+			bufferWriter.WriteValueSafe(in synchronizedObjectRecords, default(FastBufferWriter.ForNetworkSerializable));
+			__endSendRpc(ref bufferWriter, 2208355881u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Reliable);
 		}
 		if (__rpc_exec_stage == __RpcExecStage.Execute)
 		{
 			__rpc_exec_stage = __RpcExecStage.Send;
-			clientReceiver.ReceiveReliable(tickHeader, synchronizedObjectsData);
+			clientReceiver.ReceiveReliable(tickHeader, synchronizedObjectRecords);
+		}
+	}
+
+	[Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+	private void Client_AcknowledgeTicksRpc(ushort latestSequence, uint previousMask, RpcParams rpcParams = default(RpcParams))
+	{
+		NetworkManager networkManager = base.NetworkManager;
+		if ((object)networkManager == null || !networkManager.IsListening)
+		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
+			return;
+		}
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
+		{
+			RpcParams rpcParams2 = rpcParams;
+			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
+			{
+				Delivery = RpcDelivery.Unreliable
+			};
+			FastBufferWriter bufferWriter = __beginSendRpc(1083904827u, rpcParams2, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
+			BytePacker.WriteValueBitPacked(bufferWriter, latestSequence);
+			BytePacker.WriteValueBitPacked(bufferWriter, previousMask);
+			__endSendRpc(ref bufferWriter, 1083904827u, rpcParams, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
+		}
+		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		{
+			__rpc_exec_stage = __RpcExecStage.Send;
+			if (Server_TryGetSynchronizedPlayerState(rpcParams.Receive.SenderClientId, out var synchronizedPlayerState))
+			{
+				synchronizedPlayerState.Acknowledged.Add(latestSequence, previousMask);
+			}
 		}
 	}
 
 	private void Start()
 	{
-		Client_SetTargetTimelinePosition(GetTargetTimelinePositionFromNetworkBuffering(SettingsManager.NetworkBuffering));
+		Client_SetTargetTimelinePosition(SettingsUtils.GetTargetTimelinePositionFromNetworkBuffering(SettingsManager.NetworkBuffering));
 	}
 
 	private void OnSynchronizedObjectSpawned(SynchronizedObjectSpawned message)
@@ -401,25 +438,17 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 
 	private void OnPlayerSpawned(PlayerSpawned message)
 	{
-		if (NetworkManager.Singleton.IsServer)
+		if (NetworkManager.Singleton.IsServer && message.Player.HasRemoteClient)
 		{
-			Player player = message.Player;
-			if (!player.IsReplay && player.OwnerClientId != 0L)
-			{
-				Server_AddSynchronizedPlayer(player);
-			}
+			Server_AddSynchronizedPlayer(message.Player);
 		}
 	}
 
 	private void OnPlayerDespawned(PlayerDespawned message)
 	{
-		if (NetworkManager.Singleton.IsServer)
+		if (NetworkManager.Singleton.IsServer && message.Player.HasRemoteClient)
 		{
-			Player player = message.Player;
-			if (!player.IsReplay && player.OwnerClientId != 0L)
-			{
-				Server_RemoveSynchronizedPlayer(player);
-			}
+			Server_RemoveSynchronizedPlayer(message.Player);
 		}
 	}
 
@@ -435,19 +464,7 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 
 	private void OnNetworkBufferingChanged(NetworkBufferingChanged message)
 	{
-		Client_SetTargetTimelinePosition(GetTargetTimelinePositionFromNetworkBuffering(message.NewValue));
-	}
-
-	private static float GetTargetTimelinePositionFromNetworkBuffering(NetworkBuffering networkBuffering)
-	{
-		return networkBuffering switch
-		{
-			NetworkBuffering.Predictive => 0.5f, 
-			NetworkBuffering.Responsive => 0f, 
-			NetworkBuffering.Balanced => -0.5f, 
-			NetworkBuffering.Smooth => -1f, 
-			_ => 0f, 
-		};
+		Client_SetTargetTimelinePosition(SettingsUtils.GetTargetTimelinePositionFromNetworkBuffering(message.NewValue));
 	}
 
 	private void OnClientStopped(ClientStopped message)
@@ -476,45 +493,50 @@ public class SynchronizedObjectManager : NetworkBehaviourSingleton<SynchronizedO
 
 	protected override void __initializeRpcs()
 	{
-		__registerRpc(2889824980u, __rpc_handler_2889824980, "Server_SynchronizeObjectsRpc", RpcInvokePermission.Server);
-		__registerRpc(3545231968u, __rpc_handler_3545231968, "Server_ReliableSynchronizeObjectsRpc", RpcInvokePermission.Server);
+		__registerRpc(2040545661u, __rpc_handler_2040545661, "Server_SynchronizeObjectsRpc", RpcInvokePermission.Server);
+		__registerRpc(2208355881u, __rpc_handler_2208355881, "Server_ReliableSynchronizeObjectsRpc", RpcInvokePermission.Server);
+		__registerRpc(1083904827u, __rpc_handler_1083904827, "Client_AcknowledgeTicksRpc", RpcInvokePermission.Everyone);
 		base.__initializeRpcs();
 	}
 
-	private static void __rpc_handler_2889824980(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	private static void __rpc_handler_2040545661(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
 		if ((object)networkManager != null && networkManager.IsListening)
 		{
 			reader.ReadValueSafe(out SynchronizedObjectTickHeader value, default(FastBufferWriter.ForNetworkSerializable));
-			reader.ReadValueSafe(out bool value2, default(FastBufferWriter.ForPrimitives));
-			SynchronizedObjectData[] value3 = null;
-			if (value2)
-			{
-				reader.ReadValueSafe(out value3, default(FastBufferWriter.ForNetworkSerializable));
-			}
+			reader.ReadValueSafe(out SynchronizedObjectRecords value2, default(FastBufferWriter.ForNetworkSerializable));
 			RpcParams ext = rpcParams.Ext;
 			target.__rpc_exec_stage = __RpcExecStage.Execute;
-			((SynchronizedObjectManager)target).Server_SynchronizeObjectsRpc(value, value3, ext);
+			((SynchronizedObjectManager)target).Server_SynchronizeObjectsRpc(value, value2, ext);
 			target.__rpc_exec_stage = __RpcExecStage.Send;
 		}
 	}
 
-	private static void __rpc_handler_3545231968(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	private static void __rpc_handler_2208355881(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
 	{
 		NetworkManager networkManager = target.NetworkManager;
 		if ((object)networkManager != null && networkManager.IsListening)
 		{
 			reader.ReadValueSafe(out SynchronizedObjectTickHeader value, default(FastBufferWriter.ForNetworkSerializable));
-			reader.ReadValueSafe(out bool value2, default(FastBufferWriter.ForPrimitives));
-			SynchronizedObjectData[] value3 = null;
-			if (value2)
-			{
-				reader.ReadValueSafe(out value3, default(FastBufferWriter.ForNetworkSerializable));
-			}
+			reader.ReadValueSafe(out SynchronizedObjectRecords value2, default(FastBufferWriter.ForNetworkSerializable));
 			RpcParams ext = rpcParams.Ext;
 			target.__rpc_exec_stage = __RpcExecStage.Execute;
-			((SynchronizedObjectManager)target).Server_ReliableSynchronizeObjectsRpc(value, value3, ext);
+			((SynchronizedObjectManager)target).Server_ReliableSynchronizeObjectsRpc(value, value2, ext);
+			target.__rpc_exec_stage = __RpcExecStage.Send;
+		}
+	}
+
+	private static void __rpc_handler_1083904827(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	{
+		NetworkManager networkManager = target.NetworkManager;
+		if ((object)networkManager != null && networkManager.IsListening)
+		{
+			ByteUnpacker.ReadValueBitPacked(reader, out ushort value);
+			ByteUnpacker.ReadValueBitPacked(reader, out uint value2);
+			RpcParams ext = rpcParams.Ext;
+			target.__rpc_exec_stage = __RpcExecStage.Execute;
+			((SynchronizedObjectManager)target).Client_AcknowledgeTicksRpc(value, value2, ext);
 			target.__rpc_exec_stage = __RpcExecStage.Send;
 		}
 	}

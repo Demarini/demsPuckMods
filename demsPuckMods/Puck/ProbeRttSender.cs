@@ -1,23 +1,29 @@
-using System;
 using System.Runtime.CompilerServices;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 public static class ProbeRttSender
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	private enum Phase
+	{
+		Idle,
+		Unsent,
+		AwaitingAnswer
+	}
+
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ProbeRttSender");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
-	private static string unsentGroupId;
+	[AutoStaticsCleanup]
+	private static Phase phase;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
-		unsentGroupId = null;
+		phase = Phase.Idle;
 	}, "ProbeRttSender");
 
 	public static void Initialize()
@@ -34,26 +40,31 @@ public static class ProbeRttSender
 
 	private static void OnPlayerGroupDataChanged(PlayerGroupDataChanged message)
 	{
+		PlayerGroupData oldPlayerGroupData = message.OldPlayerGroupData;
 		PlayerGroupData newPlayerGroupData = message.NewPlayerGroupData;
 		if (newPlayerGroupData == null)
 		{
-			unsentGroupId = null;
+			phase = Phase.Idle;
+			return;
 		}
-		else if (!(newPlayerGroupData.id == message.OldPlayerGroupData?.id))
+		bool flag = newPlayerGroupData.id != oldPlayerGroupData?.id;
+		bool flag2 = newPlayerGroupData.HasBecomeUnreachable(oldPlayerGroupData) && phase != Phase.AwaitingAnswer;
+		if (flag || flag2)
 		{
-			unsentGroupId = newPlayerGroupData.id;
+			phase = Phase.Unsent;
 			EventManager.Trigger<ProbeRttsMeasureRequested>();
 		}
 	}
 
 	private static void OnProbeRttsMeasured(ProbeRttsMeasured message)
 	{
-		if (unsentGroupId != null)
+		if (phase == Phase.Unsent)
 		{
+			phase = Phase.AwaitingAnswer;
 			BackendTransportManager.Send(new PlayerSetProbeIdRttMapRequest
 			{
 				probeIdRttMap = message.ProbeIdRttMap,
-				GroupId = unsentGroupId
+				GroupId = GlobalStateManager.PlayerState.GroupData.id
 			});
 		}
 	}
@@ -64,15 +75,15 @@ public static class ProbeRttSender
 		{
 			Logger.Error("Backend refused the probe RTTs: " + message.Response.errorData.message);
 		}
-		if (message.Response.success && message.Request.GroupId == unsentGroupId)
+		if (message.Request.GroupId == GlobalStateManager.PlayerState.GroupData?.id)
 		{
-			unsentGroupId = null;
+			phase = ((!message.Response.success) ? Phase.Unsent : Phase.Idle);
 		}
 	}
 
 	[CompilerGenerated]
 	private static void __AutoStaticsCleanup_UnityEngine_PlayModeScope_Both()
 	{
-		unsentGroupId = null;
+		phase = Phase.Idle;
 	}
 }

@@ -6,7 +6,7 @@ using UnityEngine.Video;
 
 public class StreamingVideoPlayer : IDisposable
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("StreamingVideoPlayer");
 
 	private readonly VideoPlayer videoPlayer;

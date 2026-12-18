@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class PropManager : MonoBehaviourSingleton<PropManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("PropManager");
 
 	private readonly EventListener eventListener = new EventListener();

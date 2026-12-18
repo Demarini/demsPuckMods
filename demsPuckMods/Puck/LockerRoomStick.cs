@@ -54,13 +54,28 @@ public class LockerRoomStick : MonoBehaviour
 
 	private void ApplySettings()
 	{
-		int shownItemId = AppearanceUtils.GetShownItemId(AppearanceSubcategory.StickSkins);
-		int shownItemId2 = AppearanceUtils.GetShownItemId(AppearanceSubcategory.StickShaftTapes);
-		int shownItemId3 = AppearanceUtils.GetShownItemId(AppearanceSubcategory.StickBladeTapes);
 		ShowRoleStick(SettingsManager.Role);
+		ApplySkin();
+		ApplyShaftTape();
+		ApplyBladeTape();
+	}
+
+	private void ApplySkin()
+	{
+		int shownItemId = AppearanceUtils.GetShownItemId(AppearanceSubcategory.StickSkins);
 		SetSkinID(shownItemId, SettingsManager.Team, SettingsManager.Role);
-		SetShaftTapeID(shownItemId2, SettingsManager.Role);
-		SetBladeTapeID(shownItemId3, SettingsManager.Role);
+	}
+
+	private void ApplyShaftTape()
+	{
+		int shownItemId = AppearanceUtils.GetShownItemId(AppearanceSubcategory.StickShaftTapes);
+		SetShaftTapeID(shownItemId, SettingsManager.Role);
+	}
+
+	private void ApplyBladeTape()
+	{
+		int shownItemId = AppearanceUtils.GetShownItemId(AppearanceSubcategory.StickBladeTapes);
+		SetBladeTapeID(shownItemId, SettingsManager.Role);
 	}
 
 	private void OnTeamChanged(TeamChanged message)
@@ -75,17 +90,17 @@ public class LockerRoomStick : MonoBehaviour
 
 	private void OnStickSkinIDChanged(StickSkinIDChanged message)
 	{
-		ApplySettings();
+		ApplySkin();
 	}
 
 	private void OnStickShaftTapeIDChanged(StickShaftTapeIDChanged message)
 	{
-		ApplySettings();
+		ApplyShaftTape();
 	}
 
 	private void OnStickBladeTapeIDChanged(StickBladeTapeIDChanged message)
 	{
-		ApplySettings();
+		ApplyBladeTape();
 	}
 
 	private void OnAppearancePreviewChanged(AppearancePreviewChanged message)

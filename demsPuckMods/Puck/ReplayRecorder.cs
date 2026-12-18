@@ -1,10 +1,11 @@
 using Unity.Netcode;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.Pool;
 
 public class ReplayRecorder : MonoBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ReplayRecorder");
 
 	private readonly EventListener eventListener = new EventListener();
@@ -19,6 +20,12 @@ public class ReplayRecorder : MonoBehaviour
 	private ReplayRecording recording = new ReplayRecording();
 
 	private ReplayBindings bindings = new ReplayBindings();
+
+	private readonly ObjectPool<ReplayPoseSample[]> poseChunkPool = ReplayTrack<ReplayPoseSample>.CreateChunkPool();
+
+	private readonly ObjectPool<ReplayPlayerBodyStateSample[]> stateChunkPool = ReplayTrack<ReplayPlayerBodyStateSample>.CreateChunkPool();
+
+	private readonly ObjectPool<ReplayPlayerInputSample[]> inputChunkPool = ReplayTrack<ReplayPlayerInputSample>.CreateChunkPool();
 
 	[HideInInspector]
 	public bool IsRecording { get; private set; }
@@ -62,6 +69,7 @@ public class ReplayRecorder : MonoBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer && !IsRecording)
 		{
+			recording.Release();
 			recording = new ReplayRecording();
 			bindings.Clear();
 			IsRecording = true;
@@ -98,6 +106,26 @@ public class ReplayRecorder : MonoBehaviour
 			return 0;
 		}
 		return Mathf.RoundToInt(seconds / tickInterval);
+	}
+
+	public float Server_GetPlaybackSeconds(int fromTick, int toTick)
+	{
+		using SlowMotionForecast slowMotionForecast = new SlowMotionForecast();
+		for (int i = recording.GetIndexAtOrAfterTick(fromTick); i < recording.Events.Count; i++)
+		{
+			ReplayDiscreteEvent replayDiscreteEvent = recording.Events[i];
+			if (replayDiscreteEvent.Tick > toTick)
+			{
+				break;
+			}
+			if (replayDiscreteEvent.Type == ReplayEventType.SlowMotion)
+			{
+				slowMotionForecast.AdvanceToGameSeconds((float)(replayDiscreteEvent.Tick - fromTick) * tickInterval);
+				slowMotionForecast.StartSlowMotion((SlowMotion)replayDiscreteEvent.Data);
+			}
+		}
+		slowMotionForecast.AdvanceToGameSeconds((float)(toTick - fromTick) * tickInterval);
+		return slowMotionForecast.AppSeconds;
 	}
 
 	private int Server_GetRetainedTicks()
@@ -237,9 +265,9 @@ public class ReplayRecorder : MonoBehaviour
 		if (NetworkManager.Singleton.IsServer && IsRecording)
 		{
 			int retainedTicks = Server_GetRetainedTicks();
-			ReplayTrack<ReplayPoseSample> replayTrack = new ReplayTrack<ReplayPoseSample>(retainedTicks);
-			ReplayTrack<ReplayPlayerBodyStateSample> stateTrack = new ReplayTrack<ReplayPlayerBodyStateSample>(retainedTicks);
-			ReplayTrack<ReplayPlayerInputSample> inputTrack = new ReplayTrack<ReplayPlayerInputSample>(retainedTicks);
+			ReplayTrack<ReplayPoseSample> replayTrack = recording.AddTrack(retainedTicks, poseChunkPool);
+			ReplayTrack<ReplayPlayerBodyStateSample> stateTrack = recording.AddTrack(retainedTicks, stateChunkPool);
+			ReplayTrack<ReplayPlayerInputSample> inputTrack = recording.AddTrack(retainedTicks, inputChunkPool);
 			bindings.AddPose(playerBody.SynchronizedObject, replayTrack);
 			bindings.AddPlayerBody(playerBody, stateTrack, inputTrack);
 			Server_AddReplayEvent(ReplayEventType.PlayerBodySpawned, new ReplayPlayerBodySpawned
@@ -274,7 +302,7 @@ public class ReplayRecorder : MonoBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer && IsRecording)
 		{
-			ReplayTrack<ReplayPoseSample> replayTrack = new ReplayTrack<ReplayPoseSample>(Server_GetRetainedTicks());
+			ReplayTrack<ReplayPoseSample> replayTrack = recording.AddTrack(Server_GetRetainedTicks(), poseChunkPool);
 			bindings.AddPose(stick.SynchronizedObject, replayTrack);
 			Server_AddReplayEvent(ReplayEventType.StickSpawned, new ReplayStickSpawned
 			{
@@ -302,7 +330,7 @@ public class ReplayRecorder : MonoBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer && IsRecording)
 		{
-			ReplayTrack<ReplayPoseSample> replayTrack = new ReplayTrack<ReplayPoseSample>(Server_GetRetainedTicks());
+			ReplayTrack<ReplayPoseSample> replayTrack = recording.AddTrack(Server_GetRetainedTicks(), poseChunkPool);
 			bindings.AddPose(puck.SynchronizedObject, replayTrack);
 			Server_AddReplayEvent(ReplayEventType.PuckSpawned, new ReplayPuckSpawned
 			{

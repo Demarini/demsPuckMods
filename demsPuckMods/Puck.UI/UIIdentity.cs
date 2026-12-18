@@ -28,6 +28,8 @@ public class UIIdentity : UIView
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Identity;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	protected override void Initialize()
 	{
 		identity = base.View.Q<Window>("Identity");

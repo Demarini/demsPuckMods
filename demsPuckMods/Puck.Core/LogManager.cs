@@ -117,7 +117,7 @@ public static class LogManager
 
 	public const string DEFAULT_LOG_FILE_PATH = "./Logs/Puck.log";
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("LogManager");
 
 	private static readonly string logFileRawPath = CommandLineUtils.GetCommandLineArgument("--logPath") ?? "./Logs/Puck.log";
@@ -126,25 +126,25 @@ public static class LogManager
 
 	private static readonly string logDirectoryPath = Path.GetDirectoryName(LogFilePath);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static StreamWriter streamWriter;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly object logLock = new object();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Stopwatch clock = Stopwatch.StartNew();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly LogSpamFilter spamFilter = new LogSpamFilter();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly List<(LogType Type, string Message)> summaries = new List<(LogType, string)>();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static LogHandler logHandler;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static bool isSpamFilterEnabled = false;
 
 	public static bool IsSpamFilterEnabled

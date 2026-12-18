@@ -8,28 +8,28 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class BackendTransportManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("BackendTransportManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
 	{
 		Converters = { (JsonConverter)new JsonStringEnumConverter() }
 	};
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<BackendRequest, Tween> awaitedRequestDeadlines = new Dictionary<BackendRequest, Tween>();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly List<BackendRequest> heldQueries = new List<BackendRequest>();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<Type, ExpiringCache<string, InMessage>> recentAnswers = new Dictionary<Type, ExpiringCache<string, InMessage>>();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static IBackendTransport transport = null;
 
 	public static bool IsConnected
@@ -174,9 +174,9 @@ public static class BackendTransportManager
 
 	private static void Transmit(BackendRequest request)
 	{
-		JsonElement value = JsonSerializer.SerializeToElement((object)request, JsonOptions);
-		bool flag = !value.EnumerateObject().Any();
-		string text = (flag ? "null" : value.GetRawText());
+		JsonElement jsonElement = JsonSerializer.SerializeToElement((object)request, JsonOptions);
+		bool flag = !jsonElement.EnumerateObject().Any();
+		string text = (flag ? "null" : BackendLogUtils.Redact(jsonElement));
 		if (request.HasResponse)
 		{
 			Logger.Info("Sending request message " + request.MessageName + " (" + text + ")");
@@ -189,7 +189,7 @@ public static class BackendTransportManager
 		{
 			Logger.Info("Sending message " + request.MessageName + " (" + text + ")");
 		}
-		transport.Send(request, flag ? ((JsonElement?)null) : new JsonElement?(value));
+		transport.Send(request, flag ? ((JsonElement?)null) : new JsonElement?(jsonElement));
 		TriggerOnMainThread(new BackendMessageSent(request.MessageName));
 	}
 
@@ -339,7 +339,7 @@ public static class BackendTransportManager
 
 	private static void OnTransportMessageReceived(InMessage message)
 	{
-		Logger.Info($"Received message {message.MessageName} ({message})");
+		Logger.Info("Received message " + message.MessageName + " (" + BackendLogUtils.Redact(message.ToString()) + ")");
 		MainThreadDispatcher.Enqueue(delegate
 		{
 			Raise(message, BackendMessageRouter.Raise);
@@ -348,7 +348,7 @@ public static class BackendTransportManager
 
 	private static void OnTransportResponseReceived(BackendRequest request, InMessage message)
 	{
-		Logger.Info($"Received response to message {request.MessageName} ({message})");
+		Logger.Info("Received response to message " + request.MessageName + " (" + BackendLogUtils.Redact(message.ToString()) + ")");
 		MainThreadDispatcher.Enqueue(delegate
 		{
 			Resolve(request, message);

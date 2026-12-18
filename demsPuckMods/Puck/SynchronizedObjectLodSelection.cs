@@ -4,7 +4,7 @@ public struct SynchronizedObjectLodSelection
 {
 	public const int NO_BAND_INDEX = -1;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly SynchronizedObjectLodSelection Default = new SynchronizedObjectLodSelection
 	{
 		BandIndex = -1,

@@ -5,7 +5,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ModsStatusMigration
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ModsStatusMigration");
 
 	public static void Run()

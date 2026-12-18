@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 
 public class SteamWorkshopItemDetails
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SteamWorkshopItemDetails");
 
 	private SteamWorkshopItemDetailsState state;

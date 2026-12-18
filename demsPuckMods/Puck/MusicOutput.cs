@@ -3,8 +3,6 @@ using UnityEngine;
 
 public class MusicOutput
 {
-	private const float SeekEndMargin = 0.05f;
-
 	private readonly AudioSource audioSource;
 
 	private readonly List<AudioSource> speakers = new List<AudioSource>();
@@ -19,35 +17,11 @@ public class MusicOutput
 
 	private float appliedFadeMultiplier = 1f;
 
-	public float ClipLength
-	{
-		get
-		{
-			if (!(clip != null))
-			{
-				return 0f;
-			}
-			return clip.length;
-		}
-	}
-
 	public bool HasClip => clip != null;
 
 	public bool HasSpeakers => speakers.Count > 0;
 
 	public bool IsPaused { get; private set; } = true;
-
-	public float Position
-	{
-		get
-		{
-			if (!(clip != null) || !(FirstActiveSource() != null))
-			{
-				return 0f;
-			}
-			return FirstActiveSource().time;
-		}
-	}
 
 	public MusicOutput(AudioSource audioSource)
 	{
@@ -78,9 +52,10 @@ public class MusicOutput
 		clip = audioClip;
 		foreach (AudioSource allSource in allSources)
 		{
-			if (allSource != null)
+			if (!(allSource == null))
 			{
 				allSource.clip = audioClip;
+				allSource.loop = true;
 			}
 		}
 	}
@@ -99,22 +74,6 @@ public class MusicOutput
 		}
 	}
 
-	public void Play()
-	{
-		IsPaused = false;
-		foreach (AudioSource activeSource in activeSources)
-		{
-			if (!(activeSource == null))
-			{
-				activeSource.UnPause();
-				if (!activeSource.isPlaying)
-				{
-					activeSource.Play();
-				}
-			}
-		}
-	}
-
 	public void Pause()
 	{
 		IsPaused = true;
@@ -127,7 +86,7 @@ public class MusicOutput
 		}
 	}
 
-	public void SeekTo(float position, bool isPlaying)
+	public void SeekTo(float clipTime, bool isPlaying)
 	{
 		IsPaused = !isPlaying;
 		if (clip == null)
@@ -139,7 +98,7 @@ public class MusicOutput
 			if (!(activeSource == null))
 			{
 				activeSource.Play();
-				activeSource.time = Mathf.Clamp(position, 0f, Mathf.Max(ClipLength - 0.05f, 0f));
+				activeSource.time = clipTime;
 				if (!isPlaying)
 				{
 					activeSource.Pause();
@@ -199,18 +158,6 @@ public class MusicOutput
 		}
 		baseVolumesBySource.Clear();
 		appliedFadeMultiplier = 1f;
-	}
-
-	private AudioSource FirstActiveSource()
-	{
-		foreach (AudioSource activeSource in activeSources)
-		{
-			if (activeSource != null)
-			{
-				return activeSource;
-			}
-		}
-		return null;
 	}
 
 	private void RebuildSourceLists()

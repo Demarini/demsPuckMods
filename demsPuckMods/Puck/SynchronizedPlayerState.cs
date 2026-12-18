@@ -7,34 +7,35 @@ public class SynchronizedPlayerState
 
 	public BaseRpcTarget RpcTarget;
 
-	public ushort SendSequenceNumber;
+	public uint SendTickCount;
 
 	public SynchronizedObjectTickHeader LastSentTickHeader;
 
 	public bool HasSentTickHeader;
 
+	public readonly SynchronizedObjectRecordHistory SentHistory = new SynchronizedObjectRecordHistory();
+
+	public readonly SynchronizedObjectSequenceWindow Acknowledged = new SynchronizedObjectSequenceWindow();
+
 	private Dictionary<ulong, SynchronizedObjectSendState> sendStates = new Dictionary<ulong, SynchronizedObjectSendState>();
 
-	public SynchronizedObjectSendState GetSendState(ulong networkObjectId)
+	public ushort SendSequenceNumber => (ushort)SendTickCount;
+
+	public SynchronizedObjectSendState GetOrAddSendState(ulong networkObjectId)
 	{
 		if (sendStates.TryGetValue(networkObjectId, out var value))
 		{
 			return value;
 		}
-		return new SynchronizedObjectSendState
-		{
-			LodSelection = SynchronizedObjectLodSelection.Default
-		};
-	}
-
-	public void SetSendState(ulong networkObjectId, SynchronizedObjectSendState sendState)
-	{
-		sendStates[networkObjectId] = sendState;
+		value = new SynchronizedObjectSendState();
+		sendStates[networkObjectId] = value;
+		return value;
 	}
 
 	public void Forget(ulong networkObjectId)
 	{
 		sendStates.Remove(networkObjectId);
+		SentHistory.Forget((ushort)networkObjectId);
 	}
 
 	public void Dispose()

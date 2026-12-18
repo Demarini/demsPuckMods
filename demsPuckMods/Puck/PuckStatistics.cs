@@ -63,16 +63,15 @@ public class PuckStatistics
 		}
 	}
 
-	public void HandleStickRelease(Puck puck, Player player, Vector3 position, Vector3 velocity)
+	public void HandleRelease(Puck puck, Player player, bool isStick, Vector3 position, Vector3 velocity)
 	{
-		if (!puck.HasStickContact && shots.IsTracking(puck))
+		if (!puck.HasContactWith(player))
 		{
-			PuckRelease release = PuckReleaseClassifier.Classify(PlayerSnapshot.From(player), puck.PredictTrajectory(position, velocity));
-			shots.HandleRelease(puck, release);
-			if (puck.Controller == player && !release.IsOnTarget)
-			{
-				passes.HandleRelease(puck, release.Releaser);
-			}
+			shots.HandlePuckOffPlayer(puck, PlayerSnapshot.From(player));
+		}
+		if (isStick)
+		{
+			HandleStickRelease(puck, player, position, velocity);
 		}
 	}
 
@@ -121,6 +120,47 @@ public class PuckStatistics
 		FlushAllContacts();
 		shots.ResolveAll();
 		Clear();
+	}
+
+	private void HandleStickRelease(Puck puck, Player player, Vector3 position, Vector3 velocity)
+	{
+		if (!shots.IsTracking(puck))
+		{
+			return;
+		}
+		PuckRelease release = PuckReleaseClassifier.Classify(PlayerSnapshot.From(player), puck.PredictTrajectory(position, velocity));
+		if (release.IsOnTarget)
+		{
+			PlayerSnapshot? playerSnapshot = FindOpposingGoalieOnPuck(puck, player.Team);
+			if (playerSnapshot.HasValue)
+			{
+				PlayerSnapshot valueOrDefault = playerSnapshot.GetValueOrDefault();
+				shots.HandleReleaseOntoGoalie(puck, release, valueOrDefault);
+				return;
+			}
+		}
+		if (!puck.HasStickContact)
+		{
+			shots.HandleRelease(puck, release);
+			if (puck.Controller == player && !release.IsOnTarget)
+			{
+				passes.HandleRelease(puck, release.Releaser);
+			}
+		}
+	}
+
+	private static PlayerSnapshot? FindOpposingGoalieOnPuck(Puck puck, PlayerTeam shootingTeam)
+	{
+		IReadOnlyList<Player> players = PlayerRegistry.GetPlayers();
+		for (int i = 0; i < players.Count; i++)
+		{
+			Player player = players[i];
+			if (PlayerUtils.IsOpposingGoalie(player, shootingTeam) && puck.HasContactWith(player))
+			{
+				return PlayerSnapshot.From(player);
+			}
+		}
+		return null;
 	}
 
 	private static void FlushAllContacts()

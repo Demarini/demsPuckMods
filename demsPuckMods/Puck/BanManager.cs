@@ -2,7 +2,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class BanManager : MonoBehaviourSingleton<BanManager>
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("BanManager");
 
 	private readonly EventListener eventListener = new EventListener();

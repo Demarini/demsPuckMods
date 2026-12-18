@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using UnityEngine;
 
 public class AudioReader : IDisposable
 {
@@ -11,15 +12,17 @@ public class AudioReader : IDisposable
 
 	private readonly Func<float[], int, int, int> decodeSamples;
 
-	private float[] chunkBuffer;
+	private readonly Action<int> seekToSample;
 
-	private int readSampleCount;
+	private float[] chunkBuffer;
 
 	public int Channels { get; }
 
 	public int SampleRate { get; }
 
 	public int SampleCount { get; }
+
+	public int NextSample { get; private set; }
 
 	public bool IsValid
 	{
@@ -47,22 +50,29 @@ public class AudioReader : IDisposable
 		}
 	}
 
-	public AudioReader(Stream stream, IDisposable decoder, Func<float[], int, int, int> decodeSamples, int channels, int sampleRate, int sampleCount)
+	public AudioReader(Stream stream, IDisposable decoder, Func<float[], int, int, int> decodeSamples, Action<int> seekToSample, int channels, int sampleRate, int sampleCount)
 	{
 		this.stream = stream;
 		this.decoder = decoder;
 		this.decodeSamples = decodeSamples;
+		this.seekToSample = seekToSample;
 		Channels = channels;
 		SampleRate = sampleRate;
 		SampleCount = sampleCount;
 	}
 
+	public void StartAt(float position)
+	{
+		NextSample = (int)(Mathf.Repeat(position, Duration) * (float)SampleRate);
+		seekToSample(NextSample);
+	}
+
 	public AudioChunk ReadChunk()
 	{
-		int sampleOffset = readSampleCount;
+		int nextSample = NextSample;
 		int num = ReadSamples(ResizedChunkBuffer());
-		readSampleCount += num / Channels;
-		IsComplete = num < chunkBuffer.Length || readSampleCount >= SampleCount;
+		NextSample += num / Channels;
+		IsComplete = num < chunkBuffer.Length || NextSample >= SampleCount;
 		if (num < chunkBuffer.Length)
 		{
 			Array.Resize(ref chunkBuffer, num);
@@ -70,7 +80,7 @@ public class AudioReader : IDisposable
 		return new AudioChunk
 		{
 			Samples = chunkBuffer,
-			SampleOffset = sampleOffset
+			SampleOffset = nextSample
 		};
 	}
 
@@ -82,7 +92,7 @@ public class AudioReader : IDisposable
 
 	private float[] ResizedChunkBuffer()
 	{
-		int num = Math.Min((int)((float)SampleRate * 1f), SampleCount - readSampleCount) * Channels;
+		int num = Math.Min((int)((float)SampleRate * 1f), SampleCount - NextSample) * Channels;
 		if (chunkBuffer == null || chunkBuffer.Length != num)
 		{
 			chunkBuffer = new float[num];

@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class MatchRecorder
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MatchRecorder");
 
 	private readonly string gameMode;

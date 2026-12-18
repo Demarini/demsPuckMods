@@ -61,6 +61,18 @@ public static class SettingsUtils
 		};
 	}
 
+	public static float GetTargetTimelinePositionFromNetworkBuffering(NetworkBuffering networkBuffering)
+	{
+		return networkBuffering switch
+		{
+			NetworkBuffering.Predictive => 0.5f, 
+			NetworkBuffering.Responsive => 0f, 
+			NetworkBuffering.Balanced => -0.5f, 
+			NetworkBuffering.Smooth => -1f, 
+			_ => 0f, 
+		};
+	}
+
 	public static List<string> GetFullScreenModeNames()
 	{
 		return new List<string> { "FULLSCREEN", "BORDERLESS", "WINDOWED" };

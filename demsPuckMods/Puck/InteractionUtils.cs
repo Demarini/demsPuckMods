@@ -5,10 +5,10 @@ public static class InteractionUtils
 {
 	private const int MaxHits = 16;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly RaycastHit[] hits = new RaycastHit[16];
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Collider[] overlaps = new Collider[16];
 
 	private static readonly int InteractableLayers = LayerMask.GetMask("Interactable");

@@ -21,6 +21,9 @@ public class ModelPreview : VisualElement
 		private float Pitch;
 
 		[SerializeField]
+		private float Fill;
+
+		[SerializeField]
 		[UxmlIgnore]
 		[HideInInspector]
 		private UxmlAttributeFlags Yaw_UxmlAttributeFlags;
@@ -30,14 +33,20 @@ public class ModelPreview : VisualElement
 		[HideInInspector]
 		private UxmlAttributeFlags Pitch_UxmlAttributeFlags;
 
+		[SerializeField]
+		[UxmlIgnore]
+		[HideInInspector]
+		private UxmlAttributeFlags Fill_UxmlAttributeFlags;
+
 		[RegisterUxmlCache]
 		[Conditional("UNITY_EDITOR")]
 		public new static void Register()
 		{
-			UxmlDescriptionCache.RegisterType(typeof(UxmlSerializedData), new UxmlAttributeNames[2]
+			UxmlDescriptionCache.RegisterType(typeof(UxmlSerializedData), new UxmlAttributeNames[3]
 			{
 				new UxmlAttributeNames("Yaw", "yaw", null),
-				new UxmlAttributeNames("Pitch", "pitch", null)
+				new UxmlAttributeNames("Pitch", "pitch", null),
+				new UxmlAttributeNames("Fill", "fill", null)
 			});
 		}
 
@@ -58,6 +67,10 @@ public class ModelPreview : VisualElement
 			{
 				modelPreview.Pitch = Pitch;
 			}
+			if (UnityEngine.UIElements.UxmlSerializedData.ShouldWriteAttributeValue(Fill_UxmlAttributeFlags))
+			{
+				modelPreview.Fill = Fill;
+			}
 		}
 	}
 
@@ -65,9 +78,17 @@ public class ModelPreview : VisualElement
 
 	private const int AntiAliasing = 4;
 
+	private const float StudioFieldOfView = 20f;
+
 	private GameObject prefab;
 
 	private ModelPreviewPose pose = ModelPreviewPose.Default;
+
+	private ModelPreviewFraming framing;
+
+	private float fill = 1f;
+
+	private float? sceneFieldOfView;
 
 	private RenderTexture texture;
 
@@ -89,23 +110,35 @@ public class ModelPreview : VisualElement
 		}
 	}
 
+	public ModelPreviewPose Pose
+	{
+		get
+		{
+			return pose;
+		}
+		set
+		{
+			if (!(pose == value))
+			{
+				pose = value;
+				MarkStale();
+			}
+		}
+	}
+
 	[UxmlAttribute]
 	public float Yaw
 	{
 		get
 		{
-			return pose.Yaw;
+			return Pose.Yaw;
 		}
 		set
 		{
-			if (!Mathf.Approximately(pose.Yaw, value))
+			Pose = Pose with
 			{
-				pose = pose with
-				{
-					Yaw = value
-				};
-				MarkStale();
-			}
+				Yaw = value
+			};
 		}
 	}
 
@@ -114,16 +147,61 @@ public class ModelPreview : VisualElement
 	{
 		get
 		{
-			return pose.Pitch;
+			return Pose.Pitch;
 		}
 		set
 		{
-			if (!Mathf.Approximately(pose.Pitch, value))
+			Pose = Pose with
 			{
-				pose = pose with
-				{
-					Pitch = value
-				};
+				Pitch = value
+			};
+		}
+	}
+
+	public ModelPreviewFraming Framing
+	{
+		get
+		{
+			return framing;
+		}
+		set
+		{
+			if (framing != value)
+			{
+				framing = value;
+				MarkStale();
+			}
+		}
+	}
+
+	[UxmlAttribute]
+	public float Fill
+	{
+		get
+		{
+			return fill;
+		}
+		set
+		{
+			if (!Mathf.Approximately(fill, value))
+			{
+				fill = value;
+				MarkStale();
+			}
+		}
+	}
+
+	public float? SceneFieldOfView
+	{
+		get
+		{
+			return sceneFieldOfView;
+		}
+		set
+		{
+			if (sceneFieldOfView != value)
+			{
+				sceneFieldOfView = value;
 				MarkStale();
 			}
 		}
@@ -155,7 +233,7 @@ public class ModelPreview : VisualElement
 			}
 			if (isStale)
 			{
-				isStale = !ModelPreviewManager.Render(prefab, pose, texture);
+				isStale = !ModelPreviewManager.Render(prefab, pose, GetLens(), texture);
 				MarkDirtyRepaint();
 			}
 		}
@@ -165,6 +243,16 @@ public class ModelPreview : VisualElement
 	{
 		isStale = true;
 		Refresh();
+	}
+
+	private ModelPreviewLens GetLens()
+	{
+		float num = Mathf.Tan((sceneFieldOfView ?? 20f) * 0.5f * (MathF.PI / 180f));
+		if (sceneFieldOfView.HasValue)
+		{
+			num *= base.layout.height / base.panel.visualTree.layout.height;
+		}
+		return new ModelPreviewLens(framing, num, fill);
 	}
 
 	private Vector2Int GetPixelSize()
@@ -199,6 +287,11 @@ public class ModelPreview : VisualElement
 
 	private void OnGeometryChanged(GeometryChangedEvent e)
 	{
+		bool flag = e.newRect.width > 0f && e.newRect.height > 0f;
+		if (!prefab && !flag)
+		{
+			ReleaseTexture();
+		}
 		Refresh();
 	}
 

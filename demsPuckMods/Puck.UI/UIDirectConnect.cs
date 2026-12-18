@@ -18,6 +18,10 @@ public class UIDirectConnect : UIView
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.DirectConnect;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	public override bool DimsScene => true;
+
 	protected override void Initialize()
 	{
 		directConnect = base.View.Q<Window>("DirectConnect");

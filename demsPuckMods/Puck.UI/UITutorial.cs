@@ -22,6 +22,12 @@ public class UITutorial : UIView
 
 	private Window card;
 
+	private UITransitionPlayer cardTransitionPlayer;
+
+	private TutorialStep shownStep;
+
+	private bool isSwappingStep;
+
 	private ControlText headlineText;
 
 	private VisualElement stepCheck;
@@ -161,6 +167,8 @@ public class UITutorial : UIView
 		}
 	}
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	public override void Awake()
 	{
 		base.Awake();
@@ -171,9 +179,17 @@ public class UITutorial : UIView
 		Subscribe<TutorialGoalReached>(OnTutorialGoalReached);
 	}
 
+	public override void OnDestroy()
+	{
+		cardTransitionPlayer?.Kill();
+		base.OnDestroy();
+	}
+
 	protected override void Initialize()
 	{
 		card = base.View.Q<Window>("Tutorial");
+		cardTransitionPlayer?.Kill();
+		cardTransitionPlayer = new UITransitionPlayer(card);
 		headlineText = card.Q<ControlText>("TutorialHeadlineText");
 		stepCheck = card.Q("TutorialStepCheck");
 		detailsContainer = card.Q("TutorialDetails");
@@ -205,6 +221,14 @@ public class UITutorial : UIView
 		{
 			Path = Path.Combine("Tutorial", clip)
 		}, (VideoClip element) => element);
+	}
+
+	protected override void HandleShown()
+	{
+		base.HandleShown();
+		cardTransitionPlayer.ShowAtOnce(FadeTransition.Window);
+		shownStep = GlobalStateManager.TutorialProgress.Step;
+		isSwappingStep = false;
 	}
 
 	protected override void HandleHidden()
@@ -247,7 +271,17 @@ public class UITutorial : UIView
 
 	protected override void Render()
 	{
+		if (isSwappingStep)
+		{
+			return;
+		}
 		TutorialProgress tutorialProgress = GlobalStateManager.TutorialProgress;
+		if (tutorialProgress.Step != shownStep)
+		{
+			isSwappingStep = true;
+			cardTransitionPlayer.Hide(FadeTransition.Window, OnStepFadedOut);
+			return;
+		}
 		TutorialObjective objective = Objective;
 		TutorialLesson lesson = TutorialLessonCatalog.GetLesson(tutorialProgress.LessonIndex);
 		UIScreen screen = GlobalStateManager.UINavigation.Screen;
@@ -321,6 +355,14 @@ public class UITutorial : UIView
 		slider.lowValue = lowValue;
 		slider.highValue = highValue;
 		slider.SetValueWithoutNotify(value);
+	}
+
+	private void OnStepFadedOut()
+	{
+		isSwappingStep = false;
+		shownStep = GlobalStateManager.TutorialProgress.Step;
+		cardTransitionPlayer.Show(FadeTransition.Window);
+		MarkDirty();
 	}
 
 	private void OnClickSkipLesson()

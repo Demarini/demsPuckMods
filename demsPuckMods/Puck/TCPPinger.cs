@@ -129,7 +129,7 @@ public static class TCPPinger
 		}
 	}
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("TCPPinger");
 
 	private const int StepTimeoutMs = 1000;

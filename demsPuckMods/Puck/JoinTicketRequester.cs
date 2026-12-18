@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 internal sealed class JoinTicketRequester
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("JoinTicketRequester");
 
 	private readonly EventListener eventListener = new EventListener();

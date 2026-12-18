@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -36,6 +37,10 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 
 	private SlowMotionAudio slowMotionAudio;
 
+	private readonly SynchronizedAudioLevelSynchronizer synchronizedAudioLevelSynchronizer = new SynchronizedAudioLevelSynchronizer();
+
+	private bool isAudioLevelSendDue;
+
 	public bool IsServerDriven => base.IsSpawned;
 
 	public bool IsMusicServer
@@ -62,6 +67,8 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 		eventListener.Subscribe<LevelSpawned>(OnLevelSpawned);
 		eventListener.Subscribe<LevelDespawned>(OnLevelDespawned);
 		eventListener.Subscribe<ClientSceneSynchronizeComplete>(OnClientSceneSynchronizeComplete);
+		eventListener.Subscribe<ClientDisconnectedFromServer>(OnClientDisconnectedFromServer);
+		eventListener.Subscribe<SynchronizedAudioDespawned>(OnSynchronizedAudioDespawned);
 		eventListener.Subscribe<MusicSkipRequested>(OnMusicSkipRequested);
 		eventListener.Subscribe<SlowMotionStarted>(OnSlowMotionStarted);
 		eventListener.Subscribe<SlowMotionStopped>(OnSlowMotionStopped);
@@ -97,7 +104,7 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 		{
 			return;
 		}
-		Music.ApplyFade();
+		Music.Update();
 		if (Music.HasSongEnded())
 		{
 			if (!IsServerDriven)
@@ -106,7 +113,7 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 			}
 			else if (IsMusicServer)
 			{
-				Session.Server_PlayNextTrack();
+				Session.Server_PlayNextSong();
 			}
 			else
 			{
@@ -115,18 +122,37 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 		}
 	}
 
+	private void LateUpdate()
+	{
+		if (isAudioLevelSendDue)
+		{
+			isAudioLevelSendDue = false;
+			Server_SendAudioLevelChanges();
+		}
+	}
+
 	protected override void OnNetworkPreSpawn(ref NetworkManager networkManager)
 	{
 		MusicState.Reset();
+		Session.Reset();
 		base.OnNetworkPreSpawn(ref networkManager);
 	}
 
 	public override void OnNetworkSpawn()
 	{
 		Music.ResetAppliedState();
+		if (NetworkManager.Singleton.IsServer && Music.TryContinue())
+		{
+			Session.Server_Continue(GlobalStateManager.MusicPlaybackState.Song.Id, Music.Position);
+		}
+		else
+		{
+			Music.ClearPlayback();
+		}
 		if (NetworkManager.Singleton.IsServer)
 		{
-			Session.Server_MeasureTrackLengths();
+			Session.Server_MeasureSongs();
+			base.NetworkManager.NetworkTickSystem.Tick += OnNetworkTick;
 		}
 		base.OnNetworkSpawn();
 	}
@@ -152,12 +178,19 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 	public override void OnNetworkDespawn()
 	{
 		Music.ResumeLocalPlaylist();
+		if (base.NetworkManager != null && base.NetworkManager.NetworkTickSystem != null)
+		{
+			base.NetworkManager.NetworkTickSystem.Tick -= OnNetworkTick;
+		}
+		isAudioLevelSendDue = false;
+		synchronizedAudioLevelSynchronizer.Clear();
 		base.OnNetworkDespawn();
 	}
 
 	public override void OnDestroy()
 	{
 		slowMotionAudio?.Stop();
+		Music?.Dispose();
 		Library?.Dispose();
 		eventListener.Dispose();
 		base.OnDestroy();
@@ -180,11 +213,86 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 
 	public void Server_ForceSynchronizeClientId(ulong clientId)
 	{
-		if (IsMusicServer && !MusicState.Value.TrackId.IsEmpty)
+		if (IsMusicServer && !MusicState.Value.SongId.IsEmpty)
 		{
 			MusicState value = MusicState.Value;
 			value.Position = Session.LivePosition;
 			Server_SynchronizeMusicStateRpc(value, base.RpcTarget.Single(clientId, RpcTargetUse.Temp));
+		}
+	}
+
+	private void Server_SendAudioLevelChanges()
+	{
+		if (!base.IsSpawned || !NetworkManager.Singleton.IsServer)
+		{
+			return;
+		}
+		IReadOnlyList<ulong> synchronizedClientIds = synchronizedAudioLevelSynchronizer.SynchronizedClientIds;
+		synchronizedAudioLevelSynchronizer.Server_AdvanceSourceIndex();
+		for (int i = 0; i < synchronizedClientIds.Count; i++)
+		{
+			ulong clientId = synchronizedClientIds[i];
+			if (synchronizedAudioLevelSynchronizer.Server_TryTakePendingChanges(clientId, out var levelChanges))
+			{
+				Server_SynchronizeAudioLevelsRpc(levelChanges, base.RpcTarget.Single(clientId, RpcTargetUse.Temp));
+			}
+		}
+	}
+
+	[Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
+	private void Server_SynchronizeAudioLevelsRpc(SynchronizedAudioLevelChanges levelChanges, RpcParams rpcParams)
+	{
+		NetworkManager networkManager = base.NetworkManager;
+		if ((object)networkManager == null || !networkManager.IsListening)
+		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
+			return;
+		}
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
+		{
+			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
+			{
+				InvokePermission = RpcInvokePermission.Server,
+				Delivery = RpcDelivery.Unreliable
+			};
+			FastBufferWriter bufferWriter = __beginSendRpc(136959510u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
+			bufferWriter.WriteValueSafe(in levelChanges, default(FastBufferWriter.ForNetworkSerializable));
+			__endSendRpc(ref bufferWriter, 136959510u, rpcParams, attributeParams, SendTo.SpecifiedInParams, RpcDelivery.Unreliable);
+		}
+		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		{
+			__rpc_exec_stage = __RpcExecStage.Send;
+			if (synchronizedAudioLevelSynchronizer.Client_TryApply(levelChanges))
+			{
+				Client_AcknowledgeAudioLevelsRpc(levelChanges.Sequence);
+			}
+		}
+	}
+
+	[Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+	private void Client_AcknowledgeAudioLevelsRpc(ushort sequence, RpcParams rpcParams = default(RpcParams))
+	{
+		NetworkManager networkManager = base.NetworkManager;
+		if ((object)networkManager == null || !networkManager.IsListening)
+		{
+			Debug.LogError("Rpc methods can only be invoked after starting the NetworkManager!");
+			return;
+		}
+		if (__rpc_exec_stage != __RpcExecStage.Execute)
+		{
+			RpcParams rpcParams2 = rpcParams;
+			RpcAttribute.RpcAttributeParams attributeParams = new RpcAttribute.RpcAttributeParams
+			{
+				Delivery = RpcDelivery.Unreliable
+			};
+			FastBufferWriter bufferWriter = __beginSendRpc(4146257154u, rpcParams2, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
+			BytePacker.WriteValueBitPacked(bufferWriter, sequence);
+			__endSendRpc(ref bufferWriter, 4146257154u, rpcParams, attributeParams, SendTo.Server, RpcDelivery.Unreliable);
+		}
+		if (__rpc_exec_stage == __RpcExecStage.Execute)
+		{
+			__rpc_exec_stage = __RpcExecStage.Send;
+			synchronizedAudioLevelSynchronizer.Server_Acknowledge(rpcParams.Receive.SenderClientId, sequence);
 		}
 	}
 
@@ -269,7 +377,26 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 		if (clientId != 0L)
 		{
 			Server_ForceSynchronizeClientId(clientId);
+			synchronizedAudioLevelSynchronizer.Server_AddClient(clientId);
 		}
+	}
+
+	private void OnClientDisconnectedFromServer(ClientDisconnectedFromServer message)
+	{
+		synchronizedAudioLevelSynchronizer.Server_RemoveClient(message.ClientId);
+	}
+
+	private void OnSynchronizedAudioDespawned(SynchronizedAudioDespawned message)
+	{
+		if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+		{
+			synchronizedAudioLevelSynchronizer.Server_Forget(message.SynchronizedAudio);
+		}
+	}
+
+	private void OnNetworkTick()
+	{
+		isAudioLevelSendDue = true;
 	}
 
 	private void OnMusicSkipRequested(MusicSkipRequested message)
@@ -281,7 +408,7 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 	{
 		if (!ApplicationManager.IsDedicatedGameServer)
 		{
-			slowMotionAudio.Start(message);
+			slowMotionAudio.Start(message.SlowMotion);
 		}
 	}
 
@@ -304,8 +431,36 @@ public class AudioManager : NetworkBehaviourSingleton<AudioManager>
 
 	protected override void __initializeRpcs()
 	{
+		__registerRpc(136959510u, __rpc_handler_136959510, "Server_SynchronizeAudioLevelsRpc", RpcInvokePermission.Server);
+		__registerRpc(4146257154u, __rpc_handler_4146257154, "Client_AcknowledgeAudioLevelsRpc", RpcInvokePermission.Everyone);
 		__registerRpc(2547179172u, __rpc_handler_2547179172, "Server_SynchronizeMusicStateRpc", RpcInvokePermission.Server);
 		base.__initializeRpcs();
+	}
+
+	private static void __rpc_handler_136959510(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	{
+		NetworkManager networkManager = target.NetworkManager;
+		if ((object)networkManager != null && networkManager.IsListening)
+		{
+			reader.ReadValueSafe(out SynchronizedAudioLevelChanges value, default(FastBufferWriter.ForNetworkSerializable));
+			RpcParams ext = rpcParams.Ext;
+			target.__rpc_exec_stage = __RpcExecStage.Execute;
+			((AudioManager)target).Server_SynchronizeAudioLevelsRpc(value, ext);
+			target.__rpc_exec_stage = __RpcExecStage.Send;
+		}
+	}
+
+	private static void __rpc_handler_4146257154(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+	{
+		NetworkManager networkManager = target.NetworkManager;
+		if ((object)networkManager != null && networkManager.IsListening)
+		{
+			ByteUnpacker.ReadValueBitPacked(reader, out ushort value);
+			RpcParams ext = rpcParams.Ext;
+			target.__rpc_exec_stage = __RpcExecStage.Execute;
+			((AudioManager)target).Client_AcknowledgeAudioLevelsRpc(value, ext);
+			target.__rpc_exec_stage = __RpcExecStage.Send;
+		}
 	}
 
 	private static void __rpc_handler_2547179172(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)

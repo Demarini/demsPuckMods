@@ -1,4 +1,3 @@
-using UnityEngine;
 using UnityEngine.UIElements;
 
 public class UIPauseMenu : UIView
@@ -25,8 +24,6 @@ public class UIPauseMenu : UIView
 
 	private Label voiceStatusLabel;
 
-	private Label tickRateLabel;
-
 	private VisualElement lineupButtons;
 
 	private const float ForfeitVotedResetDelaySeconds = 5f;
@@ -34,6 +31,10 @@ public class UIPauseMenu : UIView
 	private readonly Debouncer forfeitVotedReset = new Debouncer(5f, Clock.App);
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.PauseMenu;
+
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	public override bool DimsScene => true;
 
 	private bool IsForfeitVoted => forfeitVotedReset.IsPending;
 
@@ -62,7 +63,6 @@ public class UIPauseMenu : UIView
 		exitGameButton.clicked += OnClickExitGame;
 		voiceStatus = base.View.Query<VisualElement>("VoiceStatus");
 		voiceStatusLabel = base.View.Query<Label>("VoiceStatusLabel");
-		tickRateLabel = base.View.Query<Label>("TickRateLabel");
 		lineupButtons = pauseMenu.Query<VisualElement>("LineupButtons");
 	}
 
@@ -71,11 +71,6 @@ public class UIPauseMenu : UIView
 		voiceStatus.EnableInClassList("enabled", value);
 		voiceStatus.EnableInClassList("disabled", !value);
 		voiceStatusLabel.text = (value ? "Voice Enabled" : "Voice Disabled");
-	}
-
-	private void SetTickRate(int tickRate)
-	{
-		tickRateLabel.text = string.Format("Tick Rate: {0}{1}Hz", tickRate, "\u00a0");
 	}
 
 	private void OnClickReturnToGame()
@@ -215,7 +210,6 @@ public class UIPauseMenu : UIView
 		SetForfeitEnabled(GameplayUtils.IsGameInProgress(GlobalStateManager.GameState.Phase) && flag && !IsForfeitVoted);
 		SetSelectTeamEnabled(!server.IsCompetitive);
 		SetVoiceEnabled(server.UseVoip);
-		SetTickRate(Mathf.RoundToInt(1f / Time.fixedDeltaTime));
 		UIUtils.SetShown(lineupButtons, GlobalStateManager.GameModeClientConfig.AllowTeamAndPositionChanges);
 		UIUtils.SetShown(serverBrowserButton, !server.IsTutorial);
 	}

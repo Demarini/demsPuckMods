@@ -1,6 +1,6 @@
 public class PlayerStartTransactionRequest : BackendRequest<PlayerStartTransactionResponse>
 {
-	public int itemId { get; set; }
+	public int offerId { get; set; }
 
 	public PlayerStartTransactionRequest()
 		: base("playerStartTransactionRequest", BackendIdentity.Player)

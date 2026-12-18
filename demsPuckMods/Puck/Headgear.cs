@@ -12,6 +12,18 @@ public class Headgear
 
 	public HeadgearRole Role;
 
+	public bool IsDrawable
+	{
+		get
+		{
+			if (GameObject != null)
+			{
+				return Role != (HeadgearRole)0;
+			}
+			return false;
+		}
+	}
+
 	public MeshRendererTexturer FlagMeshRendererTexturer
 	{
 		get

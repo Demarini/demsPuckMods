@@ -8,10 +8,10 @@ public static class MousePollingRateHarmonyPatch
 {
 	private const string InputUpdateMethod = "UnityEngine.InputSystem.InputManager:OnUpdate";
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MousePollingRateHarmonyPatch");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Harmony harmony = new Harmony("Puck.MousePollingRate");
 
 	public static void Patch()

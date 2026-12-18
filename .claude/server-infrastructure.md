@@ -77,7 +77,7 @@ server3 was stopped on 2026-10-20 and re-enabled on 2026-12-05 as the public bet
 
 ## Game Binary
 
-- Downloaded via SteamCMD (anonymous login, App ID 3481440). Update: `steamcmd +force_install_dir /srv/puck/serverN +login anonymous +app_update 3481440 -beta public validate +quit`, then `chown -R puckd:puckd`. If it ends with "state is 0x6", delete `steamapps/appmanifest_3481440.acf` and `steamapps/{downloading,temp,shadercache}` and rerun.
+- Downloaded via SteamCMD (anonymous login, App ID 3481440). All three servers on build 27500815 = Puck B1692 since 2026-12-18 (clients went B1692 at 11:27 UTC, the server build was published ~10:17 UTC, servers updated 15:55 UTC). Update: `steamcmd +force_install_dir /srv/puck/serverN +login anonymous +app_update 3481440 -beta public validate +quit`, then `chown -R puckd:puckd`. If it ends with "state is 0x6", delete `steamapps/appmanifest_3481440.acf` and `steamapps/{downloading,temp,shadercache}` and rerun.
 - Binary: `Puck.x86_64`
 - Launcher: `start_server.sh`
 - Mods: workshop items listed in `server_config.json` are downloaded to `<server>/steamapps/workshop/content/2994020/<id>/` at start (to force a refresh, delete everything in an item folder except `*.local.json`); hand-deployed mods go in `<server>/Plugins/<ModName>/B<version>/` (BanIdiots is the only one).

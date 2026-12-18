@@ -5,6 +5,8 @@ public class UITutorialComplete : UIView
 {
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.TutorialComplete;
 
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
 	protected override void Initialize()
 	{
 		Window window = base.View.Q<Window>("TutorialComplete");

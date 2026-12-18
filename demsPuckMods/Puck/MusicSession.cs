@@ -1,54 +1,45 @@
-using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Collections;
 using Unity.Netcode;
-using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 public class MusicSession
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-	private static readonly Logger Logger = new Logger("MusicSession");
-
-	private readonly FixedStringCache<FixedString64Bytes> trackIdCache = new FixedStringCache<FixedString64Bytes>();
+	private readonly FixedStringCache<FixedString64Bytes> songIdCache = new FixedStringCache<FixedString64Bytes>();
 
 	private readonly AudioManager manager;
 
 	private readonly SongLibrary library;
 
-	private readonly ConcurrentDictionary<string, float> trackLengths = new ConcurrentDictionary<string, float>();
+	private bool isHeld;
 
-	private float livePosition;
-
-	private readonly object trackLengthMeasurementLock = new object();
-
-	private bool isMeasuringTrackLengths;
-
-	private List<Song> pendingSongsToMeasure;
-
-	public string TrackId => trackIdCache.Get(MusicState.Value.TrackId);
+	public string SongId => songIdCache.Get(MusicState.Value.SongId);
 
 	public bool IsPlaying => MusicState.Value.IsPlaying;
 
-	public bool HasTrack => !string.IsNullOrEmpty(TrackId);
+	public bool HasSong => !string.IsNullOrEmpty(SongId);
 
-	public float LivePosition => livePosition;
+	public float LivePosition { get; private set; }
 
 	private NetworkVariable<MusicState> MusicState => manager.MusicState;
 
-	private float TrackLength
+	private Song CurrentSong => library.Find(SongId);
+
+	private float SongLength
 	{
 		get
 		{
-			if (!trackLengths.TryGetValue(TrackId, out var value))
+			Song currentSong = CurrentSong;
+			if (currentSong == null || !(currentSong.Duration > 0f))
 			{
-				return 0f;
+				return float.PositiveInfinity;
 			}
-			return value;
+			return CurrentSong.Duration;
 		}
 	}
+
+	private float SecondsLeft => SongLength - LivePosition;
 
 	public MusicSession(AudioManager manager, SongLibrary library)
 	{
@@ -56,112 +47,112 @@ public class MusicSession
 		this.library = library;
 	}
 
+	public void Reset()
+	{
+		LivePosition = 0f;
+		isHeld = false;
+	}
+
 	public void Server_AdvancePosition()
 	{
-		if (MusicState.Value.IsPlaying && !MusicState.Value.TrackId.IsEmpty)
+		if (IsPlaying && HasSong)
 		{
-			livePosition += Time.unscaledDeltaTime;
-			float trackLength = TrackLength;
-			if (!(trackLength <= 0f) && !(livePosition < trackLength))
+			LivePosition += TimeManager.AppDeltaTime;
+			if (SecondsLeft <= 0f)
 			{
-				Server_PlayNextTrack();
+				Server_PlayNextSong();
 			}
 		}
 	}
 
 	public void Server_RefreshAfterLibraryChange()
 	{
-		if (manager.IsMusicServer)
+		if (!manager.IsMusicServer)
 		{
-			Server_MeasureTrackLengths();
-			if (HasTrack && library.Find(TrackId) == null)
+			return;
+		}
+		Server_MeasureSongs();
+		if (HasSong && CurrentSong == null)
+		{
+			if (IsPlaying)
 			{
-				Server_PlayNextTrack();
+				Server_PlayNextSong();
+			}
+			else
+			{
+				Server_PublishSongPosition(string.Empty, 0f, isPlaying: false);
 			}
 		}
 	}
 
-	public void Server_MeasureTrackLengths()
+	public void Server_MeasureSongs()
 	{
-		List<Song> list = new List<Song>(library.Songs);
-		lock (trackLengthMeasurementLock)
+		List<Song> songs = new List<Song>(library.Songs);
+		Task.Run(delegate
 		{
-			pendingSongsToMeasure = list;
-			if (isMeasuringTrackLengths)
+			songs.ForEach(delegate(Song song)
 			{
-				return;
-			}
-			isMeasuringTrackLengths = true;
-		}
-		Task.Run((Action)MeasurePendingTrackLengths);
+				song.MeasureDuration();
+			});
+		});
 	}
 
-	private void MeasurePendingTrackLengths()
+	public void Server_Continue(string songId, float position)
 	{
-		while (true)
-		{
-			List<Song> list = TakePendingSongsToMeasure();
-			if (list == null)
-			{
-				break;
-			}
-			MeasureTrackLengths(list);
-		}
+		Server_PublishMusicState(songId, position, isPlaying: true, MusicState.Value.PositionSequence);
 	}
 
-	private List<Song> TakePendingSongsToMeasure()
+	public void Server_Hold()
 	{
-		lock (trackLengthMeasurementLock)
-		{
-			List<Song> list = pendingSongsToMeasure;
-			pendingSongsToMeasure = null;
-			if (list == null)
-			{
-				isMeasuringTrackLengths = false;
-			}
-			return list;
-		}
+		isHeld = true;
+		Server_SetPlaying(isPlaying: false);
 	}
 
-	private void MeasureTrackLengths(List<Song> songsToMeasure)
+	public void Server_ResumeForBreak(float breakSeconds)
 	{
-		try
+		if (!isHeld && !IsPlaying)
 		{
-			foreach (Song item in songsToMeasure)
+			if (HasSong && SecondsLeft > breakSeconds)
 			{
-				MeasureTrackLength(item);
+				Server_SetPlaying(isPlaying: true);
+			}
+			else
+			{
+				Server_PlayNextSong();
 			}
 		}
-		catch (Exception ex)
-		{
-			Logger.Error("Could not measure song lengths: " + ex.Message);
-		}
 	}
 
-	private void MeasureTrackLength(Song song)
+	public bool Server_TryPlayDrop(float secondsUntilDrop)
 	{
-		float duration = song.Duration;
-		trackLengths[song.Id] = duration;
-		if (duration <= 0f)
+		Song song = FindSongWithDropAhead();
+		if (isHeld || IsPlaying || song == null)
 		{
-			Logger.Error("Could not determine the length of song " + song.Id + ", it will not advance automatically");
+			return false;
 		}
+		if (song != CurrentSong)
+		{
+			library.MarkPlayed(song);
+		}
+		Server_PublishSongPosition(song.Id, song.DropPosition.Value - secondsUntilDrop, isPlaying: true);
+		return true;
 	}
 
-	public void Server_PlayTrack(string trackId)
+	public void Server_PlaySong(Song song)
 	{
 		if (manager.IsMusicServer)
 		{
-			Server_MeasureTrackLengths();
-			Server_PublishTrackPosition(trackId, 0f, isPlaying: true);
+			library.MarkPlayed(song);
+			Server_MeasureSongs();
+			Server_PublishSongPosition(song.Id, 0f, isPlaying: true);
 		}
 	}
 
-	public void Server_PlayNextTrack()
+	public void Server_PlayNextSong()
 	{
 		if (library.HasSongs)
 		{
-			Server_PlayTrack(library.Songs[(library.FindIndex(TrackId) + 1) % library.Songs.Count].Id);
+			Server_PlaySong(library.NextSong);
 		}
 	}
 
@@ -169,39 +160,43 @@ public class MusicSession
 	{
 		if (IsPlaying != isPlaying)
 		{
-			Server_PublishMusicState(TrackId, livePosition, isPlaying, MusicState.Value.PositionSequence);
+			Server_PublishMusicState(SongId, LivePosition, isPlaying, MusicState.Value.PositionSequence);
 		}
 	}
 
 	public void Server_Seek(float position)
 	{
-		Server_PublishTrackPosition(TrackId, ClampToTrackLength(position), IsPlaying);
+		Server_PublishSongPosition(SongId, Mathf.Min(position, SongLength), IsPlaying);
 	}
 
-	private float ClampToTrackLength(float position)
+	private Song FindSongWithDropAhead()
 	{
-		float trackLength = TrackLength;
-		if (trackLength <= 0f)
+		Song currentSong = CurrentSong;
+		if (!(LivePosition < currentSong?.DropPosition))
 		{
-			return Mathf.Max(position, 0f);
+			return library.FindNextSongWithDrop(currentSong);
 		}
-		return Mathf.Clamp(position, 0f, trackLength);
+		return currentSong;
 	}
 
-	private void Server_PublishTrackPosition(string trackId, float position, bool isPlaying)
+	private void Server_PublishSongPosition(string songId, float position, bool isPlaying)
 	{
-		Server_PublishMusicState(trackId, position, isPlaying, MusicState.Value.PositionSequence + 1);
+		Server_PublishMusicState(songId, position, isPlaying, MusicState.Value.PositionSequence + 1);
 	}
 
-	private void Server_PublishMusicState(string trackId, float position, bool isPlaying, uint positionSequence)
+	private void Server_PublishMusicState(string songId, float position, bool isPlaying, uint positionSequence)
 	{
 		if (manager.IsMusicServer)
 		{
-			livePosition = Mathf.Max(position, 0f);
+			if (isPlaying)
+			{
+				isHeld = false;
+			}
+			LivePosition = Mathf.Max(position, 0f);
 			MusicState.Value = new MusicState
 			{
-				TrackId = (trackId ?? string.Empty),
-				Position = livePosition,
+				SongId = songId,
+				Position = LivePosition,
 				IsPlaying = isPlaying,
 				Sequence = MusicState.Value.Sequence + 1,
 				PositionSequence = positionSequence

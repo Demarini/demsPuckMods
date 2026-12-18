@@ -9,7 +9,7 @@ public static class StatisticRows
 {
 	private const float MetersPerKilometer = 1000f;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly StatisticRow<SkaterStatistics>[] SkaterHeadline = new StatisticRow<SkaterStatistics>[3]
 	{
 		Goals<SkaterStatistics>(),
@@ -17,7 +17,7 @@ public static class StatisticRows
 		new StatisticRow<SkaterStatistics>("POINTS", (SkaterStatistics statistics) => UIUtils.FormatCount(statistics.goals + GetAssists(statistics)))
 	};
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly StatisticRow<SkaterStatistics>[] SkaterList = RoleRows<SkaterStatistics>().Concat(new StatisticRow<SkaterStatistics>[3]
 	{
 		new StatisticRow<SkaterStatistics>("BLOCKED SHOTS", (SkaterStatistics statistics) => UIUtils.FormatCount(statistics.blockedShots)),
@@ -25,7 +25,7 @@ public static class StatisticRows
 		new StatisticRow<SkaterStatistics>("FACEOFFS LOST", (SkaterStatistics statistics) => UIUtils.FormatCount(statistics.faceoffsLost))
 	}).ToArray();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly StatisticRow<GoalieStatistics>[] GoalieHeadline = new StatisticRow<GoalieStatistics>[3]
 	{
 		Saves(),
@@ -33,7 +33,7 @@ public static class StatisticRows
 		GoalsAgainst()
 	};
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly StatisticRow<GoalieStatistics>[] GoalieList = RoleRows<GoalieStatistics>().Concat(new StatisticRow<GoalieStatistics>[2]
 	{
 		Saves(),

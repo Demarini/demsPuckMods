@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 public class UIServerBrowser : UIView
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("UIServerBrowser");
 
 	private const int SortDebounceMs = 200;
@@ -46,6 +46,10 @@ public class UIServerBrowser : UIView
 	private IVisualElementScheduledItem pendingSortFlush;
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.ServerBrowser;
+
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	public override bool DimsScene => true;
 
 	protected override void Initialize()
 	{

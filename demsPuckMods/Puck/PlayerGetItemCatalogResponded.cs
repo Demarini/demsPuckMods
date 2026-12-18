@@ -1,0 +1,1 @@
+public readonly record struct PlayerGetItemCatalogResponded(PlayerGetItemCatalogRequest Request, PlayerGetItemCatalogResponse Response);

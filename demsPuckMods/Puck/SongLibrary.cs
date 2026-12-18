@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Unity.Collections;
 using Unity.Scripting.LifecycleManagement;
@@ -10,12 +11,14 @@ public class SongLibrary
 {
 	private const string DefaultDirectoryPath = "./Music";
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("SongLibrary");
 
 	private readonly List<Song> songs = new List<Song>();
 
 	private readonly HashSet<string> rejectedSongIds = new HashSet<string>();
+
+	private int playedCount;
 
 	private FileSystemWatcher watcher;
 
@@ -27,17 +30,15 @@ public class SongLibrary
 
 	public bool HasSongs => songs.Count > 0;
 
-	public int CurrentIndex { get; private set; } = -1;
-
-	public Song CurrentSong
+	public Song NextSong
 	{
 		get
 		{
-			if (CurrentIndex < 0 || CurrentIndex >= songs.Count)
+			if (!HasSongs)
 			{
 				return null;
 			}
-			return songs[CurrentIndex];
+			return songs[playedCount];
 		}
 	}
 
@@ -67,7 +68,6 @@ public class SongLibrary
 
 	public bool Reload()
 	{
-		Song currentSong = CurrentSong;
 		Dictionary<string, Song> dictionary = SongsById();
 		bool flag = false;
 		Dictionary<string, Song> dictionary2 = new Dictionary<string, Song>();
@@ -87,7 +87,7 @@ public class SongLibrary
 			value.Dispose();
 		}
 		KeepPlaybackOrder(dictionary2);
-		CurrentIndex = ((currentSong != null) ? songs.IndexOf(currentSong) : (-1));
+		StartNewRoundWhenAllPlayed();
 		if (!flag && dictionary.Count == 0)
 		{
 			return false;
@@ -96,41 +96,44 @@ public class SongLibrary
 		return true;
 	}
 
-	public void Select(int index)
+	public Song TakeNextSong()
 	{
-		CurrentIndex = index;
-	}
-
-	public int NextIndex()
-	{
-		if (CurrentIndex + 1 < songs.Count)
+		Song nextSong = NextSong;
+		if (nextSong != null)
 		{
-			return CurrentIndex + 1;
+			MarkPlayed(nextSong);
 		}
-		ReshuffleForNextCycle();
-		return 0;
+		return nextSong;
 	}
 
-	public int FindIndex(string trackId)
+	public void MarkPlayed(Song song)
 	{
-		for (int i = 0; i < songs.Count; i++)
+		int num = songs.IndexOf(song);
+		songs.RemoveAt(num);
+		if (num < playedCount)
 		{
-			if (songs[i].Id == trackId)
+			playedCount--;
+		}
+		songs.Insert(playedCount, song);
+		playedCount++;
+		StartNewRoundWhenAllPlayed();
+	}
+
+	public Song FindNextSongWithDrop(Song currentSong)
+	{
+		return songs.Skip(playedCount).Concat(songs.Take(playedCount)).FirstOrDefault((Song song) => song != currentSong && song.DropPosition.HasValue);
+	}
+
+	public Song Find(string songId)
+	{
+		foreach (Song song in songs)
+		{
+			if (song.Id == songId)
 			{
-				return i;
+				return song;
 			}
 		}
-		return -1;
-	}
-
-	public Song Find(string trackId)
-	{
-		int num = FindIndex(trackId);
-		if (num < 0)
-		{
-			return null;
-		}
-		return songs[num];
+		return null;
 	}
 
 	public List<Song> FindByNeedle(string needle)
@@ -163,12 +166,18 @@ public class SongLibrary
 	private void KeepPlaybackOrder(Dictionary<string, Song> loadedSongs)
 	{
 		List<Song> list = new List<Song>(songs);
+		int num = playedCount;
 		songs.Clear();
-		foreach (Song item in list)
+		playedCount = 0;
+		for (int i = 0; i < list.Count; i++)
 		{
-			if (loadedSongs.Remove(item.Id, out var value))
+			if (loadedSongs.Remove(list[i].Id, out var value))
 			{
 				songs.Add(value);
+				if (i < num)
+				{
+					playedCount++;
+				}
 			}
 		}
 		foreach (Song value2 in loadedSongs.Values)
@@ -263,7 +272,8 @@ public class SongLibrary
 
 	private static string RejectionReason(Song song)
 	{
-		if (!song.HasAudioFile)
+		bool flag = !ApplicationManager.IsDedicatedGameServer;
+		if (!song.HasAudioFile && (flag || song.Duration <= 0f))
 		{
 			return "Skipping song " + song.Id + ", it has no audio file";
 		}
@@ -279,21 +289,24 @@ public class SongLibrary
 		Interlocked.Exchange(ref pendingChanges, 1);
 	}
 
-	private void ReshuffleForNextCycle()
+	private void StartNewRoundWhenAllPlayed()
 	{
-		Song currentSong = CurrentSong;
-		Shuffle();
-		if (songs.Count > 1 && songs[0] == currentSong)
+		if (HasSongs && playedCount >= songs.Count)
 		{
-			List<Song> list = songs;
-			List<Song> list2 = songs;
-			int index = songs.Count - 1;
-			Song value = songs[songs.Count - 1];
-			Song value2 = songs[0];
-			list[0] = value;
-			list2[index] = value2;
+			Song song = songs[songs.Count - 1];
+			Shuffle();
+			if (songs[0] == song)
+			{
+				List<Song> list = songs;
+				List<Song> list2 = songs;
+				int index = songs.Count - 1;
+				Song value = songs[songs.Count - 1];
+				Song value2 = songs[0];
+				list[0] = value;
+				list2[index] = value2;
+			}
+			playedCount = 0;
 		}
-		CurrentIndex = songs.IndexOf(currentSong);
 	}
 
 	private void Shuffle()

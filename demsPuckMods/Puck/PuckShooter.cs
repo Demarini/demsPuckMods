@@ -8,19 +8,19 @@ using UnityEngine;
 [RequireComponent(typeof(SweepingProp))]
 public class PuckShooter : NetworkBehaviour, IMinimapOverlay
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly DialNotches Heights = new DialNotches("HEIGHT", new float[4] { 0f, 2.5f, 5f, 7.5f }, hasOff: false, hasRandom: true);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly DialNotches Speeds = new DialNotches("SPEED", new float[3] { 10f, 20f, 30f }, hasOff: false, hasRandom: true);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly DialNotches Rates = new DialNotches("RATE", new float[4] { 0f, 5f, 2.5f, 1f }, hasOff: true, hasRandom: true);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly DialNotches Sweeps = new DialNotches("SWEEP", new float[4] { 0f, 15f, 30f, 45f }, hasOff: true, hasRandom: false);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly DialNotches Distances = new DialNotches("DISTANCE", new float[3] { 10f, 20f, 30f }, hasOff: false, hasRandom: false);
 
 	private readonly NetworkVariable<PuckShooterSettings> settings = new NetworkVariable<PuckShooterSettings>();

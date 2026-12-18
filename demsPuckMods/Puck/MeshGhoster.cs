@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class MeshGhoster : MonoBehaviour
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("MeshGhoster");
 
 	private static readonly int GhostFadeId = Shader.PropertyToID("_GhostFade");

@@ -6,13 +6,13 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class ProbeRttMeasurer
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ProbeRttMeasurer");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly EventListener eventListener = new EventListener();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly BackgroundJob pings = new BackgroundJob(Logger);
 
 	public static void Initialize()

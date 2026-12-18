@@ -1,84 +1,89 @@
-using System;
 using System.Runtime.CompilerServices;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 public static class GlobalStateManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("GlobalStateManager");
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static UIState uiState = default(UIState);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static UINavigation uiNavigation = new UINavigation();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static AppearancePreview appearancePreview = new AppearancePreview();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static bool isMouseOverUI;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static UIPhase uiPhase;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ConnectionState connectionState = new ConnectionState();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ReconnectionState reconnectionState = new ReconnectionState();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static KeyBindRebindState keyBindRebindState = default(KeyBindRebindState);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static MousePollingRateWarningPhase mousePollingRateWarningPhase;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static PlayerState playerState;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ServerState serverState;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Server server;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static GameState gameState;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static TutorialProgress tutorialProgress;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static GameModeClientConfig gameModeClientConfig;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static MusicPlaybackState musicPlaybackState;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static BackendConnectionPhase backendConnectionPhase;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ServerDeploymentPhase serverDeploymentPhase;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static PatreonLinkPhase patreonLinkPhase;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static ProbeRttMeasurement probeRttMeasurement = new ProbeRttMeasurement();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static MatchmakingState matchmakingState = new MatchmakingState(MatchmakingPhase.Idle, MatchmakingStartBlock.LoggedOut);
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static MmrResult? pendingMmrResult;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
+	private static int? revealedItemId;
+
+	[AutoStaticsCleanup]
 	private static InteractionTarget interactionTarget;
 
+	[AutoStaticsCleanup]
+	private static Holiday holiday;
+
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		uiState = default(UIState);
 		uiNavigation = new UINavigation();
@@ -102,7 +107,9 @@ public static class GlobalStateManager
 		probeRttMeasurement = new ProbeRttMeasurement();
 		matchmakingState = new MatchmakingState(MatchmakingPhase.Idle, MatchmakingStartBlock.LoggedOut);
 		pendingMmrResult = null;
+		revealedItemId = null;
 		interactionTarget = default(InteractionTarget);
+		holiday = Holiday.Default;
 	}, "GlobalStateManager");
 
 	public static UIState UIState
@@ -479,6 +486,23 @@ public static class GlobalStateManager
 		}
 	}
 
+	public static int? RevealedItemId
+	{
+		get
+		{
+			return revealedItemId;
+		}
+		internal set
+		{
+			if (revealedItemId != value)
+			{
+				int? oldRevealedItemId = revealedItemId;
+				revealedItemId = value;
+				EventManager.Trigger(new RevealedItemIdChanged(oldRevealedItemId, revealedItemId));
+			}
+		}
+	}
+
 	public static InteractionTarget InteractionTarget
 	{
 		get
@@ -492,6 +516,23 @@ public static class GlobalStateManager
 				InteractionTarget oldInteractionTarget = interactionTarget;
 				interactionTarget = value;
 				EventManager.Trigger(new InteractionTargetChanged(oldInteractionTarget, interactionTarget));
+			}
+		}
+	}
+
+	public static Holiday Holiday
+	{
+		get
+		{
+			return holiday;
+		}
+		internal set
+		{
+			if (holiday != value)
+			{
+				Holiday oldHoliday = holiday;
+				holiday = value;
+				EventManager.Trigger(new HolidayChanged(oldHoliday, holiday));
 			}
 		}
 	}
@@ -536,6 +577,8 @@ public static class GlobalStateManager
 		probeRttMeasurement = new ProbeRttMeasurement();
 		matchmakingState = new MatchmakingState(MatchmakingPhase.Idle, MatchmakingStartBlock.LoggedOut);
 		pendingMmrResult = null;
+		revealedItemId = null;
 		interactionTarget = default(InteractionTarget);
+		holiday = Holiday.Default;
 	}
 }

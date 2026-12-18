@@ -7,4 +7,6 @@ public class Beard
 	public int ID;
 
 	public GameObject GameObject;
+
+	public bool IsDrawable => GameObject != null;
 }

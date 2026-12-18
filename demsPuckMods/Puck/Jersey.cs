@@ -10,6 +10,18 @@ public class Jersey
 
 	public Texture Texture;
 
+	public bool IsDrawable
+	{
+		get
+		{
+			if (Texture != null)
+			{
+				return Team != (JerseyTeam)0;
+			}
+			return false;
+		}
+	}
+
 	public bool IsForTeam(PlayerTeam team)
 	{
 		return team switch

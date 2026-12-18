@@ -9,20 +9,20 @@ using UnityEngine;
 
 public static class ModManager
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("ModManager");
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly List<Plugin> plugins = new List<Plugin>();
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly List<Mod> mods = new List<Mod>();
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Dictionary<string, ModSettings> modSettings = new Dictionary<string, ModSettings>();
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		modSettings = new Dictionary<string, ModSettings>();
 	}, "ModManager");
@@ -107,9 +107,9 @@ public static class ModManager
 
 	public static void ApplyModSettings()
 	{
-		foreach (Mod mod in mods)
+		foreach (Mod item in mods.Where((Mod mod) => !mod.HasEnableFailed))
 		{
-			ApplyModSettings(mod);
+			ApplyModSettings(item);
 		}
 	}
 
@@ -214,10 +214,8 @@ public static class ModManager
 
 	private static void Disable(BasePlugin<BasePluginState> plugin)
 	{
-		if (plugin.Disable())
-		{
-			SetModSettings(plugin.Id, ModSettings.Default);
-		}
+		plugin.Disable();
+		SetModSettings(plugin.Id, ModSettings.Default);
 	}
 
 	private static void WarnIfIncompatible(BasePlugin<BasePluginState> plugin)

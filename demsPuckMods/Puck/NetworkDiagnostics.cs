@@ -1,7 +1,5 @@
 public struct NetworkDiagnostics
 {
-	private const int ColumnWidth = 20;
-
 	public float WindowTime;
 
 	public double MaxStallTime;
@@ -22,24 +20,13 @@ public struct NetworkDiagnostics
 
 	public float ReceivedPacketsPerSecond => GetPerSecond(ReceivedPacketCount);
 
-	public static string DescribeHeader()
+	public string[] Describe()
 	{
-		return Column("sent KB/s") + Column("sent packets/s") + Column("received KB/s") + Column("received packets/s") + Column("max stall ms");
-	}
-
-	public string Describe()
-	{
-		return Column(SentKilobytesPerSecond) + Column(SentPacketsPerSecond) + Column(ReceivedKilobytesPerSecond) + Column(ReceivedPacketsPerSecond) + Column((float)(MaxStallTime * 1000.0));
-	}
-
-	private static string Column(string text)
-	{
-		return text.PadLeft(20);
-	}
-
-	private static string Column(float value)
-	{
-		return Column(value.ToString("F1"));
+		DiagnosticsTable diagnosticsTable = new DiagnosticsTable("network").AddRow().Add("sent_kib_s", SentKilobytesPerSecond).Add("sent_pkt_s", SentPacketsPerSecond)
+			.Add("recv_kib_s", ReceivedKilobytesPerSecond)
+			.Add("recv_pkt_s", ReceivedPacketsPerSecond)
+			.Add("max_stall_ms", MaxStallTime * 1000.0);
+		return DiagnosticsTable.DescribeReport("Network", diagnosticsTable);
 	}
 
 	private float GetKilobytesPerSecond(ulong byteCount)

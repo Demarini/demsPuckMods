@@ -1,8 +1,8 @@
-public struct SynchronizedObjectSendState
+public class SynchronizedObjectSendState
 {
-	public SynchronizedObjectLodSelection LodSelection;
+	public SynchronizedObjectLodSelection LodSelection = SynchronizedObjectLodSelection.Default;
 
-	public SynchronizedObjectData LastSentData;
+	public SynchronizedObjectDecodedData LastSentData;
 
 	public bool HasLastSentData;
 

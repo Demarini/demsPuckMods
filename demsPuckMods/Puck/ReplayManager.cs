@@ -29,11 +29,14 @@ public class ReplayManager : MonoBehaviourSingleton<ReplayManager>
 	public void Server_StartReplaying(float secondsToReplay)
 	{
 		ReplayRecording replayRecording = ReplayRecorder.Server_TakeRecording();
-		if (replayRecording.TickCount != 0)
-		{
-			int num = ReplayRecorder.Server_GetTicks(secondsToReplay);
-			ReplayPlayback.Server_StartReplay(replayRecording, replayRecording.LastTick - num);
-		}
+		int num = ReplayRecorder.Server_GetTicks(secondsToReplay);
+		ReplayPlayback.Server_StartReplay(replayRecording, replayRecording.LastTick - num);
+	}
+
+	public float Server_GetSecondsFromReplayStartToNow(float secondsToReplay, float gameSecondsUntilReplay)
+	{
+		int fromTick = Mathf.Max(ReplayRecorder.Tick + ReplayRecorder.Server_GetTicks(gameSecondsUntilReplay) - ReplayRecorder.Server_GetTicks(secondsToReplay), 0);
+		return ReplayRecorder.Server_GetPlaybackSeconds(fromTick, ReplayRecorder.Tick);
 	}
 
 	public void Server_StopReplaying()
@@ -41,21 +44,12 @@ public class ReplayManager : MonoBehaviourSingleton<ReplayManager>
 		ReplayPlayback.Server_StopReplay();
 	}
 
-	public void Server_ScheduleSlowMotionAtWorldTime(float worldTime, float scale, float rampInSeconds, float holdSeconds, float rampOutSeconds, float audioPitchFloor = 1f, float cameraFovPunch = 0f)
+	public void Server_ScheduleSlowMotionAtWorldTime(float worldTime, SlowMotion slowMotion)
 	{
 		if (ReplayRecorder.IsRecording)
 		{
 			int num = ReplayRecorder.Server_GetTicks(Time.time - worldTime);
-			int tick = ReplayRecorder.Tick - num;
-			ReplayRecorder.Server_AddReplayEventAtTick(tick, ReplayEventType.SlowMotion, new ReplaySlowMotion
-			{
-				Scale = scale,
-				RampInSeconds = rampInSeconds,
-				HoldSeconds = holdSeconds,
-				RampOutSeconds = rampOutSeconds,
-				AudioPitchFloor = audioPitchFloor,
-				CameraFovPunch = cameraFovPunch
-			});
+			ReplayRecorder.Server_AddReplayEventAtTick(ReplayRecorder.Tick - num, ReplayEventType.SlowMotion, slowMotion);
 		}
 	}
 

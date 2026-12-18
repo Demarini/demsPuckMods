@@ -1,0 +1,1 @@
+public readonly record struct ItemCatalogPhaseChanged(ItemCatalogPhase OldItemCatalogPhase, ItemCatalogPhase NewItemCatalogPhase);

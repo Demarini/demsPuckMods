@@ -3,7 +3,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public static class TutorialLessonCatalog
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static readonly IReadOnlyList<TutorialLesson> Lessons = new TutorialLesson[6]
 	{
 		new WelcomeLesson(),

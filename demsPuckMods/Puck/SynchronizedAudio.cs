@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using DG.Tweening.Core;
@@ -18,9 +17,17 @@ public class SynchronizedAudio : NetworkBehaviour
 	[SerializeField]
 	private List<AudioClip> audioClips = new List<AudioClip>();
 
-	private readonly NetworkVariable<AudioLevel> volumeLevel = new NetworkVariable<AudioLevel>();
+	private AudioLevel volumeLevel;
 
-	private readonly NetworkVariable<AudioLevel> pitchLevel = new NetworkVariable<AudioLevel>();
+	private AudioLevel pitchLevel;
+
+	private uint appliedVolumeSequence;
+
+	private uint appliedPitchSequence;
+
+	private bool hasAppliedVolumeSequence;
+
+	private bool hasAppliedPitchSequence;
 
 	private AudioSource audioSource;
 
@@ -71,12 +78,8 @@ public class SynchronizedAudio : NetworkBehaviour
 		{
 			audioSource.pitch = value;
 		};
-		volumeLevel.Reset(new AudioLevel(initialVolume));
-		pitchLevel.Reset(new AudioLevel(initialPitch));
-		NetworkVariable<AudioLevel> networkVariable = volumeLevel;
-		networkVariable.OnValueChanged = (NetworkVariable<AudioLevel>.OnValueChangedDelegate)Delegate.Combine(networkVariable.OnValueChanged, new NetworkVariable<AudioLevel>.OnValueChangedDelegate(OnVolumeLevelValueChanged));
-		NetworkVariable<AudioLevel> networkVariable2 = pitchLevel;
-		networkVariable2.OnValueChanged = (NetworkVariable<AudioLevel>.OnValueChangedDelegate)Delegate.Combine(networkVariable2.OnValueChanged, new NetworkVariable<AudioLevel>.OnValueChangedDelegate(OnPitchLevelValueChanged));
+		volumeLevel = new AudioLevel(initialVolume);
+		pitchLevel = new AudioLevel(initialPitch);
 	}
 
 	public override void OnNetworkSpawn()
@@ -85,14 +88,27 @@ public class SynchronizedAudio : NetworkBehaviour
 		base.OnNetworkSpawn();
 	}
 
+	protected override void OnSynchronize<T>(ref BufferSerializer<T> serializer)
+	{
+		serializer.SerializeValue(ref volumeLevel, default(FastBufferWriter.ForNetworkSerializable));
+		serializer.SerializeValue(ref pitchLevel, default(FastBufferWriter.ForNetworkSerializable));
+		base.OnSynchronize(ref serializer);
+	}
+
 	protected override void OnNetworkPostSpawn()
 	{
-		ProcessInitialNetworkVariableValues();
+		hasAppliedVolumeSequence = false;
+		hasAppliedPitchSequence = false;
+		SynchronizedAudioRegistry.Add(this);
+		ProcessInitialLevels();
+		EventManager.Trigger(new SynchronizedAudioSpawned(this));
 		base.OnNetworkPostSpawn();
 	}
 
 	public override void OnNetworkDespawn()
 	{
+		SynchronizedAudioRegistry.Remove(this);
+		EventManager.Trigger(new SynchronizedAudioDespawned(this));
 		if (stopOnDespawn && audioSource != null)
 		{
 			audioSource.Stop();
@@ -113,10 +129,10 @@ public class SynchronizedAudio : NetworkBehaviour
 		base.OnDestroy();
 	}
 
-	private void ProcessInitialNetworkVariableValues()
+	private void ProcessInitialLevels()
 	{
-		audioSource.volume = volumeLevel.Value.Value;
-		audioSource.pitch = pitchLevel.Value.Value;
+		audioSource.volume = volumeLevel.Value;
+		audioSource.pitch = pitchLevel.Value;
 	}
 
 	private void Update()
@@ -134,20 +150,28 @@ public class SynchronizedAudio : NetworkBehaviour
 		}
 	}
 
-	private void OnVolumeLevelValueChanged(AudioLevel oldLevel, AudioLevel newLevel)
+	private void SetVolumeLevel(AudioLevel level)
 	{
-		volumeTween = ChangeLevel(volumeTween, newLevel, volumeGetter, volumeSetter);
+		if (!level.Equals(volumeLevel))
+		{
+			volumeLevel = level;
+			volumeTween = ChangeLevel(volumeTween, level, volumeGetter, volumeSetter);
+		}
 	}
 
-	private void OnPitchLevelValueChanged(AudioLevel oldLevel, AudioLevel newLevel)
+	private void SetPitchLevel(AudioLevel level)
 	{
-		pitchTween = ChangeLevel(pitchTween, newLevel, pitchGetter, pitchSetter);
+		if (!level.Equals(pitchLevel))
+		{
+			pitchLevel = level;
+			pitchTween = ChangeLevel(pitchTween, level, pitchGetter, pitchSetter);
+		}
 	}
 
 	private Tween ChangeLevel(Tween runningTween, AudioLevel level, DOGetter<float> getter, DOSetter<float> setter)
 	{
 		runningTween?.Kill();
-		if (level.Fade.IsInstant)
+		if (level.IsInstant)
 		{
 			setter(level.Value);
 			return null;
@@ -163,7 +187,7 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			volumeLevel.Value = new AudioLevel(volume);
+			SetVolumeLevel(new AudioLevel(volume));
 		}
 	}
 
@@ -171,7 +195,7 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			volumeLevel.Value = new AudioLevel(volume, fade, ++volumeSequence);
+			SetVolumeLevel(new AudioLevel(volume, fade, ++volumeSequence));
 		}
 	}
 
@@ -179,7 +203,7 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			volumeLevel.Value = new AudioLevel(fromVolume, volume, fade, ++volumeSequence);
+			SetVolumeLevel(new AudioLevel(fromVolume, volume, fade, ++volumeSequence));
 		}
 	}
 
@@ -187,7 +211,7 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			pitchLevel.Value = new AudioLevel(pitch);
+			SetPitchLevel(new AudioLevel(pitch));
 		}
 	}
 
@@ -195,7 +219,7 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			pitchLevel.Value = new AudioLevel(pitch, fade, ++pitchSequence);
+			SetPitchLevel(new AudioLevel(pitch, fade, ++pitchSequence));
 		}
 	}
 
@@ -203,7 +227,7 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer)
 		{
-			pitchLevel.Value = new AudioLevel(fromPitch, pitch, fade, ++pitchSequence);
+			SetPitchLevel(new AudioLevel(fromPitch, pitch, fade, ++pitchSequence));
 		}
 	}
 
@@ -213,22 +237,22 @@ public class SynchronizedAudio : NetworkBehaviour
 		{
 			volume = ((volume == -1f) ? initialVolume : volume);
 			pitch = ((pitch == -1f) ? initialPitch : pitch);
-			volume = Mathf.Clamp01(volume * (1f + UnityEngine.Random.Range(0f - volumeVariation, volumeVariation)));
-			pitch *= 1f + UnityEngine.Random.Range(0f - pitchVariation, pitchVariation);
+			volume = Mathf.Clamp01(volume * (1f + Random.Range(0f - volumeVariation, volumeVariation)));
+			pitch *= 1f + Random.Range(0f - pitchVariation, pitchVariation);
 			if (randomClip && audioClips.Count > 0)
 			{
-				clipIndex = UnityEngine.Random.Range(0, audioClips.Count);
+				clipIndex = Random.Range(0, audioClips.Count);
 			}
 			float num = ((clipIndex == -1) ? audioSource.clip.length : audioClips[clipIndex].length);
 			if (randomTime)
 			{
-				time = UnityEngine.Random.Range(0f, Mathf.Max(num - duration - fadeIn.Seconds - fadeOut.Seconds, 0f));
+				time = Random.Range(0f, Mathf.Max(num - duration - fadeIn.Seconds - fadeOut.Seconds, 0f));
 			}
 			this.duration = ((duration == -1f) ? num : duration);
 			if (!isOneShot)
 			{
-				volumeLevel.Value = new AudioLevel(volume);
-				pitchLevel.Value = new AudioLevel(pitch);
+				SetVolumeLevel(new AudioLevel(volume));
+				SetPitchLevel(new AudioLevel(pitch));
 				this.clipIndex = clipIndex;
 				this.time = time;
 				this.fadeOut = fadeOut;
@@ -303,8 +327,43 @@ public class SynchronizedAudio : NetworkBehaviour
 	{
 		if (NetworkManager.Singleton.IsServer && isPlaying)
 		{
-			Server_PlayRpc(volumeLevel.Value.Value, pitchLevel.Value.Value, isOneShot: false, clipIndex, time, default(AudioFade), fadeOut, duration, base.RpcTarget.Single(clientId, RpcTargetUse.Temp));
+			Server_PlayRpc(volumeLevel.Value, pitchLevel.Value, isOneShot: false, clipIndex, time, default(AudioFade), fadeOut, duration, base.RpcTarget.Single(clientId, RpcTargetUse.Temp));
 		}
+	}
+
+	public SynchronizedAudioLevelChange Server_GetLevels()
+	{
+		return new SynchronizedAudioLevelChange
+		{
+			NetworkObjectId = base.NetworkObjectId,
+			NetworkBehaviourId = base.NetworkBehaviourId,
+			ChangeMask = 3,
+			Volume = volumeLevel,
+			Pitch = pitchLevel
+		};
+	}
+
+	public void Client_ApplyLevelChange(in SynchronizedAudioLevelChange change, uint sequence)
+	{
+		if (change.HasVolume && AdvanceAppliedSequence(sequence, ref appliedVolumeSequence, ref hasAppliedVolumeSequence))
+		{
+			SetVolumeLevel(change.Volume);
+		}
+		if (change.HasPitch && AdvanceAppliedSequence(sequence, ref appliedPitchSequence, ref hasAppliedPitchSequence))
+		{
+			SetPitchLevel(change.Pitch);
+		}
+	}
+
+	private static bool AdvanceAppliedSequence(uint sequence, ref uint appliedSequence, ref bool hasAppliedSequence)
+	{
+		if (hasAppliedSequence && sequence <= appliedSequence)
+		{
+			return false;
+		}
+		appliedSequence = sequence;
+		hasAppliedSequence = true;
+		return true;
 	}
 
 	private void OnClientSceneSynchronizeComplete(ClientSceneSynchronizeComplete message)
@@ -318,20 +377,6 @@ public class SynchronizedAudio : NetworkBehaviour
 
 	protected override void __initializeVariables()
 	{
-		if (volumeLevel == null)
-		{
-			throw new Exception("SynchronizedAudio.volumeLevel cannot be null. All NetworkVariableBase instances must be initialized.");
-		}
-		volumeLevel.Initialize(this);
-		__nameNetworkVariable(volumeLevel, "volumeLevel");
-		NetworkVariableFields.Add(volumeLevel);
-		if (pitchLevel == null)
-		{
-			throw new Exception("SynchronizedAudio.pitchLevel cannot be null. All NetworkVariableBase instances must be initialized.");
-		}
-		pitchLevel.Initialize(this);
-		__nameNetworkVariable(pitchLevel, "pitchLevel");
-		NetworkVariableFields.Add(pitchLevel);
 		base.__initializeVariables();
 	}
 

@@ -6,7 +6,7 @@ public readonly record struct AppearancePreview()
 {
 	public IReadOnlyDictionary<AppearanceSubcategory, int> ItemIds { get; init; } = NoItemIds;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly IReadOnlyDictionary<AppearanceSubcategory, int> NoItemIds = new Dictionary<AppearanceSubcategory, int>();
 
 	public bool TryGetItemId(AppearanceSubcategory subcategory, out int itemId)

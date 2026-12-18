@@ -7,7 +7,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public abstract class BasePlugin<T> where T : BasePluginState, new()
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("BasePlugin");
 
 	protected T state;
@@ -53,6 +53,10 @@ public abstract class BasePlugin<T> where T : BasePluginState, new()
 
 	public bool IsEnabled => state.IsEnabled;
 
+	public string EnableError => state.EnableError;
+
+	public bool HasEnableFailed => state.EnableError != null;
+
 	public bool HasAssembly => assemblyPath != null;
 
 	public string ContentPath => contentPath;
@@ -83,7 +87,8 @@ public abstract class BasePlugin<T> where T : BasePluginState, new()
 		{
 			Path = (updates.ContainsKey("path") ? ((string)updates["path"]) : state.Path),
 			IsReady = (updates.ContainsKey("isReady") ? ((bool)updates["isReady"]) : state.IsReady),
-			IsEnabled = (updates.ContainsKey("isEnabled") ? ((bool)updates["isEnabled"]) : state.IsEnabled)
+			IsEnabled = (updates.ContainsKey("isEnabled") ? ((bool)updates["isEnabled"]) : state.IsEnabled),
+			EnableError = (updates.ContainsKey("enableError") ? ((string)updates["enableError"]) : state.EnableError)
 		};
 		State = val;
 	}
@@ -185,20 +190,44 @@ public abstract class BasePlugin<T> where T : BasePluginState, new()
 					throw new Exception("OnEnable returned false");
 				}
 			}
-			SetState(new Dictionary<string, object> { { "isEnabled", true } });
+			SetState(new Dictionary<string, object>
+			{
+				{ "isEnabled", true },
+				{ "enableError", null }
+			});
 		}
 		catch (Exception exception)
 		{
+			UnpatchAssembly();
+			UnloadAssembly();
+			SetState(new Dictionary<string, object> { 
+			{
+				"enableError",
+				DescribeFailure(exception)
+			} });
 			OnEnableFailed(exception);
 			return false;
 		}
 		return true;
 	}
 
+	private void UnpatchAssembly()
+	{
+		if (!(assembly == null))
+		{
+			int num = HarmonyUtils.UnpatchAssembly(assembly);
+			if (num > 0)
+			{
+				Logger.Warning($"Removed {num} Harmony patches {Id} left behind after failing to enable");
+			}
+		}
+	}
+
 	public bool Disable()
 	{
 		if (!IsEnabled)
 		{
+			SetState(new Dictionary<string, object> { { "enableError", null } });
 			return false;
 		}
 		try

@@ -154,6 +154,11 @@ public static class UIUtils
 		painter.Fill();
 	}
 
+	public static Vector2 MeasureSingleLine(TextElement element, string text)
+	{
+		return element.MeasureTextSize(text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
+	}
+
 	public static Vector2 GetPointerPanelPosition(IPanel panel)
 	{
 		return ScreenToPanel(panel, InputManager.PointAction.ReadValue<Vector2>());

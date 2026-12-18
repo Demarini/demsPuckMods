@@ -5,7 +5,7 @@ public class FaceoffTracker
 {
 	private readonly record struct Faceoff(PlayerSnapshot? BlueCenter, PlayerSnapshot? RedCenter);
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger = new Logger("FaceoffTracker");
 
 	private readonly MatchStatistics statistics;

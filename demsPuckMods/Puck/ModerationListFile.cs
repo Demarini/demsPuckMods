@@ -7,7 +7,7 @@ using Unity.Scripting.LifecycleManagement;
 
 public class ModerationListFile
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
 	{
 		WriteIndented = true

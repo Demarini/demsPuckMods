@@ -16,7 +16,7 @@ public class PhysicsManager : MonoBehaviourSingleton<PhysicsManager>
 	private float tickAccumulator;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		if (PhysicsManager.OnBeforeSimulate != null)
 		{
@@ -75,10 +75,10 @@ public class PhysicsManager : MonoBehaviourSingleton<PhysicsManager>
 	[HideInInspector]
 	public float TickInterval => 1f / (float)TickRate;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static event Action<float> OnBeforeSimulate;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	public static event Action<float> OnAfterSimulate;
 
 	public override void Awake()

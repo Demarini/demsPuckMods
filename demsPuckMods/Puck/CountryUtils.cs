@@ -6,10 +6,10 @@ using UnityEngine;
 
 public static class CountryUtils
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	private static readonly Logger Logger;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	[NoAutoStaticsCleanup]
 	public static List<Country> Countries { get; private set; }
 
 	static CountryUtils()

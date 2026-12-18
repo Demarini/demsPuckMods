@@ -3,13 +3,25 @@ using DG.Tweening;
 
 public class SecondTicker
 {
-	private const float TickSeconds = 1f;
+	public const float TickSeconds = 1f;
 
 	private readonly Clock clock;
 
 	private Tween tickTween;
 
 	public bool IsRunning => tickTween.IsActive();
+
+	public float SecondsUntilTick
+	{
+		get
+		{
+			if (!IsRunning)
+			{
+				return 1f;
+			}
+			return 1f - tickTween.Elapsed(includeLoops: false);
+		}
+	}
 
 	public SecondTicker(Clock clock)
 	{

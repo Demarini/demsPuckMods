@@ -27,6 +27,8 @@ public struct TutorialProgress : INetworkSerializable, IEquatable<TutorialProgre
 		}
 	}
 
+	public TutorialStep Step => new TutorialStep(LessonIndex, ObjectiveIndex);
+
 	public bool IsStepOpen
 	{
 		get
@@ -54,9 +56,8 @@ public struct TutorialProgress : INetworkSerializable, IEquatable<TutorialProgre
 
 	public static bool IsGoalReached(TutorialProgress oldProgress, TutorialProgress newProgress)
 	{
-		bool num = newProgress.Status == TutorialStatus.InStep && newProgress.LessonIndex == oldProgress.LessonIndex && newProgress.ObjectiveIndex == oldProgress.ObjectiveIndex;
 		TutorialObjective objective = TutorialLessonCatalog.GetObjective(newProgress);
-		if (num && objective != null && objective.GoalCount > 0)
+		if (newProgress.Status == TutorialStatus.InStep && newProgress.Step == oldProgress.Step && objective != null && objective.GoalCount > 0)
 		{
 			return newProgress.ObjectiveStage > oldProgress.ObjectiveStage;
 		}

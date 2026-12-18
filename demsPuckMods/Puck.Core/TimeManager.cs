@@ -6,22 +6,22 @@ using UnityEngine;
 
 public static class TimeManager
 {
-	private const float NormalTimeScale = 1f;
+	public const float NormalTimeScale = 1f;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static Sequence slowMotionSequence;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static float? frameStep;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static double appTime;
 
-	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	[AutoStaticsCleanup]
 	private static int appTimeFrame;
 
 	[CompilerGenerated]
-	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode((Action)delegate
+	private static readonly DelegateAutoCleanup __autoCleanup_UnityEngine_PlayModeScope_Both = DelegateAutoCleanup.CreateForPlayMode(delegate
 	{
 		slowMotionSequence = null;
 		frameStep = null;
@@ -83,11 +83,11 @@ public static class TimeManager
 		};
 	}
 
-	public static void StartSlowMotion(float scale, float rampInSeconds, float holdSeconds, float rampOutSeconds)
+	public static void StartSlowMotion(SlowMotion slowMotion)
 	{
 		float timeScale = Time.timeScale;
 		slowMotionSequence?.Kill();
-		slowMotionSequence = TweenUtils.RampHoldRamp(timeScale, scale, 1f, rampInSeconds, holdSeconds, rampOutSeconds, Ease.InQuad, Ease.OutQuad, delegate(float value)
+		slowMotionSequence = slowMotion.RampScale(timeScale, delegate(float value)
 		{
 			Time.timeScale = value;
 		}).SetClock(Clock.App);

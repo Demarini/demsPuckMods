@@ -30,6 +30,11 @@ public static class TimeUtils
 		return duration.Humanize(3, CultureInfo.InvariantCulture, TimeUnit.Hour, TimeUnit.Second);
 	}
 
+	public static string HumanizeCountdown(TimeSpan duration)
+	{
+		return duration.Humanize(2, CultureInfo.InvariantCulture, TimeUnit.Day, TimeUnit.Second);
+	}
+
 	public static string HumanizeRelativeTime(DateTimeOffset time)
 	{
 		CultureInfo invariantCulture = CultureInfo.InvariantCulture;

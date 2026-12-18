@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using UI;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -9,10 +7,13 @@ using UnityEngine.UIElements;
 
 public class UIAppearance : UIView
 {
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-	private static readonly Logger Logger = new Logger("UIAppearance");
+	private const int NoRadioButtonIndex = -1;
 
-	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+	private const string SupporterLockedText = "Only {0} supporters can wear this";
+
+	private const string SupporterFreeText = "Free for {0} supporters, or buy it";
+
+	[NoAutoStaticsCleanup]
 	private static readonly Dictionary<AppearanceCategory, string> CategoryTabNames = new Dictionary<AppearanceCategory, string>
 	{
 		{
@@ -29,35 +30,20 @@ public class UIAppearance : UIView
 		}
 	};
 
-	[Header("Settings")]
-	[SerializeField]
-	private List<AppearanceItem> flags = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> headgear = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> mustaches = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> beards = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> jerseys = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> stickSkins = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> stickShaftTapes = new List<AppearanceItem>();
-
-	[SerializeField]
-	private List<AppearanceItem> stickBladeTapes = new List<AppearanceItem>();
+	[NoAutoStaticsCleanup]
+	private static readonly Item NoItem = new Item
+	{
+		id = -1,
+		name = "NONE",
+		roles = new string[2] { "attacker", "goalie" }
+	};
 
 	[Header("References")]
 	public VisualTreeAsset appearanceItemAsset;
 
 	private readonly List<ISettingRow> rows = new List<ISettingRow>();
+
+	private readonly ScrollFollower selectedRowFollower = new ScrollFollower();
 
 	private readonly Dictionary<AppearanceCategory, Tab> categoryTabs = new Dictionary<AppearanceCategory, Tab>();
 
@@ -67,22 +53,32 @@ public class UIAppearance : UIView
 
 	private TabView categoryTabView;
 
-	private bool areItemStylesDirty;
+	private LoadingBody body;
+
+	private VisualElement loadFailed;
+
+	private VisualElement supporterLockElement;
+
+	private SupporterLockBanner supporterLock;
+
+	private double paintedTimestamp;
 
 	protected override bool ShouldBeVisible => GlobalStateManager.UINavigation.Screen == UIScreen.Appearance;
 
-	private AppearanceGroup[] CreateGroups()
+	protected override UITransition ShowTransition => FadeTransition.Window;
+
+	private static AppearanceGroup[] CreateGroups()
 	{
 		return new AppearanceGroup[8]
 		{
-			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Flags, "FlagsTab", "flag", flags),
-			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Headgear, "HeadgearTab", "headgear", headgear),
-			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Mustaches, "MustachesTab", "mustache", mustaches),
-			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Beards, "BeardsTab", "beard", beards),
-			new AppearanceGroup(AppearanceCategory.Body, AppearanceSubcategory.Jerseys, "JerseysTab", "jersey", jerseys),
-			new AppearanceGroup(AppearanceCategory.Stick, AppearanceSubcategory.StickSkins, "SkinsTab", "stickSkin", stickSkins),
-			new AppearanceGroup(AppearanceCategory.Stick, AppearanceSubcategory.StickShaftTapes, "ShaftTapesTab", "stickShaftTape", stickShaftTapes),
-			new AppearanceGroup(AppearanceCategory.Stick, AppearanceSubcategory.StickBladeTapes, "BladeTapesTab", "stickBladeTape", stickBladeTapes)
+			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Flags, "FlagsTab", isOptional: true),
+			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Headgear, "HeadgearTab", isOptional: false),
+			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Mustaches, "MustachesTab", isOptional: true),
+			new AppearanceGroup(AppearanceCategory.Head, AppearanceSubcategory.Beards, "BeardsTab", isOptional: true),
+			new AppearanceGroup(AppearanceCategory.Body, AppearanceSubcategory.Jerseys, "JerseysTab", isOptional: false),
+			new AppearanceGroup(AppearanceCategory.Stick, AppearanceSubcategory.StickSkins, "SkinsTab", isOptional: false),
+			new AppearanceGroup(AppearanceCategory.Stick, AppearanceSubcategory.StickShaftTapes, "ShaftTapesTab", isOptional: true),
+			new AppearanceGroup(AppearanceCategory.Stick, AppearanceSubcategory.StickBladeTapes, "BladeTapesTab", isOptional: true)
 		};
 	}
 
@@ -104,8 +100,6 @@ public class UIAppearance : UIView
 
 	protected override void Initialize()
 	{
-		areItemStylesDirty = true;
-		ValidateAppearanceItems();
 		Window window = base.View.Q<Window>("Appearance");
 		window.CloseClicked += OnClickClose;
 		foreach (ISettingRow row in rows)
@@ -123,6 +117,10 @@ public class UIAppearance : UIView
 			BindCategoryTab(categoryTabName.Key, categoryTabView.Q<Tab>(categoryTabName.Value));
 		}
 		categoryTabView.activeTabChanged += OnCategoryTabChanged;
+		body = window.Q<LoadingBody>("Body");
+		loadFailed = body.Q("LoadFailed");
+		supporterLockElement = window.Q("SupporterLock");
+		supporterLock = new SupporterLockBanner(supporterLockElement, $"Only {PlayerUtils.GetSupporterLevelName(1)} supporters can wear this", 1);
 	}
 
 	private void BindCategoryTab(AppearanceCategory category, Tab tab)
@@ -139,115 +137,108 @@ public class UIAppearance : UIView
 		tab.userData = group;
 		group.Tab = tab;
 		group.RadioButtonGroup = tab.Q<RadioButtonGroup>("AppearanceItemRadioButtonGroup");
-		PopulateRadioButtonGroup(group);
+		group.ItemList = group.RadioButtonGroup.Q<VisualElement>("AppearanceItemList");
+		group.ItemList.Clear();
+		group.Rows = new KeyedElementList<int, AppearanceItemRow>(group.ItemList, (int itemId) => CreateRow(group, itemId), (AppearanceItemRow row) => row.Root, PaintRow);
+	}
+
+	private AppearanceItemRow CreateRow(AppearanceGroup group, int itemId)
+	{
+		return new AppearanceItemRow(appearanceItemAsset, itemId, delegate
+		{
+			OnClickAppearanceItem(group, itemId);
+		}, delegate
+		{
+			OnClickPurchase(itemId);
+		});
 	}
 
 	protected override void HandleShown()
 	{
 		UINavigation uINavigation = GlobalStateManager.UINavigation;
 		EventManager.Trigger(new AppearanceShown(uINavigation.AppearanceCategory, uINavigation.AppearanceSubcategory));
+		EventManager.Trigger(new ItemShopWatchChangeRequested("UIAppearance", IsWatching: true));
 	}
 
 	protected override void HandleHidden()
 	{
+		selectedRowFollower.Stop();
 		EventManager.Trigger<AppearanceHidden>();
+		EventManager.Trigger(new ItemShopWatchChangeRequested("UIAppearance", IsWatching: false));
 	}
 
-	private void ValidateAppearanceItems()
+	private static Item GetRowItem(int itemId)
 	{
-		AppearanceGroup[] array = groups;
-		foreach (AppearanceGroup appearanceGroup in array)
+		if (itemId != -1)
 		{
-			ValidateAppearanceList(appearanceGroup.Items, appearanceGroup.ItemCategory);
+			return ItemManager.GetItemById(itemId);
 		}
+		return NoItem;
 	}
 
-	private static void ValidateAppearanceList(List<AppearanceItem> list, string category)
+	private static bool IsForCurrentRole(Item item)
 	{
-		foreach (Item item in ItemManager.GetItemsByCategories(new string[1] { category }))
+		return ItemUtils.IsForRole(item, SettingsManager.Role);
+	}
+
+	private void ReconcileGroup(AppearanceGroup group, PlayerData playerData)
+	{
+		group.ItemIds.Clear();
+		if (group.IsOptional)
 		{
-			if (!list.Any((AppearanceItem appearanceItem) => appearanceItem.Id == item.id))
+			group.ItemIds.Add(-1);
+		}
+		foreach (Item item in ItemManager.GetItemsBySubcategory(group.Subcategory))
+		{
+			if (ItemManager.IsShownInLockerRoom(item, playerData))
 			{
-				Logger.Warning($"Item {item.name} ({item.id}) is missing from the appearance {category} list");
+				group.ItemIds.Add(item.id);
 			}
 		}
+		group.Rows.Reconcile(group.ItemIds);
+		group.Rows.Sort(CompareItemIds);
 	}
 
-	private void PopulateRadioButtonGroup(AppearanceGroup group)
+	private void PaintRow(int itemId, AppearanceItemRow row)
 	{
-		VisualElement visualElement = group.RadioButtonGroup.Query<VisualElement>("AppearanceItemList");
-		visualElement.Clear();
-		group.ItemList = visualElement;
-		group.RadioButtons.Clear();
-		foreach (AppearanceItem item2 in group.Items)
+		Item rowItem = GetRowItem(itemId);
+		if (rowItem != null)
 		{
-			RadioButton radioButton = appearanceItemAsset.Instantiate().Query<RadioButton>("AppearanceItemRadioButton");
-			Button button = radioButton.Q("PurchaseButton").Q<Button>();
-			Item item;
-			if (item2.Id == -1)
-			{
-				item = new Item
-				{
-					id = -1,
-					name = "NONE"
-				};
-			}
-			else
-			{
-				item = ItemManager.GetItemById(item2.Id);
-				if (item == null)
-				{
-					Logger.Error($"Could not populate appearance item with ID {item2.Id} because the item was not found in ItemManager");
-					continue;
-				}
-				button.RegisterCallback<ClickEvent>(delegate
-				{
-					OnClickPurchase(item);
-				});
-				button.text = "BUY $" + ((float)item.price / 100f).ToString("F2", CultureInfo.InvariantCulture);
-			}
-			((AbstractBaseField)radioButton).label = item.name.ToUpper();
-			radioButton.userData = item;
-			radioButton.RegisterCallback<ClickEvent>(delegate
-			{
-				OnClickAppearanceItem(group, item);
-			});
-			visualElement.Add(radioButton);
-			group.RadioButtons.Add(radioButton);
+			row.Paint(rowItem, IsForCurrentRole(rowItem), paintedTimestamp);
 		}
 	}
 
-	private void StyleRadioButtonGroup(AppearanceGroup group)
+	private static int CompareItemIds(int a, int b)
 	{
-		UIUtils.SortIfNeeded(group.ItemList, CompareAppearanceItems);
-		for (int i = 0; i < group.RadioButtons.Count; i++)
+		if (a == b)
 		{
-			StyleRadioButton(group.RadioButtons[i]);
+			return 0;
 		}
-	}
-
-	private static int CompareAppearanceItems(VisualElement a, VisualElement b)
-	{
-		Item item = (Item)a.userData;
-		Item item2 = (Item)b.userData;
-		if ((item.IsOwned && !item2.IsOwned) || item.id == -1)
+		if (a == -1)
 		{
 			return -1;
 		}
-		if ((!item.IsOwned && item2.IsOwned) || item2.id == -1)
+		if (b == -1)
 		{
 			return 1;
 		}
-		return string.Compare(item.name, item2.name, StringComparison.OrdinalIgnoreCase);
-	}
-
-	private void StyleRadioButton(RadioButton radioButton)
-	{
-		Item item = (Item)radioButton.userData;
-		bool flag = ((SettingsManager.Role == PlayerRole.Attacker) ? item.IsAttackerItem : item.IsGoalieItem);
-		bool flag2 = (item.IsUnlisted && !item.IsPurchased) || !flag;
-		radioButton.EnableInClassList("owned", item.IsOwned);
-		UIUtils.SetShown(radioButton, !flag2);
+		Item rowItem = GetRowItem(a);
+		Item rowItem2 = GetRowItem(b);
+		bool isOwned = rowItem.IsOwned;
+		if (isOwned != rowItem2.IsOwned)
+		{
+			if (!isOwned)
+			{
+				return 1;
+			}
+			return -1;
+		}
+		int num = string.Compare(rowItem.name, rowItem2.name, StringComparison.OrdinalIgnoreCase);
+		if (num == 0)
+		{
+			return a.CompareTo(b);
+		}
+		return num;
 	}
 
 	private static void SelectRadioButton(AppearanceGroup group, int itemId)
@@ -255,12 +246,13 @@ public class UIAppearance : UIView
 		VisualElement itemList = group.ItemList;
 		for (int i = 0; i < itemList.childCount; i++)
 		{
-			if (((Item)itemList[i].userData).id == itemId)
+			if ((int)itemList[i].userData == itemId)
 			{
 				group.RadioButtonGroup.SetValueWithoutNotify(i);
-				break;
+				return;
 			}
 		}
+		group.RadioButtonGroup.SetValueWithoutNotify(-1);
 	}
 
 	private AppearanceGroup FindGroup(AppearanceSubcategory subcategory)
@@ -296,24 +288,35 @@ public class UIAppearance : UIView
 		EventManager.Trigger<AppearanceClickClose>();
 	}
 
-	private void OnClickPurchase(Item item)
+	private void OnClickPurchase(int itemId)
 	{
-		EventManager.Trigger(new ItemPurchaseRequested(item));
+		Item itemById = ItemManager.GetItemById(itemId);
+		ShopOffer shopOffer = ((itemById != null) ? ItemManager.GetBuyOffer(itemById) : null);
+		if (shopOffer != null)
+		{
+			EventManager.Trigger(new ItemPurchaseRequested(shopOffer));
+		}
 	}
 
 	private void OnCategoryTabChanged(Tab oldTab, Tab newTab)
 	{
+		selectedRowFollower.Stop();
 		RequestTabChange((AppearanceCategory)newTab.userData);
 	}
 
 	private void OnSubcategoryTabChanged(Tab oldTab, Tab newTab)
 	{
+		selectedRowFollower.Stop();
 		RequestTabChange(((AppearanceGroup)newTab.userData).Category);
 	}
 
-	private void OnClickAppearanceItem(AppearanceGroup group, Item item)
+	private void OnClickAppearanceItem(AppearanceGroup group, int itemId)
 	{
-		EventManager.Trigger(new ItemSelectRequested(item, group.Category, group.Subcategory, SettingsManager.Team, SettingsManager.Role));
+		Item rowItem = GetRowItem(itemId);
+		if (rowItem != null)
+		{
+			EventManager.Trigger(new ItemSelectRequested(rowItem, group.Category, group.Subcategory, SettingsManager.Team, SettingsManager.Role));
+		}
 	}
 
 	public override void Awake()
@@ -333,6 +336,9 @@ public class UIAppearance : UIView
 		Subscribe<StickShaftTapeIDChanged>(OnStickShaftTapeIDChanged);
 		Subscribe<StickBladeTapeIDChanged>(OnStickBladeTapeIDChanged);
 		Subscribe<PlayerDataChanged>(OnPlayerDataChanged);
+		Subscribe<ItemCatalogChanged>(OnItemCatalogChanged);
+		Subscribe<ItemCatalogPhaseChanged>(OnItemCatalogPhaseChanged);
+		Subscribe<ItemShopTicked>(OnItemShopTicked);
 		Subscribe<AppearancePreviewChanged>(OnAppearancePreviewChanged);
 		Subscribe<UINavigationChanged>(OnUINavigationChanged);
 	}
@@ -344,7 +350,6 @@ public class UIAppearance : UIView
 
 	private void OnRoleChanged(RoleChanged message)
 	{
-		areItemStylesDirty = true;
 		MarkDirty();
 	}
 
@@ -395,7 +400,21 @@ public class UIAppearance : UIView
 
 	private void OnPlayerDataChanged(PlayerDataChanged message)
 	{
-		areItemStylesDirty = true;
+		MarkDirty();
+	}
+
+	private void OnItemCatalogChanged(ItemCatalogChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnItemCatalogPhaseChanged(ItemCatalogPhaseChanged message)
+	{
+		MarkDirty();
+	}
+
+	private void OnItemShopTicked(ItemShopTicked message)
+	{
 		MarkDirty();
 	}
 
@@ -411,30 +430,41 @@ public class UIAppearance : UIView
 
 	protected override void Render()
 	{
+		paintedTimestamp = SteamIntegrationManager.ServerTimestamp;
+		UINavigation uINavigation = GlobalStateManager.UINavigation;
+		PlayerData playerData = GlobalStateManager.PlayerState.PlayerData;
 		foreach (ISettingRow row in rows)
 		{
 			row.Paint();
 		}
-		PaintTabs(GlobalStateManager.UINavigation);
-		if (areItemStylesDirty)
-		{
-			StyleRadioButtonGroups();
-		}
-		AppearanceGroup[] array = groups;
-		foreach (AppearanceGroup obj in array)
-		{
-			SelectRadioButton(obj, AppearanceUtils.GetShownItemId(obj.Subcategory));
-		}
-	}
-
-	private void StyleRadioButtonGroups()
-	{
-		areItemStylesDirty = false;
+		bool flag = ItemManager.CatalogPhase == ItemCatalogPhase.Failed;
+		body.Paint(GetLoadPhase());
+		UIUtils.SetShown(categoryTabView, !flag);
+		UIUtils.SetShown(loadFailed, flag);
+		PaintTabs(uINavigation);
 		AppearanceGroup[] array = groups;
 		foreach (AppearanceGroup appearanceGroup in array)
 		{
-			StyleRadioButtonGroup(appearanceGroup);
+			ReconcileGroup(appearanceGroup, playerData);
+			SelectRadioButton(appearanceGroup, AppearanceUtils.GetShownItemId(appearanceGroup.Subcategory));
 		}
+		PaintSupporterLock(uINavigation, playerData, flag);
+	}
+
+	private static LoadPhase GetLoadPhase()
+	{
+		switch (ItemManager.CatalogPhase)
+		{
+		case ItemCatalogPhase.Failed:
+			return LoadPhase.Failed;
+		case ItemCatalogPhase.Idle:
+			if (ItemManager.HasCatalog)
+			{
+				return LoadPhase.Loaded;
+			}
+			break;
+		}
+		return LoadPhase.Loading;
 	}
 
 	private void PaintTabs(UINavigation navigation)
@@ -442,5 +472,37 @@ public class UIAppearance : UIView
 		AppearanceGroup appearanceGroup = FindGroup(navigation.AppearanceSubcategory);
 		subcategoryTabViews[appearanceGroup.Category].activeTab = appearanceGroup.Tab;
 		categoryTabView.activeTab = categoryTabs[appearanceGroup.Category];
+	}
+
+	private void PaintSupporterLock(UINavigation navigation, PlayerData playerData, bool hasFailed)
+	{
+		int shownItemId = AppearanceUtils.GetShownItemId(navigation.AppearanceSubcategory);
+		Item itemById = ItemManager.GetItemById(shownItemId);
+		int? accessSupporterLevel = ItemManager.GetAccessSupporterLevel(shownItemId);
+		bool flag = !hasFailed && itemById != null && accessSupporterLevel.HasValue && !itemById.IsOwned;
+		bool flag2 = supporterLockElement.resolvedStyle.display == DisplayStyle.Flex;
+		UIUtils.SetShown(supporterLockElement, flag);
+		if (flag)
+		{
+			bool flag3 = ItemManager.IsItemForSale(itemById, playerData);
+			string format = (flag3 ? "Free for {0} supporters, or buy it" : "Only {0} supporters can wear this");
+			supporterLock.LockedText = string.Format(format, PlayerUtils.GetSupporterLevelName(accessSupporterLevel.Value));
+			supporterLock.RequiredSupporterLevel = accessSupporterLevel.Value;
+			supporterLock.IsOffer = flag3;
+			supporterLock.Paint();
+			if (!flag2)
+			{
+				FollowShownRow(navigation.AppearanceSubcategory, shownItemId);
+			}
+		}
+	}
+
+	private void FollowShownRow(AppearanceSubcategory subcategory, int shownItemId)
+	{
+		AppearanceGroup appearanceGroup = FindGroup(subcategory);
+		if (appearanceGroup.Rows.TryGet(shownItemId, out var row))
+		{
+			selectedRowFollower.Follow(appearanceGroup.Tab.Q<ScrollView>(), row.Root);
+		}
 	}
 }

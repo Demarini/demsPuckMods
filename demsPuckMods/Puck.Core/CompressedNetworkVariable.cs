@@ -57,14 +57,6 @@ public class CompressedNetworkVariable<TRaw, TNetwork> : NetworkVariable<TNetwor
 
 	public static CompressedNetworkVariable<float, byte> CreateFloatToByte(float minValue, float maxValue, float initialValue = 0f, NetworkVariableReadPermission readPerm = NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission writePerm = NetworkVariableWritePermission.Server)
 	{
-		return new CompressedNetworkVariable<float, byte>(delegate(float value)
-		{
-			float val = (value - minValue) / (maxValue - minValue);
-			return (byte)(Math.Max(0f, Math.Min(1f, val)) * 255f);
-		}, delegate(byte compressed)
-		{
-			float num = (float)(int)compressed / 255f;
-			return minValue + num * (maxValue - minValue);
-		}, initialValue, readPerm, writePerm);
+		return new CompressedNetworkVariable<float, byte>((float value) => NetworkUtils.CompressFloatToUnsignedByte(value, minValue, maxValue), (byte compressed) => NetworkUtils.DecompressUnsignedByteToFloat(compressed, minValue, maxValue), initialValue, readPerm, writePerm);
 	}
 }
